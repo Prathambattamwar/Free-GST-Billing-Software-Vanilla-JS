@@ -586,7 +586,7 @@ function App() {
     // If the user just disabled the module backing the current view, kick them to dashboard
     // so they don't land on an empty page after toggling.
     useEffect(() => {
-        const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax' };
+        const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', paymentfollowup: 'paymentFollowUp' };
         const moduleForView = map[currentView];
         if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
             setCurrentView('dashboard');
@@ -598,8 +598,8 @@ function App() {
     const NAV_EXTRAS = {
         dashboard: { icon: Home, label: 'Dashboard' },
         new: { icon: Plus, label: 'New Invoice', onClick: handleNewInvoice },
-        clients: { icon: Users, label: 'Clients' },
-        inventory: { icon: Package, label: 'Products' },
+        clients: { icon: Users, label: 'Customers' },
+        inventory: { icon: Package, label: 'Products & Services' },
         expenses: { icon: Wallet, label: 'Expenses' },
         purchases: { icon: ShoppingCart, label: 'Purchases' },
         recurring: { icon: RefreshCw, label: 'Recurring' },

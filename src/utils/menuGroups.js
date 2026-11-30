@@ -19,9 +19,13 @@
 import { MENU_ITEMS } from '../utils.js';
 
 export const MENU_GROUPS = [
-  { id: 'sales', label: 'Sales', items: ['dashboard', 'new', 'clients', 'receipts', 'recurring'] },
-  { id: 'stock', label: 'Stock & buying', items: ['inventory', 'purchases', 'expenses'] },
-  { id: 'money', label: 'Money & reports', items: ['cashbook', 'reports', 'filing', 'incometax'] },
+  { id: 'revenue', label: 'Sales', items: ['dashboard', 'new', 'recurring'] },
+  { id: 'buying', label: 'Purchases', items: ['purchases'] },
+  { id: 'expenses', label: 'Expenses+', items: ['expenses'] },
+  { id: 'catalog', label: 'Products & Services', items: ['inventory'] },
+  { id: 'payments', label: 'Payments', items: ['receipts', 'cashbook', 'paymentfollowup'] },
+  { id: 'customers', label: 'Customers', items: ['clients'] },
+  { id: 'insights', label: 'Insights', items: ['reports', 'filing', 'incometax'] },
 ];
 
 const MARK = 'group:';
@@ -49,7 +53,12 @@ const ranked = (order) => {
 export const menuGroups = (order = []) => {
   const saved = asList(order);
   const byRank = ranked(saved).filter(m => m.section === 'main').map(m => m.id);
-  if (!saved.some(isMark)) {
+  // v1.10.87 - the Swipe-style navigation uses a new set of categories.
+  // Older saved orders may still contain group:sales / group:stock / group:money.
+  // Preserve the user's item order, but re-home those items into the new
+  // categories instead of leaving them stranded in obsolete groups.
+  const hasCurrentMarkers = saved.some(x => isMark(x) && isGroup(x.slice(MARK.length)));
+  if (!hasCurrentMarkers) {
     return MENU_GROUPS.map(g => ({ id: g.id, label: g.label, items: byRank.filter(id => defaultGroupOf(id) === g.id) }));
   }
   const groups = [];
