@@ -2078,6 +2078,12 @@ export const isValidUpiId = (s) => /^[\w.-]+@[\w.-]+$/.test(String(s || '').trim
 export const MENU_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', module: 'dashboard', core: true, section: 'main', help: 'Your sales, dues and shortcuts at a glance.' },
   { id: 'new', label: 'New invoice', module: 'invoicing', core: true, section: 'main', help: 'Tax invoices, quotations, credit notes and challans.' },
+  // Quotations+ mirrors the document shortcuts in the supplied Swipe menu.
+  // These open the existing Dashboard list with the corresponding document filter.
+  { id: 'quotations', label: 'Quotations', module: null, section: 'main', help: 'View and manage saved quotations.' },
+  { id: 'salesorders', label: 'Sales Orders', module: null, section: 'main', help: 'View customer sales orders. Turn on Sales orders in Settings → Features.' },
+  { id: 'proforma', label: 'Pro Forma Invoices', module: null, section: 'main', help: 'View saved pro forma invoices and estimates.' },
+  { id: 'deliverychallans', label: 'Delivery Challans', module: null, section: 'main', help: 'View delivery challans used to record goods dispatched.' },
   { id: 'clients', label: 'Customers', module: 'clients', core: true, section: 'main', help: 'The people and businesses you bill.' },
   // v1.10.86 - listed in the order of the default menu groups
   // (utils/menuGroups.js): Sales, Stock & buying, Money & reports.

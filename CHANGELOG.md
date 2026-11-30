@@ -1,3 +1,10 @@
+## Navigation update — Quotations+
+
+- Added a Swipe-style expandable **Quotations+** sidebar group.
+- Added live shortcuts for Quotations, Sales Orders, Pro Forma Invoices and Delivery Challans.
+- Each shortcut opens the existing Dashboard list with the matching document filter; Sales Orders appears only when its feature is enabled.
+- Packing Lists was not added because this project does not currently include a packing-list document feature.
+
 ## 1.10.90 — 4 November 2026
 
 ### Interface

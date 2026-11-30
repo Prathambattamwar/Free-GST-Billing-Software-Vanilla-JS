@@ -20,6 +20,7 @@ import { MENU_ITEMS } from '../utils.js';
 
 export const MENU_GROUPS = [
   { id: 'revenue', label: 'Sales', items: ['dashboard', 'new', 'recurring'] },
+  { id: 'quotations', label: 'Quotations+', items: ['quotations', 'salesorders', 'proforma', 'deliverychallans'] },
   { id: 'buying', label: 'Purchases', items: ['purchases'] },
   { id: 'expenses', label: 'Expenses+', items: ['expenses'] },
   { id: 'catalog', label: 'Products & Services', items: ['inventory'] },
@@ -74,7 +75,17 @@ export const menuGroups = (order = []) => {
       seen.add(x);
     }
   }
-  for (const g of MENU_GROUPS) if (!groups.some(x => x.id === g.id)) groups.push({ id: g.id, items: [] });
+  // Add groups introduced by a newer version near their default neighbours,
+  // while keeping the order of groups the user has already arranged.
+  for (let i = 0; i < MENU_GROUPS.length; i++) {
+    const g = MENU_GROUPS[i];
+    if (groups.some(x => x.id === g.id)) continue;
+    const nextDefault = MENU_GROUPS.slice(i + 1).map(x => x.id);
+    const insertAt = groups.findIndex(x => nextDefault.includes(x.id));
+    const fresh = { id: g.id, items: [] };
+    if (insertAt < 0) groups.push(fresh);
+    else groups.splice(insertAt, 0, fresh);
+  }
   for (const id of byRank) if (!seen.has(id)) groups.find(g => g.id === defaultGroupOf(id)).items.push(id);
   return groups.map(g => ({ ...g, label: labelOf(g.id) }));
 };

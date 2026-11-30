@@ -239,7 +239,7 @@ const foreignReceiptFields = (input) => {
         ...(firc ? { fircRef: firc.slice(0, 60) } : {}),
     };
 };
-export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenPurchases, onOpenSettings, onOpenGuide, onOpenSupport, activeProfile }) {
+export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenPurchases, onOpenSettings, onOpenGuide, onOpenSupport, activeProfile, initialPreset = null }) {
     // v1.10.64 — requested (#55, @sangwanmail-eng): "An invoice belonging to one
     // company should not appear under the other."
     //
@@ -327,15 +327,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         const f = readJson(FILTERS_KEY, {});
         return f && typeof f === 'object' ? f : {};
     });
-    const [typeFilter, setTypeFilter] = useState(() => lastFilters.type || 'all');
-    const [statusFilter, setStatusFilter] = useState(() => lastFilters.status || 'all');
-    const [fyFilter, setFyFilter] = useState(() => (getFYOptions().some((f) => f.value === lastFilters.fy) ? lastFilters.fy : 'all'));
-    const [dateFrom, setDateFrom] = useState(() => lastFilters.from || '');
-    const [dateTo, setDateTo] = useState(() => lastFilters.to || '');
+    const [typeFilter, setTypeFilter] = useState(() => initialPreset?.type ?? lastFilters.type ?? 'all');
+    const [statusFilter, setStatusFilter] = useState(() => initialPreset ? 'all' : (lastFilters.status || 'all'));
+    const [fyFilter, setFyFilter] = useState(() => (!initialPreset && getFYOptions().some((f) => f.value === lastFilters.fy) ? lastFilters.fy : 'all'));
+    const [dateFrom, setDateFrom] = useState(() => initialPreset ? '' : (lastFilters.from || ''));
+    const [dateTo, setDateTo] = useState(() => initialPreset ? '' : (lastFilters.to || ''));
     // v1.10.83 (#112) - '' = all; see utils/costCentres.js.
-    const [centreFilter, setCentreFilter] = useState(() => lastFilters.centre || '');
+    const [centreFilter, setCentreFilter] = useState(() => initialPreset ? '' : (lastFilters.centre || ''));
     const currentFilters = useMemo(() => ({ type: typeFilter, status: statusFilter, fy: fyFilter, from: dateFrom, to: dateTo, centre: centreFilter }), [typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter]);
-    useEffect(() => { writeJson(FILTERS_KEY, currentFilters); }, [currentFilters]);
+    useEffect(() => { if (!initialPreset) writeJson(FILTERS_KEY, currentFilters); }, [currentFilters, initialPreset]);
     // v1.10.86 - named filter sets, shown as buttons above the list.
     const [savedFilters, setSavedFiltersState] = useState(() => {
         const v = readJson(SAVED_FILTERS_KEY, []);
@@ -376,7 +376,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const { on: ccOn, centres } = useCostCentres(profile);
     // v1.10.84 (maintainer, 7 Nov) - folder tabs on top of the list: Invoices
     // (active), Cancelled, Trash (deleted, 30 days; InvoiceTrash).
-    const [folder, setFolder] = useState('invoices');
+    const [folder, setFolder] = useState(() => initialPreset?.folder || 'invoices');
     const [allTrash, setAllTrash] = useState([]);
     const trash = useMemo(() => allTrash.filter((b) => belongsToProfile(b, profile)), [allTrash, profile]);
     const cancelledCount = useMemo(() => bills.filter((b) => isCancelledBill(b)).length, [bills]);
@@ -1822,7 +1822,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         blockOn('list') && h("div", { className: "glass-panel", ref: listRef, style: { ...blockOrder('list'), scrollMarginTop: '0.5rem' } },
             h("div", { className: "table-header" },
                 h("h3", null,
-                    "Invoices ",
+                    `${initialPreset?.heading || 'Invoices'} `,
                     h(HelpButton, { title: "Finding an invoice", doc: "dashboard#invoice-list", size: 16 }))),
             h("div", { className: "invoice-folders", role: "tablist", "aria-label": "Invoice folders", style: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' } }, [
                 ['invoices', 'Invoices', bills.length - cancelledCount - (soOn ? orderCount : 0), h(FileText, { size: 14 })],

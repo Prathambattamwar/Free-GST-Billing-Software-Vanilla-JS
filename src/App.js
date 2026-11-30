@@ -1,6 +1,6 @@
 import { h, Fragment } from './vanilla/dom.js';
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from './vanilla/dom.js';
-import { Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, Search, Command, Bell, Calculator, Menu, Heart, Banknote, MessageCircle } from './vanilla/icons.js';
+import { Home, FileText, ClipboardList, FileSpreadsheet, Truck, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, Search, Command, Bell, Calculator, Menu, Heart, Banknote, MessageCircle } from './vanilla/icons.js';
 import { getAllProfilesWithHidden, saveProfile, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, hideCompaniesAgain, isOpenedHidden, DATA_SAVED_EVENT } from './store.js';
 import { isModuleEnabled, localToday, trackedStock } from './utils.js';
 import { orderedMenu } from './utils/businessTypes.js';
@@ -90,7 +90,7 @@ function App() {
             const params = new URLSearchParams(window.location.search);
             const v = params.get('view');
             // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
-            const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'paymentfollowup', 'settings'];
+            const valid = ['dashboard', 'new', 'quotations', 'salesorders', 'proforma', 'deliverychallans', 'clients', 'inventory', 'expenses', 'purchases', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'paymentfollowup', 'settings'];
             if (v && valid.includes(v)) {
                 // Strip the query string so a refresh doesn't keep snapping back to
                 // the shortcut target — only the *first* navigation honours it.
@@ -581,12 +581,12 @@ function App() {
     useEffect(() => onOpenCustomiseMenu(() => setShowMenuEditor(true)), []);
     const menuHidden = hiddenItems(getMenuHidden());
     // Sidebar items in the saved order; hidden ones dropped. Core settings and lock entries remain available.
-    const menu = orderedMenu(getMenuOrder()).filter(m => !['guide', 'support', 'phone'].includes(m.id) && (!m.module || showIfModule(m.module)));
+    const menu = orderedMenu(getMenuOrder()).filter(m => !['guide', 'support', 'phone'].includes(m.id) && (!m.module || showIfModule(m.module)) && (m.id !== 'salesorders' || isModuleEnabled('salesOrders', enabledModules)));
     // Never surface the removed documentation/help entries, even if an old menu preference contains them.
     // If the user just disabled the module backing the current view, kick them to dashboard
     // so they don't land on an empty page after toggling.
     useEffect(() => {
-        const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', paymentfollowup: 'paymentFollowUp' };
+        const map = { new: 'invoicing', salesorders: 'salesOrders', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', paymentfollowup: 'paymentFollowUp' };
         const moduleForView = map[currentView];
         if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
             setCurrentView('dashboard');
@@ -598,6 +598,10 @@ function App() {
     const NAV_EXTRAS = {
         dashboard: { icon: Home, label: 'Dashboard' },
         new: { icon: Plus, label: 'New Invoice', onClick: handleNewInvoice },
+        quotations: { icon: FileText, label: 'Quotations', onClick: () => setCurrentView('quotations') },
+        salesorders: { icon: ClipboardList, label: 'Sales Orders', onClick: () => setCurrentView('salesorders') },
+        proforma: { icon: FileSpreadsheet, label: 'Pro Forma Invoices', onClick: () => setCurrentView('proforma') },
+        deliverychallans: { icon: Truck, label: 'Delivery Challans', onClick: () => setCurrentView('deliverychallans') },
         clients: { icon: Users, label: 'Customers' },
         inventory: { icon: Package, label: 'Products & Services' },
         expenses: { icon: Wallet, label: 'Expenses' },
@@ -869,7 +873,18 @@ function App() {
             h(PageBarSlots.Provider, { value: barSlots },
                 h(ErrorBoundary, { key: currentView, onHome: () => setCurrentView('dashboard') },
                     currentView !== 'new' && h(StarBanner, null),
-                    currentView === 'dashboard' && (h(Dashboard, { onNew: handleNewInvoice, onEdit: handleEditInvoice, onPrint: handlePrintInvoice, onDuplicate: handleDuplicateInvoice, onConvert: handleConvertToInvoice, onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'), onOpenSettings: () => setCurrentView('settings'), activeProfile: profile })),
+                    (currentView === 'dashboard' || ['quotations', 'salesorders', 'proforma', 'deliverychallans'].includes(currentView)) && (h(Dashboard, {
+                        onNew: handleNewInvoice, onEdit: handleEditInvoice, onPrint: handlePrintInvoice,
+                        onDuplicate: handleDuplicateInvoice, onConvert: handleConvertToInvoice,
+                        onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'),
+                        onOpenSettings: () => setCurrentView('settings'), activeProfile: profile,
+                        initialPreset: ({
+                            quotations: { type: 'quotation', heading: 'Quotations' },
+                            salesorders: { type: 'all', folder: 'orders', heading: 'Sales Orders' },
+                            proforma: { type: 'proforma', heading: 'Pro Forma Invoices' },
+                            deliverychallans: { type: 'delivery-challan', heading: 'Delivery Challans' },
+                        })[currentView] || null,
+                    })),
                     currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, onBack: () => { setEditingBill(null); setCurrentView('dashboard'); }, profile: profile, editingBill: editingBill })),
                     h(Suspense, { fallback: h(ViewLoading, null) },
                         currentView === 'clients' && (h(ClientsView, { key: businessKey, onNew: handleNewInvoice, onNewFor: handleNewInvoiceFor, onRecordPayment: handleRecordPaymentFor, onEdit: handleEditInvoice, onDuplicate: handleDuplicateInvoice, onPrint: handlePrintInvoice })),

@@ -1,6 +1,6 @@
 import { h } from '../vanilla/dom.js';
 import {
-    Banknote, BarChart3, BookOpen, ChevronDown, IndianRupee,
+    Banknote, BarChart3, BookOpen, ChevronDown, FileText, IndianRupee,
     Package, ShoppingCart, Users, Wallet,
 } from '../vanilla/icons.js';
 import { menuGroups, closedGroups, toggleGroup } from '../utils/menuGroups.js';
@@ -11,6 +11,7 @@ import { rollupDot } from '../utils/attention.js';
 // reference. The destinations underneath remain the real screens in this app.
 const GROUP_ICONS = {
     revenue: Banknote,
+    quotations: FileText,
     buying: ShoppingCart,
     expenses: Wallet,
     catalog: Package,
