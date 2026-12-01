@@ -479,7 +479,7 @@ function fitSpacersToOnePage(container, pageWmm, pageHmm, ps) {
     }
     return () => undo.reverse().forEach((f) => f());
 }
-export default function InvoiceGenerator({ onBack, profile: profileProp, editingBill }) {
+export default function InvoiceGenerator({ onBack, profile: profileProp, editingBill, initialType = null }) {
     useEffect(() => {
         if (getGoogleDriveClientId()) prepareGoogleDriveConnect().catch((error) => console.warn('[Google Drive] Sign-in setup could not preload:', error?.message || error));
     }, []);
@@ -487,7 +487,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     const [allProfiles, setAllProfiles] = useState([]);
     const [activeProfile, setActiveProfile] = useState(profileProp);
     const profile = activeProfile || profileProp;
-    const [invoiceType, setInvoiceType] = useState(draft?.invoiceType || 'tax-invoice');
+    const [invoiceType, setInvoiceType] = useState(initialType || draft?.invoiceType || 'tax-invoice');
     // email/phone/isSEZ must be part of initial state — otherwise the SEZ flag
     // set inside ClientModal is silently discarded on save, and reopening the
     // bill can never restore contact fields even if the saved client has them.
@@ -989,7 +989,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     setAutoSaveStatus('idle');
                     return;
                 }
-                toast('Invoice saved', 'success');
+                toast(`${INVOICE_TYPES[invoiceType]?.label || 'Document'} saved`, 'success');
                 clearDraft();
                 setLeaveModal(false);
                 onBack();
@@ -2950,7 +2950,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 e.preventDefault();
                 saveInvoiceToDB().then(async (no) => {
                     if (no) {
-                        toast('Invoice saved', 'success');
+                        toast(`${INVOICE_TYPES[invoiceType]?.label || 'Document'} saved`, 'success');
                         await refreshSavedPdf(no);
                     }
                 }).catch(() => toast('Save failed', 'error'));
@@ -3678,7 +3678,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 h("button", { className: "btn btn-secondary", onClick: handleBack },
                     h(ArrowLeft, { size: 18 }),
                     " Back"),
-                h(HelpButton, { title: "Invoice Generator \u2014 how to use", doc: "invoices" }),
+                h(HelpButton, { title: `${typeConfig?.label || 'Invoice'} Editor — how to use`, doc: "invoices" }),
                 (() => {
                     const saving = autoSaveStatus === 'saving';
                     const saved = autoSaveStatus === 'saved';
@@ -3751,7 +3751,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             if (!no)
                                 return;
                             clearDraft();
-                            toast('Invoice saved', 'success');
+                            toast(`${INVOICE_TYPES[invoiceType]?.label || 'Document'} saved`, 'success');
                             await refreshSavedPdf(no);
                         }
                         catch (err) {
@@ -3816,7 +3816,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 h("div", { className: "glass-panel p-6 mb-6" },
                     h("div", { className: "flex justify-between items-center" },
                         h("h3", { className: "section-title", style: { margin: 0 } },
-                            "Invoice Type ",
+                            "Document Type ",
                             h(HelpButton, { title: "Invoice Type", doc: "invoices#invoice-types", size: 16 }))),
                     h("div", { className: "type-selector", style: { marginTop: '0.75rem' } }, Object.entries(INVOICE_TYPES).map(([key, val]) => (h("button", { key: key, type: "button", className: `type-chip ${invoiceType === key ? 'type-chip-active' : ''}`, disabled: isIssuedInvoice && invoiceType !== key, title: isIssuedInvoice ? 'The type cannot change once an invoice is saved. Duplicate it to make a different document.' : val.description, onClick: () => handleTypeChange(key) }, val.label)))),
                     isIssuedInvoice && (h("p", { className: "type-desc", style: { color: 'var(--text-muted)' } },
@@ -3826,7 +3826,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     h("p", { className: "type-desc" }, typeConfig?.description),
                     h("div", { style: { display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' } },
                         h("span", { style: { fontSize: '0.78rem', color: 'var(--text-muted)', marginRight: '0.25rem' } },
-                            "This invoice is for: ",
+                            "This document is for: ",
                             h(HelpButton, { title: "Goods, services or both", doc: "invoices#goods-services", size: 16 })),
                         [
                             { id: 'goods', label: '📦 Goods', desc: 'Physical products — defaults to Nos / Kg / Pcs units' },
@@ -4337,14 +4337,14 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                         })())),
                 h("div", { className: "glass-panel p-6 mb-6" },
                     h("h3", { className: "section-title" },
-                        "Invoice Details ",
+                        "Document Details ",
                         h(HelpButton, { title: "Invoice Details", doc: "invoices#details", size: 16 })),
                     h("div", { className: "grid grid-cols-2 gap-4" },
                         h("div", { className: "form-group" },
-                            h("label", { className: "form-label" }, "Invoice Number"),
+                            h("label", { className: "form-label" }, invoiceType === 'quotation' ? 'Quotation Number' : invoiceType === 'sales-order' ? 'Sales Order Number' : invoiceType === 'proforma' ? 'Pro Forma Number' : invoiceType === 'delivery-challan' ? 'Challan Number' : 'Invoice Number'),
                             h("input", { type: "text", className: "form-input", value: details.invoiceNumber, onChange: (e) => setDetails({ ...details, invoiceNumber: e.target.value }) })),
                         h("div", { className: "form-group" },
-                            h("label", { className: "form-label" }, "Invoice Date"),
+                            h("label", { className: "form-label" }, invoiceType === 'quotation' ? 'Quotation Date' : invoiceType === 'sales-order' ? 'Sales Order Date' : invoiceType === 'proforma' ? 'Pro Forma Date' : invoiceType === 'delivery-challan' ? 'Challan Date' : 'Invoice Date'),
                             h("input", { type: "date", className: "form-input", value: details.invoiceDate, onChange: (e) => setDetails({ ...details, invoiceDate: e.target.value }) })),
                         h("div", { className: "form-group" },
                             h("label", { className: "form-label" }, "Due Date"),

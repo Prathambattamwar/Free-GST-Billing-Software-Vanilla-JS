@@ -492,6 +492,10 @@ function App() {
     // v1.10.76 - a fresh editor for every invoice opened, so nothing (such as
     // the stock record of the last invoice) carries over to the next one.
     const [editorKey, setEditorKey] = useState(0);
+    // A document editor remembers the section it was opened from. In particular,
+    // Quotations has its own workspace and must never fall back to the Invoices list.
+    const [editorReturnView, setEditorReturnView] = useState('dashboard');
+    const [editorInitialType, setEditorInitialType] = useState(null);
     // v1.10.77 (#84) - sidebar auto-hide (desktop): a slim strip of icons that
     // opens over the page when pointed at, for more room on small screens.
     const [sidebarAutoHide, setSidebarAutoHide] = useState(() => {
@@ -509,12 +513,19 @@ function App() {
         }
         catch { /* private mode */ }
     };
-    const handleNewInvoice = () => {
+    const openNewDocument = (type = 'tax-invoice', returnView = 'dashboard') => {
         setEditorKey((k) => k + 1);
         sessionStorage.removeItem('gst_invoiceDraft');
         setEditingBill(null);
+        setEditorInitialType(type === 'tax-invoice' ? null : type);
+        setEditorReturnView(returnView);
         setCurrentView('new');
     };
+    const handleNewInvoice = () => openNewDocument('tax-invoice', 'dashboard');
+    const handleNewQuotation = () => openNewDocument('quotation', 'quotations');
+    const handleNewSalesOrder = () => openNewDocument('sales-order', 'salesorders');
+    const handleNewProforma = () => openNewDocument('proforma', 'proforma');
+    const handleNewDeliveryChallan = () => openNewDocument('delivery-challan', 'deliverychallans');
     // v1.10.86 - from a client's account: a new invoice with that client filled
     // in (InvoiceGenerator picks it up once its defaults are loaded), and the
     // payment receipt form opened for them.
@@ -536,6 +547,8 @@ function App() {
         setEditorKey((k) => k + 1);
         sessionStorage.removeItem('gst_invoiceDraft');
         setEditingBill(bill);
+        setEditorInitialType(null);
+        setEditorReturnView(currentView);
         setCurrentView('new');
     };
     // v1.10.77 (#86) - Print from the Dashboard row: opens the invoice just long
@@ -545,6 +558,8 @@ function App() {
         setEditorKey((k) => k + 1);
         sessionStorage.removeItem('gst_invoiceDraft');
         setEditingBill({ ...bill, _printOnOpen: true });
+        setEditorInitialType(null);
+        setEditorReturnView(currentView);
         setCurrentView('new');
     };
     const handleDuplicateInvoice = (bill) => {
@@ -553,6 +568,8 @@ function App() {
         const clone = JSON.parse(JSON.stringify(bill));
         clone._isDuplicate = true;
         setEditingBill(clone);
+        setEditorInitialType(null);
+        setEditorReturnView(currentView);
         setCurrentView('new');
     };
     // v1.10.85 (#135) - also quotation -> sales order, and a sales order's
@@ -564,6 +581,8 @@ function App() {
         clone._isDuplicate = true;
         clone._convertToType = clone._convertToType || type;
         setEditingBill(clone);
+        setEditorInitialType(null);
+        setEditorReturnView(currentView);
         setCurrentView('new');
     };
     // Pull the user's module preferences once per render. Re-mount happens
@@ -616,6 +635,9 @@ function App() {
     };
     const navItems = menu.filter(m => m.section === 'main').map(m => ({ id: m.id, ...NAV_EXTRAS[m.id] }));
     const bottomIds = menu.filter(m => m.section === 'bottom').map(m => m.id);
+    const sidebarActiveView = currentView === 'new'
+        ? (editorReturnView === 'dashboard' ? 'new' : editorReturnView)
+        : currentView;
     // v1.10.86 - red dots in the menu: the bell's live sections (so "Mark all
     // as read" clears both), an update, and "New" on screens still in the menu.
     // Only items that are switched on; one taken out of the menu shows on its
@@ -651,7 +673,14 @@ function App() {
     const ownBrand = !!brand?.showInMenu && !!String(brand?.businessName || '').trim();
     // The window's title bar shows the page and the business, like a desktop
     // program ("Invoices - Optenix"), not the long search-engine title.
-    const pageLabel = (NAV_EXTRAS[currentView] || menu.find(m => m.id === currentView))?.label;
+    const editorDocType = editorInitialType || editingBill?._convertToType || editingBill?.invoiceType || 'tax-invoice';
+    const editorDocLabel = ({
+        'tax-invoice': 'Tax Invoice', quotation: 'Quotation', 'sales-order': 'Sales Order',
+        proforma: 'Pro Forma Invoice', 'delivery-challan': 'Delivery Challan',
+    })[editorDocType] || 'Invoice';
+    const pageLabel = currentView === 'new'
+        ? `${editingBill && !editingBill._isDuplicate && !editingBill._convertToType ? 'Edit' : 'New'} ${editorDocLabel}`
+        : (NAV_EXTRAS[currentView] || menu.find(m => m.id === currentView))?.label;
     const windowName = String(brand?.businessName || '').trim() || 'GST Billing';
     // v1.10.84 - and says so when an update is waiting (the taskbar shows it too).
     const updateNote = updateBannerVisible ? ` (update ${updateInfo.latest} available)` : '';
@@ -839,7 +868,7 @@ function App() {
                     anyHidden && (h("button", { className: "profile-switcher-item profile-switcher-manage", onClick: openHidden }, "Open a hidden company...")),
                     h("button", { className: "profile-switcher-item profile-switcher-manage", onClick: () => { setShowProfileMenu(false); setCurrentView('settings'); } }, "Manage profiles...")))),
             h("nav", { className: "sidebar-nav" },
-                h(SidebarMenu, { items: navItems.filter(i => !menuHidden.includes(i.id)), currentView: currentView, dots: dots, onPick: (item) => (item.onClick ? item.onClick() : setCurrentView(item.id)) }),
+                h(SidebarMenu, { items: navItems.filter(i => !menuHidden.includes(i.id)), currentView: sidebarActiveView, dots: dots, onPick: (item) => (item.onClick ? item.onClick() : setCurrentView(item.id)) }),
                 h("div", { style: { marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.25rem' } },
                     updateBannerVisible && (h("button", { className: "nav-btn", onClick: () => setShowUpdateModal(true), title: `v${updateInfo.latest} is available`, style: {
                             background: 'var(--info-bg)',
@@ -874,18 +903,19 @@ function App() {
                 h(ErrorBoundary, { key: currentView, onHome: () => setCurrentView('dashboard') },
                     currentView !== 'new' && h(StarBanner, null),
                     (currentView === 'dashboard' || ['quotations', 'salesorders', 'proforma', 'deliverychallans'].includes(currentView)) && (h(Dashboard, {
-                        onNew: handleNewInvoice, onEdit: handleEditInvoice, onPrint: handlePrintInvoice,
+                        onNew: currentView === 'quotations' ? handleNewQuotation : currentView === 'salesorders' ? handleNewSalesOrder : currentView === 'proforma' ? handleNewProforma : currentView === 'deliverychallans' ? handleNewDeliveryChallan : handleNewInvoice,
+                        onEdit: handleEditInvoice, onPrint: handlePrintInvoice,
                         onDuplicate: handleDuplicateInvoice, onConvert: handleConvertToInvoice,
                         onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'),
                         onOpenSettings: () => setCurrentView('settings'), activeProfile: profile,
                         initialPreset: ({
-                            quotations: { type: 'quotation', heading: 'Quotations' },
-                            salesorders: { type: 'all', folder: 'orders', heading: 'Sales Orders' },
-                            proforma: { type: 'proforma', heading: 'Pro Forma Invoices' },
-                            deliverychallans: { type: 'delivery-challan', heading: 'Delivery Challans' },
+                            quotations: { type: 'quotation', heading: 'Quotations', newLabel: 'New Quotation' },
+                            salesorders: { type: 'all', folder: 'orders', heading: 'Sales Orders', newLabel: 'New Sales Order' },
+                            proforma: { type: 'proforma', heading: 'Pro Forma Invoices', newLabel: 'New Pro Forma Invoice' },
+                            deliverychallans: { type: 'delivery-challan', heading: 'Delivery Challans', newLabel: 'New Delivery Challan' },
                         })[currentView] || null,
                     })),
-                    currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, onBack: () => { setEditingBill(null); setCurrentView('dashboard'); }, profile: profile, editingBill: editingBill })),
+                    currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
                     h(Suspense, { fallback: h(ViewLoading, null) },
                         currentView === 'clients' && (h(ClientsView, { key: businessKey, onNew: handleNewInvoice, onNewFor: handleNewInvoiceFor, onRecordPayment: handleRecordPaymentFor, onEdit: handleEditInvoice, onDuplicate: handleDuplicateInvoice, onPrint: handlePrintInvoice })),
                         currentView === 'inventory' && (

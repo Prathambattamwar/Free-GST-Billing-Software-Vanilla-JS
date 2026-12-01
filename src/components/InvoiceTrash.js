@@ -15,25 +15,25 @@ export const daysLeft = (trashedAt, now = Date.now()) => {
         return TRASH_DAYS;
     return Math.max(0, TRASH_DAYS - Math.floor((now - t) / DAY));
 };
-export default function InvoiceTrash({ items, onRestore, onPurge, busy }) {
+export default function InvoiceTrash({ items, onRestore, onPurge, busy, documentLabel = 'invoice', documentPlural = 'invoices' }) {
     if (!items.length) {
         return (h("div", { className: "empty-state" },
             h(Trash2, { size: 48 }),
             h("p", null,
-                "The Trash is empty. Deleted invoices wait here for ",
+                `The Trash is empty. Deleted ${documentPlural} wait here for `,
                 TRASH_DAYS,
                 " days, then go for good.")));
     }
     return (h("div", { className: "table-scroll" },
         h("p", { className: "text-muted", style: { fontSize: '0.8rem', margin: '0.6rem 0 0.5rem', padding: '0 1.25rem' } },
-            "Deleted invoices stay here ",
+            `Deleted ${documentPlural} stay here `,
             TRASH_DAYS,
-            " days, then they are removed for good. Restore puts one back in your invoices (and takes its stock out again)."),
+            ` days, then they are removed for good. Restore puts one back in your ${documentPlural} (and takes its stock out again).`),
         h("table", { className: "data-table invoice-table" },
             h("thead", null,
                 h("tr", null,
                     h("th", { style: { paddingLeft: '1.25rem' } }, "Date"),
-                    h("th", null, "Invoice No."),
+                    h("th", null, `${documentLabel.charAt(0).toUpperCase() + documentLabel.slice(1)} No.`),
                     h("th", null, "Client"),
                     h("th", null, "Amount"),
                     h("th", null, "Deleted on"),
@@ -48,7 +48,7 @@ export default function InvoiceTrash({ items, onRestore, onPurge, busy }) {
                 h("td", null, daysLeft(b._trashedAt)),
                 h("td", { className: "col-sticky-actions" },
                     h("div", { className: "table-actions", style: { justifyContent: 'center' } },
-                        h("button", { type: "button", className: "btn btn-secondary", disabled: busy, onClick: () => onRestore(b), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' }, title: "Put it back in your invoices" },
+                        h("button", { type: "button", className: "btn btn-secondary", disabled: busy, onClick: () => onRestore(b), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' }, title: `Put it back in your ${documentPlural}` },
                             h(RotateCcw, { size: 13 }),
                             " Restore"),
                         h("button", { type: "button", className: "btn btn-secondary", disabled: busy, onClick: () => onPurge(b), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }, title: "Delete it now, for good" },

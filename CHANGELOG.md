@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.10.97 — Keep Quotations separate from Invoices
+- The Quotations menu opens a dedicated quotation list, not the general invoice list.
+- The dedicated list always remains visible even when the Dashboard list block is hidden in customisation.
+- The list is locked to quotation records, and its Trash tab only shows deleted quotations.
+- New Quotation opens the editor with Quotation preselected; Back returns to the Quotations section.
+- Quotation screens hide invoice-only payment and e-invoice bulk actions and use quotation-specific cancellation, delete and Trash labels.
+- Updated the app and service-worker cache versions to force the corrected section UI to load.
+
+## v1.10.96 — Separate quotation workspace
+- Quotations opens its own document workspace rather than behaving like an invoice-dashboard shortcut.
+- The quotation workspace shows only quotation records and uses quotation-specific headings, numbering labels, search text and empty states.
+- The primary action is **New Quotation** and opens the editor with the document type already set to Quotation.
+- Leaving or editing a quotation returns to the Quotations section instead of the Invoices dashboard.
+- Dedicated Sales Orders, Pro Forma Invoices and Delivery Challans screens also receive their matching create action and return destination.
+- Bumped the app and service-worker versions so deployed clients retrieve the updated files.
+
 ## v1.10.95 — Quotations+ sidebar menu
 - Added a dedicated **Quotations+** sidebar category directly below Sales.
 - Added shortcuts to Quotations, Sales Orders (when enabled), Pro Forma Invoices, and Delivery Challans.

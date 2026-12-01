@@ -71,6 +71,7 @@ const PAYMENT_MODES = [
     ['cheque', 'Cheque'], ['card', 'Card'], ['other', 'Other'],
 ];
 const paymentModeName = (mode) => (PAYMENT_MODES.find(([v]) => v === mode) || [])[1] || mode;
+const documentKind = (bill) => ({ quotation: 'quotation', 'sales-order': 'sales order', proforma: 'pro forma invoice', 'delivery-challan': 'delivery challan' })[bill?.invoiceType] || 'invoice';
 // What marking an invoice Paid would record (as markPaidPatch works it out).
 const balanceLeft = (bill) => amountDue(bill) - (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 // v1.10.85 - the period the cards show, kept in this browser.
@@ -343,7 +344,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     });
     const setSavedFilters = (next) => { setSavedFiltersState(next); writeJson(SAVED_FILTERS_KEY, next); };
     const applyFilters = (f) => {
-        setTypeFilter(f.type || 'all');
+        setTypeFilter(initialPreset?.type || f.type || 'all');
         setStatusFilter(f.status || 'all');
         setFyFilter(getFYOptions().some((x) => x.value === f.fy) ? f.fy : 'all');
         setDateFrom(f.from || '');
@@ -387,6 +388,20 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const soOn = isModuleEnabled('salesOrders', getEnabledModules());
     const orderCount = useMemo(() => bills.filter((b) => isSalesOrder(b) && !isCancelledBill(b)).length, [bills]);
     const orderInfo = useMemo(() => new Map(bills.filter(isSalesOrder).map((o) => [o.id, orderSummary(o, bills)])), [bills]);
+    const isDocumentSection = !!initialPreset;
+    const presetType = initialPreset?.type || 'all';
+    const presetMatches = (bill) => presetType === 'all'
+        ? isSalesOrder(bill)
+        : (bill.invoiceType || 'tax-invoice') === presetType;
+    const sectionDocumentLabel = initialPreset?.heading?.replace(/s$/, '').toLowerCase() || 'invoice';
+    const sectionDocumentPlural = initialPreset?.heading?.toLowerCase() || 'invoices';
+    const sectionTrash = isDocumentSection ? trash.filter(presetMatches) : trash;
+    const presetDocumentCount = useMemo(() => bills.filter(b => presetMatches(b) && !isCancelledBill(b)).length, [bills, presetType]);
+    const presetCancelledCount = useMemo(() => bills.filter(b => presetMatches(b) && isCancelledBill(b)).length, [bills, presetType]);
+    const documentNumberLabel = initialPreset?.heading === 'Quotations' ? 'Quotation No.'
+        : initialPreset?.heading === 'Sales Orders' ? 'Order No.'
+        : initialPreset?.heading === 'Pro Forma Invoices' ? 'Pro Forma No.'
+        : initialPreset?.heading === 'Delivery Challans' ? 'Challan No.' : 'Invoice No.';
     // Bulk-selection state. Stores a Set of bill IDs (not the bills themselves)
     // so we don't hold stale references when the underlying bill is edited
     // elsewhere. Cleared whenever filters change so the user doesn't accidentally
@@ -604,6 +619,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     }, []);
     useEffect(() => {
         let result = bills;
+        if (isDocumentSection)
+            result = result.filter(presetMatches);
         if (search.trim())
             result = result.filter((b) => billMatchesSearch(b, search));
         if (typeFilter !== 'all')
@@ -629,7 +646,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         if (centreFilter)
             result = result.filter(b => matchesCentre(b, centreFilter));
         setFiltered(result);
-    }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder, soOn]);
+    }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder, soOn, isDocumentSection, presetType]);
     // v1.10.86 (#197) - the search text is exactly one invoice's number, order ID
     // or AWB (a scanned return label): looked up in all of this business's
     // bills, whatever the filters, since a return can come in a later year.
@@ -710,10 +727,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const handleCancelInvoice = async (bill) => {
         if (isCancelledBill(bill))
             return;
+        const kind = documentKind(bill);
+        const kindTitle = kind.charAt(0).toUpperCase() + kind.slice(1);
         const ok = await confirmAction({
-            title: 'Cancel this invoice?',
-            message: `Invoice ${bill.invoiceNumber} for ${bill.clientName} keeps its number but stops counting in totals, reports and GST returns. Stock is restored for any products on it. To undo it, click the Undo cancel arrow among the row's actions.`,
-            confirmLabel: 'Cancel invoice',
+            title: `Cancel this ${kind}?`,
+            message: `${kindTitle} ${bill.invoiceNumber} for ${bill.clientName} keeps its number but stops counting in totals, reports and GST returns. Stock is restored for any products on it. To undo it, click the Undo cancel arrow among the row's actions.`,
+            confirmLabel: `Cancel ${kind}`,
             tone: 'danger',
         });
         if (ok) {
@@ -722,7 +741,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 if (res.status === 'rejected')
                     throw res.reason;
                 syncSavedPdfs([bill], true);
-                toast('Invoice cancelled & stock restored', 'success');
+                toast(`${kindTitle} cancelled & stock restored`, 'success');
                 loadBills();
             }
             catch {
@@ -733,9 +752,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // v1.10.84 (maintainer, 7 Nov) - Delete on the Invoices list too: to Trash
     // for 30 days, with its stock put back (trashBill, as on the Clients page).
     const handleDeleteInvoice = async (bill) => {
+        const kind = documentKind(bill);
+        const kindTitle = kind.charAt(0).toUpperCase() + kind.slice(1);
         if (!(await confirmAction({
-            title: 'Delete this invoice?',
-            message: `Invoice ${bill.invoiceNumber} for ${bill.clientName} goes to the Trash tab (above the invoice list) for 30 days; restore it from there. Its stock goes back. To keep its number in your records instead, use Cancel invoice.`,
+            title: `Delete this ${kind}?`,
+            message: `${kindTitle} ${bill.invoiceNumber} for ${bill.clientName} goes to the Trash tab for 30 days; restore it from there. Its stock goes back. To keep its number in your records instead, use Cancel ${kind}.`,
             confirmLabel: 'Delete',
             tone: 'danger',
         })))
@@ -743,9 +764,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         try {
             const { stockWarning } = await trashBill(bill);
             if (stockWarning)
-                toast('Invoice moved to Trash, but its stock could not be put back. Check Products.', 'warning');
+                toast(`${kindTitle} moved to Trash, but its stock could not be put back. Check Products.`, 'warning');
             else
-                toast('Invoice moved to Trash (30 days)', 'success');
+                toast(`${kindTitle} moved to Trash (30 days)`, 'success');
             loadBills();
         }
         catch {
@@ -758,7 +779,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         setTrashBusy(true);
         try {
             await restoreBillFromTrash(bill);
-            toast(`${bill.invoiceNumber || 'Invoice'} restored to your invoices`, 'success');
+            toast(`${bill.invoiceNumber || 'Document'} restored to ${isDocumentSection ? sectionDocumentPlural : 'invoices'}`, 'success');
         }
         catch (err) {
             toast('Restore failed: ' + err.message, 'error');
@@ -767,9 +788,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         loadBills();
     };
     const purgeFromTrash = async (bill) => {
+        const kind = documentKind(bill);
         if (!await confirmAction({
-            title: 'Delete this invoice for good?',
-            message: `${bill.invoiceNumber || 'This invoice'} is removed now instead of after the 30 days. It cannot be brought back.`,
+            title: `Delete this ${kind} for good?`,
+            message: `${bill.invoiceNumber || `This ${kind}`} is removed now instead of after the 30 days. It cannot be brought back.`,
             confirmLabel: 'Delete forever',
             tone: 'danger',
         }))
@@ -777,7 +799,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         setTrashBusy(true);
         try {
             await purgeTrashedBill(bill.id);
-            toast('Invoice deleted for good', 'success');
+            toast(`${kind.charAt(0).toUpperCase() + kind.slice(1)} deleted for good`, 'success');
         }
         catch (err) {
             toast('Could not delete it: ' + err.message, 'error');
@@ -1213,12 +1235,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         // invoices ticked it did nothing, silently. Say so, and where Delete is.
         if (sel.length === 0) {
             if (selectedIds.size)
-                toast('The ticked invoices are already cancelled. To remove them, use Delete invoices.', 'warning', 7000);
+                toast(`The ticked ${isDocumentSection ? sectionDocumentPlural : 'invoices'} are already cancelled. To remove them, use Delete.`, 'warning', 7000);
             return;
         }
         if (!await confirmAction({
-            title: `Cancel ${sel.length} invoice${sel.length !== 1 ? 's' : ''}?`,
-            message: 'They keep their numbers but stop counting in totals, reports and GST returns. Stock is restored for any products on them. To undo one, click the Undo cancel arrow among the actions on its row.',
+            title: `Cancel ${sel.length} ${isDocumentSection ? sectionDocumentPlural : (sel.length === 1 ? 'invoice' : 'invoices')}?`,
+            message: `They keep their numbers but stop counting in totals, reports and GST returns. Stock is restored for any products on them. To undo one, click the Undo cancel arrow among the actions on its row.`,
             confirmLabel: `Cancel ${sel.length}`,
             tone: 'danger',
         }))
@@ -1232,7 +1254,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             if (failed > 0)
                 toast(`${sel.length - failed} cancelled, ${failed} failed`, 'warning');
             else
-                toast(`Cancelled ${sel.length} invoice${sel.length !== 1 ? 's' : ''}`, 'success');
+                toast(`Cancelled ${sel.length} ${isDocumentSection ? sectionDocumentPlural : (sel.length === 1 ? 'invoice' : 'invoices')}`, 'success');
             clearSelection();
             loadBills();
         }
@@ -1250,8 +1272,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             return;
         const n = sel.length;
         if (!await confirmAction({
-            title: `Delete ${n} invoice${n !== 1 ? 's' : ''}?`,
-            message: 'They go to the Trash tab (above the invoice list) for 30 days; restore them from there. Their stock goes back. To keep their numbers in your records instead, use Cancel invoices.',
+            title: `Delete ${n} ${isDocumentSection ? sectionDocumentPlural : (n === 1 ? 'invoice' : 'invoices')}?`,
+            message: `They go to the Trash tab for 30 days; restore them from there. Their stock goes back. To keep their numbers in your records instead, use Cancel.`,
             confirmLabel: `Delete ${n}`,
             tone: 'danger',
         }))
@@ -1272,7 +1294,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         else if (stockWarn)
             toast(`${done} moved to Trash, but the stock of ${stockWarn} could not be put back. Check Products.`, 'warning');
         else
-            toast(`${done} invoice${done !== 1 ? 's' : ''} moved to Trash (30 days)`, 'success');
+            toast(`${done} ${isDocumentSection ? sectionDocumentPlural : (done === 1 ? 'invoice' : 'invoices')} moved to Trash (30 days)`, 'success');
         clearSelection();
         loadBills();
         setBulkBusy(false);
@@ -1580,7 +1602,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     };
     const clearFilters = () => {
         setSearch('');
-        setTypeFilter('all');
+        setTypeFilter(initialPreset?.type || 'all');
         setStatusFilter('all');
         setFyFilter('all');
         setDateFrom('');
@@ -1589,8 +1611,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     };
     // v1.10.4 — trivial boolean, still cheap but consistent with the rest.
     // v1.10.86 - any filter but the search (what Save these filters keeps).
-    const hasListFilters = typeFilter !== 'all' || statusFilter !== 'all' || fyFilter !== 'all' || !!dateFrom || !!dateTo || !!centreFilter;
-    const hasFilters = useMemo(() => Boolean(search || typeFilter !== 'all' || statusFilter !== 'all' || fyFilter !== 'all' || dateFrom || dateTo || centreFilter), [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter]);
+    const hasListFilters = (!isDocumentSection && typeFilter !== 'all') || statusFilter !== 'all' || fyFilter !== 'all' || !!dateFrom || !!dateTo || !!centreFilter;
+    const hasFilters = useMemo(() => Boolean(search || (!isDocumentSection && typeFilter !== 'all') || statusFilter !== 'all' || fyFilter !== 'all' || dateFrom || dateTo || centreFilter), [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, isDocumentSection]);
     const sendReminder = (bill) => {
         // Only sales are owed money: a quotation, proforma, challan or credit note
         // never gets a payment reminder.
@@ -1669,26 +1691,34 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         ].filter(s => s.key !== 'products' || isModuleEnabled('inventory', getEnabledModules()));
         return steps.every(s => s.done) ? null : steps;
     }, [guideDismissed, productCount, profile, allBills.length, onNew, onOpenProducts, onOpenSettings]);
-    return (h("div", { className: "dashboard-container dashboard-blocks" },
-        h(PageHeader, { title: "Dashboard", help: { title: 'Dashboard — how to use', doc: 'dashboard' }, subtitle: "Overview of your invoices", meta: `${bills.length} invoice${bills.length === 1 ? '' : 's'}`, extras: blockOn('totals') && (h("span", { className: "card-period" },
+    return (h("div", { className: `dashboard-container dashboard-blocks${isDocumentSection ? ' dashboard-document-section' : ''}` },
+        h(PageHeader, {
+            title: initialPreset?.heading || 'Dashboard',
+            help: initialPreset ? { title: `${initialPreset.heading} — how to use`, doc: 'invoices#invoice-types' } : { title: 'Dashboard — how to use', doc: 'dashboard' },
+            subtitle: initialPreset ? `Manage your ${initialPreset.heading.toLowerCase()} separately from invoices` : 'Overview of your invoices',
+            meta: initialPreset ? `${folder === 'cancelled' ? presetCancelledCount : folder === 'trash' ? sectionTrash.length : presetDocumentCount} ${initialPreset.heading.toLowerCase()}` : `${bills.length} invoice${bills.length === 1 ? '' : 's'}`,
+            extras: !isDocumentSection && blockOn('totals') && (h("span", { className: "card-period" },
                 h("label", { htmlFor: "card-period" }, "Totals for"),
                 h("select", { id: "card-period", className: "filter-select", value: cardPeriod, onChange: (e) => setCardPeriod(e.target.value) },
                     h("option", { value: "all" }, "All time"),
                     h("option", { value: "this-month" }, "This month"),
                     h("option", { value: "last-month" }, "Last month"),
-                    h("option", { value: "month" }, "Choose a month\u2026"),
+                    h("option", { value: "month" }, "Choose a month…"),
                     fyOptions.map((f) => h("option", { key: f.value, value: f.value }, f.label))),
-                cardPeriod === 'month' && (h("input", { type: "month", className: "filter-select", "aria-label": "Month", value: cardMonth, onChange: (e) => setCardMonth(e.target.value) })))), secondary: h(Fragment, null,
+                cardPeriod === 'month' && (h("input", { type: "month", className: "filter-select", "aria-label": "Month", value: cardMonth, onChange: (e) => setCardMonth(e.target.value) })))),
+            secondary: h(Fragment, null,
                 h(LockButton, null),
-                h(BarButton, { icon: SlidersHorizontal, label: "Customise Dashboard", onClick: () => setShowCustomise(true), title: "Customise Dashboard: show, hide and move the blocks of this page" }),
-                h(BulkCsvImport, { kind: "sales", onDone: loadBills }),
-                einvoiceOn && (h(Fragment, null,
-                    h("input", { ref: irnFileRef, type: "file", accept: ".json,application/json", onChange: importIrnFile, style: { display: 'none' } }),
-                    h(BarButton, { icon: Upload, label: "Import IRN", disabled: bulkBusy, onClick: () => irnFileRef.current?.click(), title: "Import IRN: choose the JSON file the e-invoice portal gave back, to save each IRN on its invoice" })))), primary: h("button", { className: "btn btn-primary", onClick: onNew },
+                !isDocumentSection && h(Fragment, null,
+                    h(BarButton, { icon: SlidersHorizontal, label: "Customise Dashboard", onClick: () => setShowCustomise(true), title: "Customise Dashboard: show, hide and move the blocks of this page" }),
+                    h(BulkCsvImport, { kind: "sales", onDone: loadBills }),
+                    einvoiceOn && (h(Fragment, null,
+                        h("input", { ref: irnFileRef, type: "file", accept: ".json,application/json", onChange: importIrnFile, style: { display: 'none' } }),
+                        h(BarButton, { icon: Upload, label: "Import IRN", disabled: bulkBusy, onClick: () => irnFileRef.current?.click(), title: "Import IRN: choose the JSON file the e-invoice portal gave back, to save each IRN on its invoice" }))))),
+            primary: h("button", { className: "btn btn-primary", onClick: onNew },
                 h(Plus, { size: 18 }),
-                " New Invoice") }),
+                initialPreset?.newLabel || 'New Invoice') }),
         showCustomise && h(DashboardCustomise, { layout: layout, onChange: setLayout, onClose: () => setShowCustomise(false) }),
-        blockOn('welcome') && h("div", { style: blockOrder('welcome') },
+        !isDocumentSection && blockOn('welcome') && h("div", { style: blockOrder('welcome') },
             onOpenSupport && billsLoaded && h(WelcomeCard, { invoiceCount: bills.length, onOpenSupport: onOpenSupport }),
             startedSteps && (h("div", { className: "glass-panel p-6 mb-6" },
                 h("div", { style: { display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem' } },
@@ -1717,9 +1747,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     "New to this?",
                     ' ',
                     h("button", { type: "button", onClick: onOpenGuide, style: { background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer' } }, "Read the 5-minute guide"))))),
-        blockOn('support') && !startedSteps && onOpenSupport && billsLoaded && h("div", { style: blockOrder('support') },
+        !isDocumentSection && blockOn('support') && !startedSteps && onOpenSupport && billsLoaded && h("div", { style: blockOrder('support') },
             h(SupportNudge, { invoiceCount: bills.length, onOpen: onOpenSupport })),
-        blockOn('overdue') && overdueBills.length > 0 && (h("div", { className: "overdue-banner", onClick: () => { setStatusFilter('overdue'); }, style: { ...blockOrder('overdue'), background: 'var(--danger-light)', border: '1px solid var(--danger-light)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' } },
+        !isDocumentSection && blockOn('overdue') && overdueBills.length > 0 && (h("div", { className: "overdue-banner", onClick: () => { setStatusFilter('overdue'); }, style: { ...blockOrder('overdue'), background: 'var(--danger-light)', border: '1px solid var(--danger-light)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' } },
             h(AlertTriangle, { size: 20, style: { color: '#dc2626', flexShrink: 0 } }),
             h("div", { style: { flex: 1 } },
                 h("span", { style: { fontWeight: 700, color: '#dc2626' } },
@@ -1768,7 +1798,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 }))),
                 h("div", { className: "flex gap-2 justify-end mt-4" },
                     h("button", { className: "btn btn-secondary", onClick: () => setShowRemindAll(false) }, "Close"))))),
-        blockOn('totals') && h("div", { style: blockOrder('totals') },
+        !isDocumentSection && blockOn('totals') && h("div", { style: blockOrder('totals') },
             h("div", { className: "stats-grid stats-grid-4 dash-totals" },
                 h("div", { className: "stat-card" },
                     h("div", { className: "stat-icon stat-icon-blue" },
@@ -1814,21 +1844,21 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             "Invoices ",
                             h(HelpButton, { title: "Invoices count", doc: "dashboard#invoice-count", size: 14 })),
                         h("h2", { className: "stat-value stat-value-purple" }, stats.count))))),
-        blockOn('lowStock') && lowStockProducts.length > 0 && h("div", { style: blockOrder('lowStock') },
+        !isDocumentSection && blockOn('lowStock') && lowStockProducts.length > 0 && h("div", { style: blockOrder('lowStock') },
             h(LowStockTicker, { products: lowStockProducts, onOpenProducts: onOpenProducts, 
                 // v1.10.85 - with purchase orders on: the low items as a draft PO on Purchases.
                 onReorder: onOpenPurchases && isModuleEnabled('purchaseOrders', getEnabledModules())
                     ? () => { putReorderDraft(reorderLines(lowStockProducts, lowStockLevel)); onOpenPurchases(); } : null })),
-        blockOn('list') && h("div", { className: "glass-panel", ref: listRef, style: { ...blockOrder('list'), scrollMarginTop: '0.5rem' } },
+        (isDocumentSection || blockOn('list')) && h("div", { className: "glass-panel", ref: listRef, style: { ...blockOrder('list'), scrollMarginTop: '0.5rem' } },
             h("div", { className: "table-header" },
                 h("h3", null,
                     `${initialPreset?.heading || 'Invoices'} `,
-                    h(HelpButton, { title: "Finding an invoice", doc: "dashboard#invoice-list", size: 16 }))),
-            h("div", { className: "invoice-folders", role: "tablist", "aria-label": "Invoice folders", style: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' } }, [
-                ['invoices', 'Invoices', bills.length - cancelledCount - (soOn ? orderCount : 0), h(FileText, { size: 14 })],
-                ...(soOn ? [['orders', 'Sales orders', orderCount, h(ClipboardList, { size: 14 })]] : []),
-                ['cancelled', 'Cancelled', cancelledCount, h(Ban, { size: 14 })],
-                ['trash', 'Trash', trash.length, h(Trash2, { size: 14 })],
+                    h(HelpButton, { title: initialPreset ? `Finding ${initialPreset.heading.toLowerCase()}` : "Finding an invoice", doc: "dashboard#invoice-list", size: 16 }))),
+            h("div", { className: "invoice-folders", role: "tablist", "aria-label": `${initialPreset?.heading || 'Invoice'} folders`, style: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' } }, [
+                [initialPreset?.folder || 'invoices', initialPreset?.heading || 'Invoices', isDocumentSection ? presetDocumentCount : bills.length - cancelledCount - (soOn ? orderCount : 0), h(FileText, { size: 14 })],
+                ...(!isDocumentSection && soOn ? [['orders', 'Sales orders', orderCount, h(ClipboardList, { size: 14 })]] : []),
+                ['cancelled', 'Cancelled', isDocumentSection ? presetCancelledCount : cancelledCount, h(Ban, { size: 14 })],
+                ['trash', 'Trash', isDocumentSection ? sectionTrash.length : trash.length, h(Trash2, { size: 14 })],
             ].map(([id, label, count, icon]) => {
                 const active = folder === id;
                 return (h("button", { key: id, type: "button", role: "tab", "aria-selected": active, onClick: () => setFolder(id), className: "btn btn-secondary", style: {
@@ -1848,16 +1878,16 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             h("div", { className: "filters-bar dash-filters" },
                 h("div", { className: "search-box" },
                     h(Search, { size: 16, className: "search-icon" }),
-                    h("input", { type: "text", placeholder: "Search client, invoice, order no, AWB, phone...", value: search, onChange: e => setSearch(e.target.value), className: "search-input", "aria-label": "Search invoices", enterKeyHint: "search", onKeyDown: (e) => { if (e.key === 'Enter')
+                    h("input", { type: "text", placeholder: isDocumentSection ? `Search ${initialPreset.heading.toLowerCase()}, client, phone...` : "Search client, invoice, order no, AWB, phone...", value: search, onChange: e => setSearch(e.target.value), className: "search-input", "aria-label": isDocumentSection ? `Search ${initialPreset.heading}` : "Search invoices", enterKeyHint: "search", onKeyDown: (e) => { if (e.key === 'Enter')
                             e.currentTarget.select(); } })),
                 folder !== 'trash' && (h(Fragment, null,
                     h("select", { className: "filter-select", value: fyFilter, onChange: e => setFyFilter(e.target.value) },
                         h("option", { value: "all" }, "All Years"),
                         fyOptions.map(fy => h("option", { key: fy.value, value: fy.value }, fy.label))),
-                    h("select", { className: "filter-select dash-type-select", value: typeFilter, onChange: e => setTypeFilter(e.target.value) },
+                    !isDocumentSection && h("select", { className: "filter-select dash-type-select", value: typeFilter, onChange: e => setTypeFilter(e.target.value) },
                         h("option", { value: "all" }, "All Types"),
                         Object.entries(INVOICE_TYPES).map(([key, val]) => h("option", { key: key, value: key }, val.label))),
-                    h("select", { className: "filter-select", value: statusFilter, onChange: e => setStatusFilter(e.target.value) },
+                    !isDocumentSection && h("select", { className: "filter-select", value: statusFilter, onChange: e => setStatusFilter(e.target.value) },
                         h("option", { value: "all" }, "All Status"),
                         h("option", { value: "unpaid" }, "Unpaid"),
                         h("option", { value: "partial" }, "Partial"),
@@ -1905,7 +1935,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             folder !== 'trash' && !search && sellsOnline && (h("p", { className: "scan-return-hint" },
                 "Returned parcel? Scan its label in the search box. ",
                 h(HelpButton, { title: "Scan a return", doc: "dashboard#scan-a-return", size: 14 }))),
-            folder !== 'trash' && (savedFilters.length > 0 || hasListFilters) && (h("div", { className: "saved-filters", "aria-label": "Saved filters" },
+            !isDocumentSection && folder !== 'trash' && (savedFilters.length > 0 || hasListFilters) && (h("div", { className: "saved-filters", "aria-label": "Saved filters" },
                 h("span", { className: "saved-filters-label" },
                     h(Bookmark, { size: 12 }),
                     " Saved filters: ",
@@ -1928,7 +1958,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     "Pick columns to show ",
                     h(HelpButton, { title: "Choosing the columns", doc: "dashboard#columns", size: 14 })),
                 h("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem' } }, [
-                    ['date', 'Date'], ['invoice', 'Invoice #'], ['type', 'Type'],
+                    ['date', 'Date'], ['invoice', documentNumberLabel], ['type', 'Type'],
                     ['client', 'Client'], ['amount', 'Amount'], ['currency', 'Currency'],
                     ['status', 'Status'], ['dueDate', 'Due date'],
                     ['printed', 'Print count'], ['actions', 'Actions'],
@@ -1944,14 +1974,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 h("strong", { style: { fontSize: '0.88rem' } },
                     selectedIds.size,
                     " selected ",
-                    h(HelpButton, { title: "Ticking several invoices", doc: "dashboard#bulk", size: 14 })),
-                h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: () => bulkMarkStatus('paid'), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' } },
+                    h(HelpButton, { title: isDocumentSection ? `Selecting several ${sectionDocumentPlural}` : "Ticking several invoices", doc: "dashboard#bulk", size: 14 })),
+                !isDocumentSection && h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: () => bulkMarkStatus('paid'), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' } },
                     h(CheckCircle, { size: 13 }),
                     " Mark paid"),
-                h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: () => bulkMarkStatus('unpaid'), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' } },
+                !isDocumentSection && h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: () => bulkMarkStatus('unpaid'), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' } },
                     h(Clock, { size: 13 }),
                     " Mark unpaid"),
-                h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: () => bulkMarkStatus('overdue'), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' } },
+                !isDocumentSection && h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: () => bulkMarkStatus('overdue'), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' } },
                     h(AlertTriangle, { size: 13 }),
                     " Mark overdue"),
                 h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: bulkExportJSON, style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' } },
@@ -1963,7 +1993,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: () => bulkExportPDF(null, 'separate'), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' }, title: "One PDF file per ticked invoice, named by invoice number, downloaded together in a ZIP" },
                     h(Download, { size: 13 }),
                     " Separate PDFs (ZIP)"),
-                einvoiceOn && (h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: bulkExportEInvoice, style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' }, title: "One e-invoice JSON with the ticked invoices, to upload on einvoice1.gst.gov.in" },
+                !isDocumentSection && einvoiceOn && (h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: bulkExportEInvoice, style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem' }, title: "One e-invoice JSON with the ticked invoices, to upload on einvoice1.gst.gov.in" },
                     h(QrCode, { size: 13 }),
                     " E-invoice JSON")),
                 ccOn && (h("select", { className: "filter-select", value: "", disabled: bulkBusy, "aria-label": "Set cost centre", onChange: e => bulkSetCentre(e.target.value), style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem', width: 'auto' } },
@@ -1975,34 +2005,36 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     " Cancel")),
                 h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: bulkCancel, style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' } },
                     h(Ban, { size: 13 }),
-                    " Cancel invoices"),
-                h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: bulkDelete, title: "Move the ticked invoices to the Trash tab for 30 days (Restore there puts them back)", style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' } },
+                    ` Cancel ${isDocumentSection ? sectionDocumentPlural : 'invoices'}`),
+                h("button", { type: "button", className: "btn btn-secondary", disabled: bulkBusy, onClick: bulkDelete, title: `Move the ticked ${isDocumentSection ? sectionDocumentPlural : 'invoices'} to the Trash tab for 30 days (Restore there puts them back)`, style: { fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' } },
                     h(Trash2, { size: 13 }),
-                    " Delete invoices"),
+                    ` Delete ${isDocumentSection ? sectionDocumentPlural : 'invoices'}`),
                 h("button", { type: "button", className: "icon-btn", onClick: clearSelection, title: "Clear selection", style: { marginLeft: 'auto' } },
                     h(X, { size: 14 })))),
-            folder === 'trash' ? (h(InvoiceTrash, { items: trash.filter((b) => billMatchesSearch(b, search)), busy: trashBusy, onRestore: restoreFromTrash, onPurge: purgeFromTrash })) : filtered.length === 0 ? (h("div", { className: "empty-state" },
+            folder === 'trash' ? (h(InvoiceTrash, { items: sectionTrash.filter((b) => billMatchesSearch(b, search)), busy: trashBusy, onRestore: restoreFromTrash, onPurge: purgeFromTrash, documentLabel: isDocumentSection ? sectionDocumentLabel : 'invoice', documentPlural: isDocumentSection ? sectionDocumentPlural : 'invoices' })) : filtered.length === 0 ? (h("div", { className: "empty-state" },
                 h(FileText, { size: 48 }),
                 h("p", null, folder === 'orders' && orderCount === 0
-                    ? 'No sales orders yet. Make one with New Invoice -> Sales Order, or from a quotation (its ... menu -> Make sales order).'
-                    : bills.length === 0 ? 'No invoices yet.' : folder === 'cancelled' ? 'No cancelled invoices.' : 'No invoices match your filters.'),
-                bills.length === 0 && h("button", { className: "btn btn-primary", onClick: onNew },
+                    ? 'No sales orders yet. Create a sales order to record a confirmed customer order.'
+                    : isDocumentSection
+                        ? (folder === 'cancelled' ? `No cancelled ${initialPreset.heading.toLowerCase()}.` : presetDocumentCount === 0 ? `No ${initialPreset.heading.toLowerCase()} yet.` : `No ${initialPreset.heading.toLowerCase()} match your filters.`)
+                        : bills.length === 0 ? 'No invoices yet.' : folder === 'cancelled' ? 'No cancelled invoices.' : 'No invoices match your filters.'),
+                (isDocumentSection ? presetDocumentCount === 0 : bills.length === 0) && h("button", { className: "btn btn-primary", onClick: onNew },
                     h(Plus, { size: 18 }),
-                    " Create Invoice"))) : (h("div", { className: "table-scroll" },
+                    ` Create ${isDocumentSection ? initialPreset.heading.replace(/s$/, '') : 'Invoice'}`))) : (h("div", { className: "table-scroll" },
                 h("table", { className: "data-table invoice-table" },
                     h("thead", null,
                         h("tr", null,
                             h("th", { style: { width: '32px', padding: '0.5rem 0.25rem 0.5rem 0.75rem' } },
                                 h("input", { type: "checkbox", checked: filtered.length > 0 && filtered.every(b => selectedIds.has(b.id)), onChange: toggleSelectAllVisible, title: "Select all visible", style: { width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' } })),
                             visibleColumns.date && h(SortTh, { col: "date", label: "Date", sort: sort, onSort: toggleSort }),
-                            visibleColumns.invoice && h(SortTh, { col: "invoice", label: "Invoice No.", sort: sort, onSort: toggleSort }),
-                            visibleColumns.type && h(SortTh, { col: "type", label: "Type", className: "col-center", sort: sort, onSort: toggleSort }),
+                            visibleColumns.invoice && h(SortTh, { col: "invoice", label: documentNumberLabel, sort: sort, onSort: toggleSort }),
+                            !isDocumentSection && visibleColumns.type && h(SortTh, { col: "type", label: "Type", className: "col-center", sort: sort, onSort: toggleSort }),
                             visibleColumns.client && h(SortTh, { col: "client", label: "Client", sort: sort, onSort: toggleSort }),
                             visibleColumns.amount && h(SortTh, { col: "amount", label: "Amount", sort: sort, onSort: toggleSort }),
                             visibleColumns.currency && h("th", null, "Currency"),
                             visibleColumns.dueDate && h(SortTh, { col: "dueDate", label: "Due Date", sort: sort, onSort: toggleSort }),
                             visibleColumns.printed && h("th", null, "Printed"),
-                            h(SortTh, { col: "paid", label: "Paid", className: "col-center", sort: sort, onSort: toggleSort }),
+                            !isDocumentSection && h(SortTh, { col: "paid", label: "Paid", className: "col-center", sort: sort, onSort: toggleSort }),
                             visibleColumns.status && h(SortTh, { col: "status", label: "Status", className: "col-center", sort: sort, onSort: toggleSort }),
                             visibleColumns.actions && h("th", { className: "col-center col-sticky-actions" }, "Actions"))),
                     h("tbody", null, shownBills.map(bill => {
@@ -2024,7 +2056,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             visibleColumns.invoice && h("td", null,
                                 h("span", { className: "invoice-badge" }, bill.invoiceNumber),
                                 bill.einvoice?.irn && h("span", { title: `IRN ${bill.einvoice.irn}`, style: { marginLeft: 6, fontSize: '0.65rem', fontWeight: 700, color: '#059669' } }, "IRN")),
-                            visibleColumns.type && h("td", null,
+                            !isDocumentSection && visibleColumns.type && h("td", null,
                                 h("span", { className: "type-badge" }, (INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label)),
                             visibleColumns.client && h("td", { className: "font-medium td-client", title: bill.clientName },
                                 bill.clientName,
@@ -2038,7 +2070,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             visibleColumns.printed && h("td", { className: "text-muted", style: { textAlign: 'center' } },
                                 Number(bill.printedCount) || 0,
                                 "\u00D7"),
-                            h("td", { className: "text-muted col-center" }, (bill.paidAmount || 0) > 0 ? formatCurrency(bill.paidAmount, billCurrency) : h("span", { className: "cell-empty" }, "\u2014")),
+                            !isDocumentSection && h("td", { className: "text-muted col-center" }, (bill.paidAmount || 0) > 0 ? formatCurrency(bill.paidAmount, billCurrency) : h("span", { className: "cell-empty" }, "\u2014")),
                             visibleColumns.status && h("td", { className: "col-center" }, status === 'cancelled' ? (h("span", { className: "type-badge", style: { background: sc.bg, color: sc.color } }, "Cancelled")) : order ? (
                             // v1.10.85 (#135) - dispatch status, how much has gone, and the
                             // challans / invoices made from the order.
@@ -2083,8 +2115,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                                             { label: status === 'partial' ? 'Reminder (partial pending)' : 'Send reminder', icon: Send, onClick: () => sendReminder({ ...bill, clientPhone: getClientPhone(bill) }),
                                                 hidden: readOnly || !tracksPayment || isCancelledBill(bill) || !(isOverdue || status === 'overdue' || status === 'unpaid' || status === 'partial') || !(amountDue(bill) - (bill.paidAmount || 0) > 0.01) },
                                             { label: 'Email', icon: Mail, onClick: () => shareEmail(bill), hidden: readOnly },
-                                            { label: order ? 'Cancel order' : 'Cancel invoice', icon: Ban, tone: 'danger', onClick: () => handleCancelInvoice(bill), hidden: readOnly,
-                                                title: 'Cancel invoice — keeps the number; undo it with the Undo cancel arrow on the row' },
+                                            { label: `Cancel ${documentKind(bill)}`, icon: Ban, tone: 'danger', onClick: () => handleCancelInvoice(bill), hidden: readOnly,
+                                                title: `Cancel ${documentKind(bill)} — keeps the number; undo it with the Undo cancel arrow on the row` },
                                             // Also on a cancelled invoice: cancel it, then delete it if it should go.
                                             { label: 'Delete', icon: Trash2, tone: 'danger', onClick: () => handleDeleteInvoice(bill),
                                                 title: 'Move to the Trash tab for 30 days (Restore there puts it back)' },
