@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.11.1 — Visible quotation and pro forma conversion actions
+
+### Document conversion
+- Added a labelled **Convert to Pro Forma / Estimate** button on each unconverted quotation row in the Quotations register.
+- Added a labelled **Convert to Tax Invoice** button on each unconverted pro forma row in the Pro Forma register.
+- Dedicated document registers always show their Actions column, even when the Actions column is hidden in the main invoice dashboard preferences.
+- Conversion actions use the document type at the record root or in its saved data payload for compatibility with older records.
+- Conversion opens a new destination document with the source customer, line items, rates, tax settings, terms and notes prefilled. The destination gets its own number; the source is marked converted only after destination save succeeds.
+- Bumped the app and service-worker cache versions so the browser loads the new actions after deployment.
+
 ## v1.11.0 — Quotation → Pro Forma → Tax Invoice conversion flow
 
 ### Document conversion

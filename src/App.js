@@ -573,18 +573,24 @@ function App() {
         setEditorReturnView(currentView);
         setCurrentView('new');
     };
-    // v1.11.0 - document conversion follows the document lifecycle:
-    // Quotation -> Pro Forma / Estimate -> Tax Invoice. Delivery Challans
-    // retain their existing direct conversion to Tax Invoice, and callers
-    // such as Sales Orders may still pass an explicit target document type.
-    const handleConvertToInvoice = (bill, type = null) => {
+    // v1.11.1 - explicit document lifecycle conversion:
+    // Quotations -> Pro Forma / Estimate -> Tax Invoice.
+    // The source document stays in its own register and is marked as converted
+    // only after the new destination document has actually been saved.
+    const handleConvertToInvoice = (bill, requestedType = null) => {
         const sourceType = bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice';
-        const targetType = type || (sourceType === 'quotation' ? 'proforma' : 'tax-invoice');
+        const lifecycleTarget = ({ quotation: 'proforma', proforma: 'tax-invoice', 'delivery-challan': 'tax-invoice' })[sourceType];
+        const targetType = requestedType || lifecycleTarget;
+        if (!bill?.id || !targetType || !['proforma', 'tax-invoice', 'delivery-challan', 'sales-order'].includes(targetType)) {
+            console.warn('[Document conversion] Unsupported source/target:', sourceType, targetType);
+            return;
+        }
         setEditorKey((k) => k + 1);
         sessionStorage.removeItem('gst_invoiceDraft');
         const clone = JSON.parse(JSON.stringify(bill));
         clone._isDuplicate = true;
-        clone._convertToType = clone._convertToType || targetType;
+        clone._convertToType = targetType;
+        clone._conversionSourceType = sourceType;
         setEditingBill(clone);
         setEditorInitialType(null);
         setEditorReturnView(currentView);

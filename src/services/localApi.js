@@ -5,7 +5,7 @@
 import { templateTotals, clientYearToDate, businessKeyOf, numberSeriesFor, counterKeyFor, nextCounterValue, startFor, formatDocNumber, getFinancialYearLabel, parseLocalDate, INVOICE_TYPES } from '../utils.js';
 import { lockProblem, isLockDate } from '../utils/periodLock.js';
 
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.11.1';
 // Legacy database name is intentionally preserved so existing browser data remains available.
 const DB_NAME = 'free-gst-billing-local';
 const DB_VERSION = 1;

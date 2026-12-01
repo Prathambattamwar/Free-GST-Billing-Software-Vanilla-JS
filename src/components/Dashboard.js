@@ -71,10 +71,18 @@ const PAYMENT_MODES = [
     ['cheque', 'Cheque'], ['card', 'Card'], ['other', 'Other'],
 ];
 const paymentModeName = (mode) => (PAYMENT_MODES.find(([v]) => v === mode) || [])[1] || mode;
-const documentKind = (bill) => ({ quotation: 'quotation', 'sales-order': 'sales order', proforma: 'pro forma invoice', 'delivery-challan': 'delivery challan' })[bill?.invoiceType] || 'invoice';
+const billDocumentType = (bill) => bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice';
+const documentKind = (bill) => ({ quotation: 'quotation', 'sales-order': 'sales order', proforma: 'pro forma invoice', 'delivery-challan': 'delivery challan' })[billDocumentType(bill)] || 'invoice';
 // Documents with dedicated sidebar registers are intentionally not part of the Invoices list.
 const INVOICE_REGISTER_TYPES = new Set(['tax-invoice', 'bill-of-supply', 'composition', 'credit-note']);
-const isInvoiceRegisterDocument = (bill) => INVOICE_REGISTER_TYPES.has(bill?.invoiceType || 'tax-invoice');
+const isInvoiceRegisterDocument = (bill) => INVOICE_REGISTER_TYPES.has(billDocumentType(bill));
+const conversionFor = (bill) => {
+    const type = billDocumentType(bill);
+    if (type === 'quotation') return { target: 'proforma', label: 'Convert to Pro Forma / Estimate' };
+    if (type === 'proforma') return { target: 'tax-invoice', label: 'Convert to Tax Invoice' };
+    if (type === 'delivery-challan') return { target: 'tax-invoice', label: 'Convert to Tax Invoice' };
+    return null;
+};
 // What marking an invoice Paid would record (as markPaidPatch works it out).
 const balanceLeft = (bill) => amountDue(bill) - (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 // v1.10.85 - the period the cards show, kept in this browser.
@@ -403,7 +411,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const presetType = initialPreset?.type || 'all';
     const presetMatches = (bill) => presetType === 'all'
         ? isSalesOrder(bill)
-        : (bill.invoiceType || 'tax-invoice') === presetType;
+        : billDocumentType(bill) === presetType;
     const sectionDocumentLabel = initialPreset?.heading?.replace(/s$/, '').toLowerCase() || 'invoice';
     const sectionDocumentPlural = initialPreset?.heading?.toLowerCase() || 'invoices';
     const sectionTrash = isDocumentSection ? trash.filter(presetMatches) : invoiceRegisterTrash;
@@ -443,6 +451,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         };
     });
     const [showColumnPicker, setShowColumnPicker] = useState(false);
+    const showActionsColumn = visibleColumns.actions || isDocumentSection;
     useEffect(() => {
         try {
             localStorage.setItem('gst_dashboardColumns', JSON.stringify(visibleColumns));
@@ -637,7 +646,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         if (search.trim())
             result = result.filter((b) => billMatchesSearch(b, search));
         if (typeFilter !== 'all')
-            result = result.filter(b => (b.invoiceType || 'tax-invoice') === typeFilter);
+            result = result.filter(b => billDocumentType(b) === typeFilter);
         if (statusFilter !== 'all')
             result = result.filter(b => (b.status || 'unpaid') === statusFilter);
         // The folder tabs: Invoices = not cancelled, Cancelled = only cancelled.
@@ -2048,13 +2057,16 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             visibleColumns.printed && h("th", null, "Printed"),
                             !isDocumentSection && h(SortTh, { col: "paid", label: "Paid", className: "col-center", sort: sort, onSort: toggleSort }),
                             visibleColumns.status && h(SortTh, { col: "status", label: "Status", className: "col-center", sort: sort, onSort: toggleSort }),
-                            visibleColumns.actions && h("th", { className: "col-center col-sticky-actions" }, "Actions"))),
+                            showActionsColumn && h("th", { className: "col-center col-sticky-actions" }, "Actions"))),
                     h("tbody", null, shownBills.map(bill => {
                         const status = bill.status || 'unpaid';
                         const sc = STATUS_CONFIG[status] || STATUS_CONFIG.unpaid;
                         // v1.10.76 (#83) - only real sales get paid, so only they get the
                         // Paid / Unpaid / Partial menu (and can be overdue).
-                        const tracksPayment = SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice');
+                        const billType = billDocumentType(bill);
+                        const convertAction = conversionFor(bill);
+                        const canConvert = !!convertAction && status !== 'cancelled' && !bill.convertedTo;
+                        const tracksPayment = SALES_INVOICE_TYPES.includes(billType);
                         const readOnly = status === 'cancelled' || !!bill.convertedTo;
                         const order = isSalesOrder(bill) ? orderInfo.get(bill.id) : null;
                         const orderOpen = !!order && !readOnly;
@@ -2069,7 +2081,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                                 h("span", { className: "invoice-badge" }, bill.invoiceNumber),
                                 bill.einvoice?.irn && h("span", { title: `IRN ${bill.einvoice.irn}`, style: { marginLeft: 6, fontSize: '0.65rem', fontWeight: 700, color: '#059669' } }, "IRN")),
                             !isDocumentSection && visibleColumns.type && h("td", null,
-                                h("span", { className: "type-badge" }, (INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label)),
+                                h("span", { className: "type-badge" }, (INVOICE_TYPES[billType])?.label)),
                             visibleColumns.client && h("td", { className: "font-medium td-client", title: bill.clientName },
                                 bill.clientName,
                                 bill.data?.internalNote && (h("span", { title: bill.data.internalNote, style: { marginLeft: 4, cursor: 'help', verticalAlign: 'middle' } },
@@ -2094,13 +2106,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                                     order.ordered,
                                     " sent",
                                     order.invoiced > 0 ? `, ${order.invoiced} invoiced` : ''),
-                                order.docs.length > 0 && (h("span", { style: { display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', maxWidth: 190, whiteSpace: 'normal', overflowWrap: 'anywhere' } }, order.docs.map((x) => x.number).join(', '))))) : !tracksPayment ? (h("span", { className: "type-badge", title: bill.convertedTo ? `Converted to ${bill.convertedTo}` : '' }, bill.convertedTo ? 'Converted' : bill.invoiceType === 'credit-note' ? 'Issued' : 'Open')) : h(Fragment, null,
+                                order.docs.length > 0 && (h("span", { style: { display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', maxWidth: 190, whiteSpace: 'normal', overflowWrap: 'anywhere' } }, order.docs.map((x) => x.number).join(', '))))) : !tracksPayment ? (h("span", { className: "type-badge", title: bill.convertedTo ? `Converted to ${bill.convertedTo}` : '' }, bill.convertedTo ? 'Converted' : billType === 'credit-note' ? 'Issued' : 'Open')) : h(Fragment, null,
                                 h("select", { className: "status-select", value: isOverdue && status !== 'overdue' ? 'overdue' : status, style: { background: sc.bg, color: sc.color, borderColor: sc.color + '44' }, onChange: e => changeStatus(bill, e.target.value) }, Object.entries(STATUS_CONFIG).map(([key, val]) => (h("option", { key: key, value: key }, val.label)))),
                                 daysOverdue > 0 && h("span", { style: { fontSize: '0.7rem', color: '#dc2626', display: 'block', marginTop: 2 } },
                                     daysOverdue,
                                     "d overdue"))),
-                            visibleColumns.actions && h("td", { className: "col-sticky-actions", style: selectedIds.has(bill.id) ? { backgroundImage: 'linear-gradient(var(--info-bg), var(--info-bg))' } : undefined },
-                                h("div", { className: "table-actions", style: { justifyContent: 'center' } },
+                            showActionsColumn && h("td", { className: "col-sticky-actions", style: selectedIds.has(bill.id) ? { backgroundImage: 'linear-gradient(var(--info-bg), var(--info-bg))' } : undefined },
+                                h("div", { className: "table-actions", style: { justifyContent: 'center', flexWrap: isDocumentSection ? 'wrap' : 'nowrap' } },
                                     bill.data && (h("button", { className: "icon-btn icon-btn-blue", onClick: () => setViewBill(bill), title: "View", "aria-label": `View ${bill.invoiceNumber}` },
                                         h(Eye, { size: 15 }))),
                                     !readOnly && (h("button", { className: "icon-btn icon-btn-blue", onClick: () => handleView(bill), title: "Edit", "aria-label": `Edit ${bill.invoiceNumber}` },
@@ -2109,22 +2121,25 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                                         h(IndianRupee, { size: 15 }))),
                                     status === 'cancelled' && (h("button", { className: "icon-btn icon-btn-blue", onClick: () => undoCancel(bill), title: "Undo cancel", "aria-label": `Undo cancel of ${bill.invoiceNumber}` },
                                         h(Undo2, { size: 15 }))),
-                                    !readOnly && ['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) && !bill.convertedTo && (h("button", {
-                                        className: "icon-btn icon-btn-green",
-                                        onClick: () => onConvert(bill),
-                                        title: bill.invoiceType === 'quotation' ? 'Convert to Pro Forma / Estimate' : 'Convert to Tax Invoice',
-                                        'aria-label': `${bill.invoiceType === 'quotation' ? 'Convert quotation to Pro Forma / Estimate' : 'Convert to Tax Invoice'} — ${bill.invoiceNumber}`
-                                    }, bill.invoiceType === 'quotation' ? h(FileSpreadsheet, { size: 15 }) : h(FileText, { size: 15 }))),
+                                    canConvert && (h("button", {
+                                        type: "button",
+                                        className: isDocumentSection ? "convert-document-btn" : "icon-btn icon-btn-green",
+                                        onClick: () => onConvert(bill, convertAction.target),
+                                        title: `${convertAction.label} — ${bill.invoiceNumber}`,
+                                        'aria-label': `${convertAction.label} — ${bill.invoiceNumber}`,
+                                        'data-action': 'convert-document',
+                                        'data-target-type': convertAction.target
+                                    }, isDocumentSection ? h(Fragment, null, convertAction.target === 'proforma' ? h(FileSpreadsheet, { size: 14 }) : h(FileText, { size: 14 }), convertAction.label) : convertAction.target === 'proforma' ? h(FileSpreadsheet, { size: 15 }) : h(FileText, { size: 15 }))),
                                     orderOpen && order.leftToSend && (h("button", { className: "icon-btn icon-btn-blue", onClick: () => onConvert(dispatchDraft(bill, bills, 'delivery-challan')), title: "Make delivery challan (send some or all of what is left)", "aria-label": `Make delivery challan from ${bill.invoiceNumber}` },
                                         h(Truck, { size: 15 }))),
                                     orderOpen && order.leftToInvoice && (h("button", { className: "icon-btn icon-btn-green", onClick: () => onConvert(dispatchDraft(bill, bills, 'tax-invoice')), title: "Invoice the rest (everything not yet invoiced, with its challans)", "aria-label": `Invoice the rest of ${bill.invoiceNumber}` },
                                         h(FileText, { size: 15 }))),
                                     h(ActionsMenu, { label: `More actions for ${bill.invoiceNumber}`, items: [
-                                            { label: bill.invoiceType === 'quotation' ? 'Convert to Pro Forma / Estimate' : 'Convert to Tax Invoice', icon: bill.invoiceType === 'quotation' ? FileSpreadsheet : FileText, onClick: () => onConvert(bill), hidden: readOnly || !['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) || !!bill.convertedTo },
+                                            { label: convertAction?.label || 'Convert document', icon: convertAction?.target === 'proforma' ? FileSpreadsheet : FileText, onClick: () => onConvert(bill, convertAction?.target), hidden: readOnly || !canConvert },
                                             { label: 'Duplicate', icon: Copy, onClick: () => onDuplicate(bill) },
                                             // v1.10.85 (#135) - the customer accepted the quotation: their order.
                                             { label: 'Make sales order', icon: ClipboardList, onClick: () => onConvert(bill, 'sales-order'),
-                                                hidden: !soOn || readOnly || bill.invoiceType !== 'quotation' },
+                                                hidden: !soOn || readOnly || billType !== 'quotation' },
                                             { label: 'Print', icon: Printer, onClick: () => onPrint(bill), hidden: readOnly },
                                             { label: 'WhatsApp', icon: MessageCircle, tone: 'green', onClick: () => shareWhatsApp(bill), hidden: readOnly,
                                                 title: 'Share via WhatsApp — PDF attaches on mobile Chrome/Safari. On desktop it sends the invoice as text only (browser can\'t attach files to WhatsApp Web — security limitation, not our app).' },
