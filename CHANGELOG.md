@@ -1,3 +1,10 @@
+## v1.12.7 — Restore the full sidebar navigation
+- Removed the persisted icon-only auto-hide mode from the main desktop shell.
+- Restored the labelled 228px sidebar and removed the old 64px content offset that could clip the left side of the dashboard.
+- The old `freegstbill_sidebarAutoHide` display preference is reset to `0`; invoice/customer records and other saved data are not touched.
+- Hid the obsolete sidebar auto-hide toggle so the menu cannot unexpectedly collapse again.
+- Bumped the service-worker cache key to `1.12.7-sidebar-restored`.
+
 # Changelog
 
 ## v1.12.6 — Browser syntax correction

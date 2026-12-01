@@ -498,23 +498,14 @@ function App() {
     // Quotations has its own workspace and must never fall back to the Invoices list.
     const [editorReturnView, setEditorReturnView] = useState('dashboard');
     const [editorInitialType, setEditorInitialType] = useState(null);
-    // v1.10.77 (#84) - sidebar auto-hide (desktop): a slim strip of icons that
-    // opens over the page when pointed at, for more room on small screens.
-    const [sidebarAutoHide, setSidebarAutoHide] = useState(() => {
-        try {
-            return localStorage.getItem('freegstbill_sidebarAutoHide') === '1';
-        }
-        catch {
-            return false;
-        }
-    });
-    const toggleSidebarAutoHide = (on) => {
-        setSidebarAutoHide(on);
-        try {
-            localStorage.setItem('freegstbill_sidebarAutoHide', on ? '1' : '0');
-        }
-        catch { /* private mode */ }
-    };
+    // v1.12.7 — keep the full navigation visible. The old auto-hide preference
+    // could leave the sidebar as an icon-only rail over the page content after
+    // the accounting UI refactor. Reset that display-only preference; business
+    // records and all other saved settings are untouched.
+    useEffect(() => {
+        try { localStorage.setItem('freegstbill_sidebarAutoHide', '0'); }
+        catch { /* storage can be unavailable in private browsing */ }
+    }, []);
     const openNewDocument = (type = 'tax-invoice', returnView = 'dashboard') => {
         setEditorKey((k) => k + 1);
         sessionStorage.removeItem('gst_invoiceDraft');
@@ -844,7 +835,7 @@ function App() {
             h(ToastContainer, null),
             h(ConfirmModalContainer, null)));
     }
-    return (h("div", { className: `app-layout${sidebarAutoHide ? ' sidebar-autohide' : ''}` },
+    return (h("div", { className: "app-layout" },
         h(WhatsNewAfterUpdate, { blocked: showWelcome }),
         h("div", { className: "mobile-topbar" },
             h("button", { type: "button", className: "mobile-topbar-btn", onClick: () => setNavOpen(true), "aria-label": anyDot ? `Open menu: ${anyDot.text}` : 'Open menu', title: anyDot?.text, "aria-expanded": navOpen },
@@ -863,8 +854,7 @@ function App() {
                 h("div", { className: "sidebar-brand-text" },
                     h("h2", { className: `sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`, title: ownBrand ? `${brand.businessName} - GST Billing` : undefined }, ownBrand ? brand.businessName : 'GST Billing'),
                     h("p", { className: "sidebar-subtitle" }, "by Optenix")),
-                h("button", { type: "button", className: `sidebar-autohide-toggle${sidebarAutoHide ? ' on' : ''}`, "aria-pressed": sidebarAutoHide, "aria-label": "Auto-hide menu", title: sidebarAutoHide ? 'Keep this menu open' : 'Auto-hide this menu: icons only, it opens when you point at it', onClick: (e) => { e.stopPropagation(); toggleSidebarAutoHide(!sidebarAutoHide); } },
-                    h(Menu, { size: 18 }))),
+                ),
             h("div", { className: "profile-switcher", ref: profileMenuRef, style: { position: 'relative' } },
                 h("div", { className: "profile-switcher-row" },
                     h("button", { className: "profile-switcher-btn", onClick: () => setShowProfileMenu(v => !v), title: shownProfiles.length > 1 || anyHidden ? 'Switch business, or edit its details' : 'Edit business details', "aria-haspopup": "menu", "aria-expanded": showProfileMenu },

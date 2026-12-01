@@ -2,9 +2,9 @@
 
 Static HTML, CSS and Vanilla JavaScript application. No React, npm, Node.js backend, Express or Google sign-in is required.
 
-## Current release (v1.12.6)
+## Current release (v1.12.7)
 
-The latest patch fixes browser syntax errors in Dashboard, Invoice Generator and Print Preview. It also updates the service-worker cache key. It does not clear locally stored invoices or customers. See [DEPLOYMENT_STARTUP_FIX.md](DEPLOYMENT_STARTUP_FIX.md) for deployment instructions.
+The latest patch restores the full-width, labelled desktop sidebar, disables the old icon-only auto-hide preference, and removes the duplicate 64px content offset. The update resets only the sidebar display preference; it does not clear invoices, customers, IndexedDB records, or other business data. Browser module syntax and relative imports were rechecked. See [DEPLOYMENT_STARTUP_FIX.md](DEPLOYMENT_STARTUP_FIX.md) for deployment instructions.
 
 ## Interface refresh (v1.12.2)
 

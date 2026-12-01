@@ -20,3 +20,8 @@ This release fixes the browser parser error reported at `Dashboard.js:2324` and 
 - Relative JavaScript import paths were verified.
 - PHP gateway lint and ZIP integrity were checked.
 - Live GitHub Pages browser deployment was not available for testing in this environment.
+
+
+## v1.12.7 sidebar restoration
+
+This update forces the desktop navigation back to the full labelled sidebar (228px). It resets only the old `freegstbill_sidebarAutoHide` preference to `0` and does not clear IndexedDB or browser business records. The service worker cache key is bumped to `1.12.7-sidebar-restored`. Upload the complete ZIP contents to the repository root.

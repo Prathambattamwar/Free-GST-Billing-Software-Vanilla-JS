@@ -6100,3 +6100,36 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
     .getting-started-step-action { flex: 0 0 auto; }
   }
 }
+
+/* v1.12.7 — restore the full, labelled sidebar after the compact-menu
+   preference caused the navigation rail to cover the left edge of pages.
+   Desktop layout always reserves one normal sidebar column; the content
+   starts immediately after it, with no duplicate 64px offset. */
+@media (min-width: 769px) {
+  .app-layout > .sidebar,
+  .app-layout.sidebar-autohide > .sidebar {
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 228px !important;
+    width: 228px !important;
+    min-width: 228px !important;
+    max-width: 228px !important;
+    height: calc(100vh / var(--ui-zoom, 1)) !important;
+    transform: none !important;
+    overflow-x: hidden !important;
+  }
+  .app-layout > .main-content,
+  .app-layout.sidebar-autohide > .main-content {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+  }
+}
+.app-layout .sidebar-brand { justify-content: flex-start !important; gap: .75rem !important; }
+.app-layout .sidebar-brand-text { display: block !important; min-width: 0; }
+.app-layout .profile-switcher { display: block !important; }
+.app-layout .nav-btn { justify-content: flex-start !important; font-size: .86rem !important; }
+.app-layout .nav-btn > span:not(.nav-badge):not(.nav-dot) { display: inline !important; }
+.app-layout .nav-group-btn { height: auto !important; min-height: 40px !important; margin: 2px 0 !important; padding: .58rem .82rem !important; font-size: .86rem !important; pointer-events: auto !important; }
+.sidebar-autohide-toggle { display: none !important; }
