@@ -26,3 +26,10 @@ Business records are stored locally in the current browser profile using Indexed
 ## Real-time E-Way Bill integration
 
 The E-Way Bills register and PHP GSP gateway setup are documented in [SETUP_EWAY_BILL.md](SETUP_EWAY_BILL.md). GitHub Pages cannot execute PHP: deploy `ewb-gateway/` separately on an HTTPS PHP 8+ host and keep its private `config.php` off Git.
+
+
+## v1.12.3 startup recovery
+
+Upload the **contents** of this ZIP to the GitHub Pages repository root (the `index.html`, `src/`, `icons/`, `sw.js`, and related files should sit directly at the root). Do not upload the ZIP file itself or put all contents inside an extra nested folder. After GitHub Pages finishes deploying, open the site and perform a hard refresh.
+
+The startup recovery screen now waits up to 30 seconds for a cold module load and displays startup diagnostics. Its cache-recovery button clears only the `fgsb-static-*` Cache Storage entries and service-worker registrations. It does **not** clear IndexedDB, invoices, customers, or other business data.

@@ -24,7 +24,7 @@
      support color-mix(in oklab, …) — reported as "Attempting to parse
      an unsupported color function oklab" on Save & Download. So all
      dynamic tints that used to be color-mix now use rgba(var(--primary-rgb), α). */
-  --primary-rgb: 37, 99, 235;
+  --primary-rgb: 30, 58, 138;
   --primary-darker: #1e3a8a;
   /* v1.10.86 - lighter shades of the accent, for text on dark surfaces; the
      App colour (utils/appColour.js) sets all of these for its own colour. */

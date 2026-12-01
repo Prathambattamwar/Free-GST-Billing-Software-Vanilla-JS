@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.12.3 — Startup recovery fix
+- Replaced the 5-second automatic boot retry with a 30-second startup window to avoid false failures on cold GitHub Pages loads.
+- Added diagnostics for missing modules, IndexedDB startup and blocked browser resources.
+- Added safe cached-file recovery that unregisters service workers and clears only the app cache; it does not delete IndexedDB business data.
+- Added main-module startup phase markers and aligned navy RGB theme tokens.
+
+
 ## v1.12.2 — Compact accounting UI refresh
 
 - Refined the shared app shell, sidebar, sticky page header, compact controls and restrained navy palette.

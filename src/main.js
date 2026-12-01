@@ -8,6 +8,10 @@ import { toast } from './components/Toast.js';
 import { logProblem } from './utils/problemLog.js';
 import { isChunkLoadError } from './utils/errorReport.js';
 
+// Startup diagnostics: distinguish a slow local database from a missing module.
+window.__fgsbModuleStarted = true;
+window.__fgsbStartupPhase = 'loading application';
+
 // Intercept legacy /api/* calls and store business data in this browser's IndexedDB.
 installLocalApi();
 // Static browser edition: register the hand-written service worker directly.
@@ -82,9 +86,14 @@ function renderApplication() {
 
 async function startApplication() {
     try {
+        window.__fgsbStartupPhase = 'opening local browser storage';
         await initialiseLocalDatabase();
+        window.__fgsbStartupPhase = 'mounting billing workspace';
         renderApplication();
+        window.dispatchEvent(new Event('fgsb-app-booted'));
     } catch (error) {
+        window.__fgsbStartupPhase = 'startup failed';
+        window.__fgsbStartupError = String(error?.message || error);
         console.error('[GST Billing startup]', error);
         rootElement.innerHTML = `
           <main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:system-ui,sans-serif">
@@ -95,6 +104,9 @@ async function startApplication() {
               <button onclick="location.reload()" style="padding:10px 16px;border:0;border-radius:8px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer">Retry</button>
             </section>
           </main>`;
+        // A visible startup error is a completed render; do not let the boot guard replace it.
+        window.__fgsbBooted = true;
+        window.dispatchEvent(new Event('fgsb-app-booted'));
     }
 }
 
