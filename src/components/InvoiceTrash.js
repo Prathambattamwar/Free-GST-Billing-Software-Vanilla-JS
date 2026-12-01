@@ -8,7 +8,7 @@ import { formatCurrency } from '../utils.js';
 export const TRASH_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 // The same day format as the Invoices list (4/11/2026).
-const day = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-IN') : '-'; };
+const day = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'; };
 export const daysLeft = (trashedAt, now = Date.now()) => {
     const t = Date.parse(trashedAt || '');
     if (!Number.isFinite(t))

@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.12.2 — Compact accounting UI refresh
+
+- Refined the shared app shell, sidebar, sticky page header, compact controls and restrained navy palette.
+- Standardised underline tabs, KPI strips, export dropdowns, table toolbars, receipt spacing and Cash Book quick-add layout.
+- Streamlined document editor actions and added responsive fit-to-width live preview using ResizeObserver.
+- Preserved the Vanilla JS architecture, existing form bindings, E-Way Bill connector and print/PDF templates.
+
+
+## v1.12.1 — Ship-to aware E-Way Bill payloads
+
+- Live GSP generation and manual NIC JSON export now use the invoice's separate Ship To address, city/place, PIN and state whenever Bill To and Ship To differ.
+- Bill-to / Ship-to documents are sent with transaction type 2 while retaining the billed customer's consignee GSTIN and legal name.
+- Missing or invalid Ship To address details are blocked before a government request is sent, preventing silent fallback to the billing address.
+- Bumped the app and service-worker cache versions.
+
+## v1.12.0 — E-Way Bill GSP gateway foundation
+
+- Added a dedicated E-Way Bills register for saved Tax Invoices and Delivery Challans.
+- Added live actions through a separately hosted PHP 8+ gateway: generate, fetch details, update vehicle / Part B, update transporter, extend validity, and cancel.
+- Added a Masters India GSP adapter. The provider API key stays in PHP server configuration; it is not embedded in browser JavaScript.
+- Retained the NIC JSON export as a manual fallback.
+- Added gateway installation instructions in `SETUP_EWAY_BILL.md` and `ewb-gateway/README.md`.
+- Live government transactions remain disabled until a valid GSP account/API key, approved sandbox/production access, and HTTPS PHP gateway are configured.
+
+
 ## v1.11.1 — Visible quotation and pro forma conversion actions
 
 ### Document conversion

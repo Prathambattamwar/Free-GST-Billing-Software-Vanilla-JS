@@ -11,6 +11,7 @@ import { confirmAction } from './ConfirmModal.js';
 import HelpButton from './HelpButton.js';
 import ProductBulkEdit from './ProductBulkEdit.js';
 import TableExport from './TableExport.js';
+import PageHeader, { BarButton } from './PageHeader.js';
 // v1.10.29 — reported: "here purchase price and selling price need".
 // Product now carries BOTH: `purchasePrice` (what we paid the supplier) and
 // `sellingPrice` (what we charge the customer). Legacy `rate` field is
@@ -425,43 +426,14 @@ export default function InventoryView() {
     }));
     const [showImport, setShowImport] = useState(false);
     return (h("div", { className: "dashboard-container" },
-        h("div", { className: "page-header" },
-            h("div", { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-                h("div", null,
-                    h("h1", { className: "page-title" },
-                        "Products ",
-                        h(HelpButton, { title: "Products \u2014 how to use", doc: "products", size: 16 })),
-                    h("p", { className: "page-subtitle" }, "Manage your products and services catalog"))),
-            h("div", { className: "flex gap-2", style: { flexWrap: 'wrap' } },
-                h("button", { className: "btn btn-secondary", onClick: () => setShowImport(true) },
-                    h(Upload, { size: 16 }),
-                    " Import CSV"),
-                h("button", { className: "btn btn-secondary", onClick: () => setBulkEdit(true), disabled: !products.length || bulkEdit, title: "Edit name, HSN, prices, GST %, unit and stock of many products at once" },
-                    h(Table2, { size: 16 }),
-                    " Bulk edit"),
-                mfgOn && (h("button", { className: "btn btn-secondary", onClick: () => setShowMake(true), disabled: bulkEdit, title: "Record production: uses up raw materials and adds the finished product to stock" },
-                    h(Factory, { size: 16 }),
-                    " Make")),
-                h("button", {
-                    type: "button",
-                    className: "btn btn-primary",
-                    onClick: openAdd,
-                    onPointerUp: (e) => {
-                        if (e.button === 0) {
-                            window.setTimeout(openAdd, 0);
-                        }
-                    }
-                },
-                    h(Plus, { size: 18 }),
-                    " Add Product"))),
+        h(PageHeader, { title: "Products & Services", help: { title: "Products — how to use", doc: "products" }, subtitle: "Manage your products and services catalog",
+            secondary: h(Fragment, null,
+                h(BarButton, { icon: Upload, label: "Import CSV", onClick: () => setShowImport(true) }),
+                h(BarButton, { icon: Table2, label: "Bulk edit", disabled: !products.length || bulkEdit, onClick: () => setBulkEdit(true), title: "Edit name, HSN, prices, GST %, unit and stock of many products at once" }),
+                mfgOn && h(BarButton, { icon: Factory, label: "Make", disabled: bulkEdit, onClick: () => setShowMake(true), title: "Record production" })),
+            primary: h("button", { type: "button", className: "btn btn-primary", onClick: openAdd }, h(Plus, { size: 16 }), " Add Product") }),
         showImport && (h(CsvListImport, { what: "products", sample: PRODUCTS_SAMPLE, sampleName: "Products-sample.csv", doc: "products#import", intro: "One product or service per row: Name (required), Type (Goods or Service), HSN/SAC, Unit, Purchase Price, Selling Price, GST % and Stock (leave Stock blank for a service).", parse: (text) => { const r = productsCsvToList(text, products); return { list: r.products, skipped: r.skipped, errors: r.errors }; }, save: saveProduct, onClose: () => setShowImport(false), onDone: () => { setShowImport(false); loadProducts(); } })),
         showMake && h(MakeModal, { products: products, currency: profileCurrency, onClose: () => setShowMake(false), onSaved: afterProduction }),
-        h("div", { className: "glass-panel p-4 mb-6" },
-            h("div", { className: "search-box", style: { maxWidth: '400px' } },
-                h(Search, { size: 16, className: "search-icon" }),
-                h("input", { type: "text", placeholder: "Search by name or HSN...", value: search, onChange: e => setSearch(e.target.value), className: "search-input", disabled: bulkEdit, title: bulkEdit ? 'Save or cancel the bulk edit first' : undefined }),
-                search && h("button", { type: "button", className: "icon-btn search-clear", onClick: () => setSearch(''), title: "Clear search", "aria-label": "Clear search" },
-                    h(X, { size: 14 })))),
         showForm && (h("div", { className: "modal-overlay", onClick: closeForm },
             h("div", { className: "modal-content", onClick: e => e.stopPropagation() },
                 h("h3", { className: "section-title" },
@@ -565,13 +537,18 @@ export default function InventoryView() {
                         " ",
                         editingId ? 'Update' : 'Save'))))),
         h("div", { className: "glass-panel" },
-            h("div", { className: "table-header", style: { flexWrap: 'wrap', gap: '0.5rem' } },
+            h("div", { className: "table-header table-toolbar", style: { flexWrap: 'wrap', gap: '0.5rem' } },
                 h("h3", null,
                     "Products & Services ",
                     h(HelpButton, { title: "The product list", doc: "products#product-list", size: 16 })),
-                !bulkEdit && (h(TableExport, { title: "Products", filename: "Products", headers: ['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'GST %', 'Unit', 'Stock'], rows: filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '']) }))),
-            !bulkEdit && filtered.length > 0 && (h("div", {
-                className: "flex gap-2 items-center",
+                h("div", { className: "table-toolbar-controls" },
+                    h("div", { className: "search-box table-toolbar-search", style: { maxWidth: '340px' } },
+                        h(Search, { size: 16, className: "search-icon" }),
+                        h("input", { type: "text", placeholder: "Search by name or HSN...", value: search, onChange: e => setSearch(e.target.value), className: "search-input", disabled: bulkEdit, title: bulkEdit ? 'Save or cancel the bulk edit first' : undefined }),
+                        search && h("button", { type: "button", className: "icon-btn search-clear", onClick: () => setSearch(''), title: "Clear search", "aria-label": "Clear search" }, h(X, { size: 14 }))),
+                    !bulkEdit && h(TableExport, { title: "Products", filename: "Products", headers: ['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'GST %', 'Unit', 'Stock'], rows: filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '']) }))),
+            !bulkEdit && selectedBarcodeIds.length > 0 && filtered.length > 0 && (h("div", {
+                className: "barcode-context-bar flex gap-2 items-center",
                 style: { flexWrap: 'wrap', padding: '0.75rem 1rem', borderBottom: '1px solid var(--border-color, #e5e7eb)' }
             },
                 h("label", { className: "flex gap-2 items-center", style: { fontSize: '0.85rem', cursor: 'pointer' } },
@@ -633,7 +610,8 @@ export default function InventoryView() {
                         h("table", { className: "data-table" },
                             h("thead", null,
                                 h("tr", null,
-                                    h("th", { className: "col-center" }, "Select"),
+                                    h("th", { className: "col-center", title: "Select visible products with barcodes" },
+                                        h("input", { type: "checkbox", checked: allVisibleBarcodesSelected, disabled: visibleBarcodeProducts.length === 0, onChange: (e) => toggleVisibleBarcodeSelection(e.target.checked), "aria-label": "Select all visible products with barcodes" })),
                                     h("th", null, "Name"),
                                     h("th", null, "HSN/SAC"),
                                     h("th", null, "Rate"),

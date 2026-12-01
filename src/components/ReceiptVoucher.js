@@ -8,6 +8,7 @@ import { toast } from './Toast.js';
 import { confirmAction } from './ConfirmModal.js';
 import HelpButton from './HelpButton.js';
 import PageHeader from './PageHeader.js';
+import TableExport from './TableExport.js';
 import ComboInput from './ComboInput.js';
 import { isReceiptsPayment, withReceiptPayment } from '../utils/bankMatch.js';
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
@@ -312,7 +313,7 @@ export default function ReceiptVoucher() {
           .receipt-row { display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.9rem; border-bottom: 1px solid #f1f5f9; }
           .receipt-label { color: #64748b; font-weight: 500; }
           .receipt-value { color: #1e293b; font-weight: 600; }
-          .receipt-amount { font-size: 1.5rem; font-weight: 800; color: #1e40af; text-align: center; margin: 1.5rem 0; padding: 1rem; background: #eff6ff; border-radius: 8px; }
+          .receipt-amount { font-size: 1.5rem; font-weight: 800; color: #1e3a8a; text-align: center; margin: 1.5rem 0; padding: 1rem; background: #eff6ff; border-radius: 8px; }
           .receipt-words { font-size: 0.85rem; color: #334155; font-style: italic; text-align: center; margin-bottom: 1.5rem; }
           .receipt-footer { display: flex; justify-content: space-between; margin-top: 3rem; padding-top: 1rem; }
           .receipt-sig { text-align: center; }
@@ -410,7 +411,7 @@ export default function ReceiptVoucher() {
                     h("span", { className: "receipt-value" }, previewReceipt.receiptNo)),
                 h("div", { className: "receipt-row" },
                     h("span", { className: "receipt-label" }, "Date:"),
-                    h("span", { className: "receipt-value" }, new Date(previewReceipt.date).toLocaleDateString('en-IN'))),
+                    h("span", { className: "receipt-value" }, new Date(previewReceipt.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))),
                 h("div", { className: "receipt-row" },
                     h("span", { className: "receipt-label" }, "Received From:"),
                     h("span", { className: "receipt-value" }, previewReceipt.clientName)),
@@ -460,17 +461,17 @@ export default function ReceiptVoucher() {
                             h("th", null, "Receipt No"),
                             h("th", null, "Client"),
                             h("th", null, "Against Invoice"),
-                            h("th", { style: { textAlign: 'right' } }, "Amount"),
-                            h("th", null, "Mode"),
+                            h("th", { className: "receipt-amount-col", style: { textAlign: 'right', paddingRight: 24 } }, "Amount"),
+                            h("th", { className: "receipt-mode-col", style: { paddingLeft: 24 } }, "Mode"),
                             h("th", { className: "col-center" }, "Actions"))),
                     h("tbody", null, filtered.map(rcp => (h("tr", { key: rcp.id },
-                        h("td", { className: "text-muted" }, rcp.date ? new Date(rcp.date).toLocaleDateString('en-IN') : ''),
+                        h("td", { className: "text-muted" }, rcp.date ? new Date(`${rcp.date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
                         h("td", null,
-                            h("span", { className: "invoice-badge" }, rcp.receiptNo)),
+                            h("span", { className: "receipt-number" }, rcp.receiptNo)),
                         h("td", { className: "font-medium" }, rcp.clientName),
                         h("td", { className: "text-muted" }, rcp.againstInvoice || '-'),
-                        h("td", { style: { textAlign: 'right' }, className: "font-bold" }, formatCurrency(rcp.amount)),
-                        h("td", { className: "text-muted" }, rcp.paymentMode),
+                        h("td", { className: "font-bold receipt-amount-col", style: { textAlign: 'right', paddingRight: 24 } }, formatCurrency(rcp.amount)),
+                        h("td", { className: "text-muted receipt-mode-col", style: { paddingLeft: 24 } }, rcp.paymentMode),
                         h("td", null,
                             h("div", { className: "table-actions" },
                                 h("button", { className: "icon-btn icon-btn-blue", onClick: () => printReceipt(rcp), title: "Print" },

@@ -25,7 +25,7 @@ function makeReminder(row, businessName) {
     const outstanding = money(row.outstanding, row.currency);
     const invoice = row.bill.invoiceNumber || row.bill.id || '—';
     if (row.kind === 'overdue' && row.daysUntilDue !== null && row.daysUntilDue < 0) {
-        return `Hi ${name}, this is a gentle reminder that Invoice ${invoice} for ${outstanding} was due on ${row.dueDate.toLocaleDateString('en-IN')}. Invoice total: ${total}. Kindly arrange the pending payment. Thank you! - ${businessName || 'Our Company'}`;
+        return `Hi ${name}, this is a gentle reminder that Invoice ${invoice} for ${outstanding} was due on ${row.dueDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}. Invoice total: ${total}. Kindly arrange the pending payment. Thank you! - ${businessName || 'Our Company'}`;
     }
     if (row.paid > 0.005) {
         return `Hi ${name}, a balance of ${outstanding} is pending on Invoice ${invoice} (invoice total ${total}). Kindly clear the remaining amount at your earliest convenience. Thank you! - ${businessName || 'Our Company'}`;
@@ -185,10 +185,10 @@ export default function PaymentFollowUp({ activeProfile }) {
                 : h('span', { style: { color: 'var(--text-muted)' } }, 'Not set');
         }
         if (row.overdueByDate) return h('span', { style: { color: 'var(--danger, #dc2626)', fontWeight: 700 } }, `Overdue ${Math.abs(row.daysUntilDue)} day${Math.abs(row.daysUntilDue) === 1 ? '' : 's'}`);
-        if (row.statusIsOverdue) return h('span', { style: { color: 'var(--danger, #dc2626)', fontWeight: 700 } }, `Marked overdue · due ${row.dueDate.toLocaleDateString('en-IN')}`);
+        if (row.statusIsOverdue) return h('span', { style: { color: 'var(--danger, #dc2626)', fontWeight: 700 } }, `Marked overdue · due ${row.dueDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`);
         if (row.daysUntilDue === 0) return h('span', { style: { color: 'var(--warning, #b45309)', fontWeight: 700 } }, 'Due today');
         if (row.kind === 'dueSoon') return h('span', { style: { color: 'var(--warning, #b45309)', fontWeight: 700 } }, `Due in ${row.daysUntilDue} day${row.daysUntilDue === 1 ? '' : 's'}`);
-        return h('span', { style: { color: 'var(--text-secondary, var(--text-muted))' } }, `Due ${row.dueDate.toLocaleDateString('en-IN')}`);
+        return h('span', { style: { color: 'var(--text-secondary, var(--text-muted))' } }, `Due ${row.dueDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`);
     };
 
     return h('div', { className: 'dashboard-container' },
@@ -227,7 +227,7 @@ export default function PaymentFollowUp({ activeProfile }) {
                             ...filteredRows.map(row => h('div', { key: row.bill.id || row.bill.invoiceNumber, style: { border: '1px solid var(--border)', borderRadius: 10, padding: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.8rem', flexWrap: 'wrap' } },
                                 h('div', { style: { flex: '1 1 190px', minWidth: 0 } },
                                     h('div', { style: { fontWeight: 700, overflowWrap: 'anywhere' } }, row.clientName),
-                                    h('div', { style: { color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: 2 } }, `Invoice ${row.bill.invoiceNumber || row.bill.id || '—'} · ${row.bill.invoiceDate ? safeDate(row.bill.invoiceDate)?.toLocaleDateString('en-IN') || row.bill.invoiceDate : 'Date not set'}`),
+                                    h('div', { style: { color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: 2 } }, `Invoice ${row.bill.invoiceNumber || row.bill.id || '—'} · ${row.bill.invoiceDate ? safeDate(row.bill.invoiceDate)?.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) || row.bill.invoiceDate : 'Date not set'}`),
                                     h('div', { style: { fontSize: '0.78rem', marginTop: 4 } }, renderDue(row)),
                                     row.phone && h('div', { style: { color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: 2 } }, row.phone)),
                                 h('div', { style: { flex: '0 1 150px', minWidth: 120 } },

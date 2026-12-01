@@ -45,6 +45,7 @@ const RecurringInvoices = lazy(() => import('./components/RecurringInvoices.js')
 const ReceiptVoucher = lazy(() => import('./components/ReceiptVoucher.js'));
 const CashBook = lazy(() => import('./components/CashBook.js'));
 const GSTReturns = lazy(() => import('./components/GSTReturns.js'));
+const EWayBills = lazy(() => import('./components/EWayBills.js'));
 const IncomeTax = lazy(() => import('./components/IncomeTax.js'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills.js'));
 const PaymentFollowUp = lazy(() => import('./components/PaymentFollowUp.js'));
@@ -91,7 +92,7 @@ function App() {
             const params = new URLSearchParams(window.location.search);
             const v = params.get('view');
             // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
-            const valid = ['dashboard', 'new', 'quotations', 'salesorders', 'proforma', 'deliverychallans', 'clients', 'inventory', 'expenses', 'purchases', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'paymentfollowup', 'settings'];
+            const valid = ['dashboard', 'new', 'quotations', 'salesorders', 'proforma', 'deliverychallans', 'clients', 'inventory', 'expenses', 'purchases', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'ewaybills', 'incometax', 'paymentfollowup', 'settings'];
             if (v && valid.includes(v)) {
                 // Strip the query string so a refresh doesn't keep snapping back to
                 // the shortcut target — only the *first* navigation honours it.
@@ -616,7 +617,7 @@ function App() {
     // If the user just disabled the module backing the current view, kick them to dashboard
     // so they don't land on an empty page after toggling.
     useEffect(() => {
-        const map = { new: 'invoicing', salesorders: 'salesOrders', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', paymentfollowup: 'paymentFollowUp' };
+        const map = { new: 'invoicing', salesorders: 'salesOrders', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', ewaybills: 'ewayBillManager', incometax: 'incomeTax', paymentfollowup: 'paymentFollowUp' };
         const moduleForView = map[currentView];
         if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
             setCurrentView('dashboard');
@@ -641,6 +642,7 @@ function App() {
         cashbook: { icon: Banknote, label: 'Cash book' },
         reports: { icon: BarChart3, label: 'Reports' },
         filing: { icon: BookOpen, label: 'GST Returns' },
+        ewaybills: { icon: Truck, label: 'E-Way Bills', onClick: () => setCurrentView('ewaybills') },
         paymentfollowup: { icon: MessageCircle, label: 'Payment Follow-up' },
         incometax: { icon: Calculator, label: 'Income Tax' },
     };
@@ -825,7 +827,7 @@ function App() {
     if (serverDown) {
         return h("main", { className: "server-down-overlay", role: "alert", style: { minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px' } },
             h("section", { className: "server-down-modal", style: { maxWidth: 560, width: '100%' } },
-                h(FileText, { size: 42, color: "#3b82f6" }),
+                h(FileText, { size: 42, color: "#1e3a8a" }),
                 h("h2", null, "Browser storage is unavailable"),
                 h("p", null, "GST Billing saves records in this browser profile. Check that site storage is enabled, close other GST Billing tabs, and reload the page."),
                 h("p", { className: "server-down-safe" }, "Your saved records are not intentionally deleted by this message. If the issue continues, export or restore a backup after storage becomes available."),
@@ -948,6 +950,7 @@ function App() {
                         currentView === 'cashbook' && (h(CashBook, { key: businessKey, onOpenView: setCurrentView })),
                         currentView === 'reports' && (h(ReportsView, { key: businessKey })),
                         currentView === 'filing' && (h(GSTReturns, { key: businessKey, onOpenPurchases: () => setCurrentView('purchases') })),
+                        currentView === 'ewaybills' && (h(EWayBills, { key: businessKey, profile })),
                         currentView === 'incometax' && (h(IncomeTax, { key: businessKey })),
                     currentView === 'paymentfollowup' && (h(PaymentFollowUp, { key: businessKey, activeProfile: profile })),
                         currentView === 'settings' && (h(SettingsView, { onSaved: (p) => setProfile(p) })),

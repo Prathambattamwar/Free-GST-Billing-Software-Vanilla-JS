@@ -347,7 +347,8 @@ export default function BankMatching({ tabs }) {
             h("h2", { className: "stat-value" }, value),
             sub && h("div", { style: muted }, sub))));
     return (h("div", { className: "dashboard-container" },
-        h(PageHeader, { title: "Bank matching", help: { title: 'Bank matching', doc: 'cash-book#bank-matching' }, subtitle: "Your bank statement, matched to invoices, bills and expenses", extras: tabs }),
+        h(PageHeader, { title: "Bank matching", help: { title: 'Bank matching', doc: 'cash-book#bank-matching' }, subtitle: "Your bank statement, matched to invoices, bills and expenses" }),
+        tabs,
         h("div", { className: "glass-panel p-4 mb-6" },
             h("div", { style: { display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-end' } },
                 h("div", { className: "form-group", style: { margin: 0 } },

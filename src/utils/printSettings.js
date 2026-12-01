@@ -153,7 +153,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   userColorsEnabled: false,
   pdfPrimaryText: '#0f172a',    // main body text (dark)
   pdfMutedText: '#334155',      // secondary text (labels, addresses) — v1.9.2 default darkened from #64748b
-  pdfAccent: '#1e40af',         // section labels + table header background
+  pdfAccent: '#1e3a8a',         // section labels + table header background
   pdfAccentText: '#ffffff',     // text on accent-coloured backgrounds
   pdfHeaderBg: '#f8fafc',       // invoice header block background (modern template)
   pdfDividerColor: '#334155',   // hairlines between sections (darkened default)
@@ -477,7 +477,7 @@ export function formatDate(dateStr, settings) {
 // ============================================================================
 export const BUSINESS_PRESETS = {
   retail_shop: {
-    label: '🛒 Retail Shop / Kirana',
+    label: 'Retail Shop / Kirana',
     hint: 'Small retail counter · thermal receipt · quick print',
     patch: {
       pdfTemplate: 'modern',
@@ -490,7 +490,7 @@ export const BUSINESS_PRESETS = {
     },
   },
   freelancer: {
-    label: '💻 Freelancer / Consultant',
+    label: 'Freelancer / Consultant',
     hint: 'A4 PDF · monthly retainer · professional feel',
     patch: {
       pdfTemplate: 'minimalist',
@@ -502,7 +502,7 @@ export const BUSINESS_PRESETS = {
     },
   },
   restaurant: {
-    label: '🍽 Restaurant / Cafe / Bar',
+    label: 'Restaurant / Cafe / Bar',
     hint: '80mm thermal · compact receipt · UPI QR prominent',
     patch: {
       pdfTemplate: 'modern',
@@ -515,7 +515,7 @@ export const BUSINESS_PRESETS = {
     },
   },
   wholesale: {
-    label: '📦 Wholesale / Trading',
+    label: 'Wholesale / Trading',
     hint: 'A5 landscape · multi-copy · GST rule 48 compliant',
     patch: {
       pdfTemplate: 'classic',
@@ -527,7 +527,7 @@ export const BUSINESS_PRESETS = {
     },
   },
   manufacturer: {
-    label: '🏭 Manufacturing',
+    label: 'Manufacturing',
     hint: 'A4 · detailed items · e-Way Bill ready · multi-page headers',
     patch: {
       pdfTemplate: 'corporate',
@@ -538,7 +538,7 @@ export const BUSINESS_PRESETS = {
     },
   },
   service: {
-    label: '🛠 Service / Repair Shop',
+    label: 'Service / Repair Shop',
     hint: 'A5 portrait · single copy · signature line prominent',
     patch: {
       pdfTemplate: 'classic',

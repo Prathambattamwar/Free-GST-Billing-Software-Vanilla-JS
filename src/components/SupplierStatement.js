@@ -13,7 +13,7 @@ import { toast } from './Toast.js';
 import { formatCurrency, getFYOptions, localToday } from '../utils.js';
 import { pdfAccentRGB } from '../utils/printSettings.js';
 import { supplierList, supplierStatement, balanceWords, supplierStatementMessage } from '../utils/supplierStatement.js';
-const showDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN') : '');
+const showDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
 // jsPDF's built-in font has no rupee sign: "Rs. 2,50,000.00".
 const pdfMoney = (n) => `Rs. ${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(Number(n) || 0))}`;
 // Supplier's account in your books: Cr = you owe them, Dr = they owe you.

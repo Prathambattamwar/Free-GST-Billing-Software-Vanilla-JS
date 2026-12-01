@@ -1,6 +1,6 @@
 import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect, useRef } from '../vanilla/dom.js';
-import { Printer, TestTube, RotateCcw, Info, Save as SaveIcon, Trash2 } from '../vanilla/icons.js';
+import { Printer, TestTube, RotateCcw, Info, Save as SaveIcon, Trash2, Sparkles, BookOpen, Briefcase, FileText, Sun, Code, Globe, ShoppingCart } from '../vanilla/icons.js';
 import { toast } from './Toast.js';
 import { confirmAction } from './ConfirmModal.js';
 import InvoicePreview from './InvoicePreview.js';
@@ -40,14 +40,14 @@ const DESIGN_PRESETS = [
     {
         id: 'modern',
         name: 'Aurora',
-        icon: '✦',
+        icon: Sparkles,
         description: 'Cool slate + electric blue. Modern SaaS invoice.',
         tag: 'Freelancers · Tech',
         settings: {
             pdfTemplate: 'modern',
             userColorsEnabled: true,
             pdfPrimaryText: '#0f172a', pdfMutedText: '#64748b',
-            pdfAccent: '#2563eb', pdfAccentText: '#ffffff',
+            pdfAccent: '#1e3a8a', pdfAccentText: '#ffffff',
             pdfHeaderBg: '#f8fafc', pdfDividerColor: '#e2e8f0',
             fontFamily: 'sans', fontWeight: 'bold', fontSize: 'medium',
             lineSpacing: 'normal', allCaps: false,
@@ -57,7 +57,7 @@ const DESIGN_PRESETS = [
     {
         id: 'classic',
         name: 'Editorial',
-        icon: '❋',
+        icon: BookOpen,
         description: 'Deep charcoal on warm ivory. Newspaper-authority feel.',
         tag: 'Law · Consulting',
         settings: {
@@ -74,7 +74,7 @@ const DESIGN_PRESETS = [
     {
         id: 'corporate',
         name: 'Executive',
-        icon: '◆',
+        icon: Briefcase,
         description: 'Deep navy + soft champagne. Boardroom serious.',
         tag: 'Enterprise · B2B',
         settings: {
@@ -91,7 +91,7 @@ const DESIGN_PRESETS = [
     {
         id: 'minimalist',
         name: 'Whisper',
-        icon: '○',
+        icon: FileText,
         description: 'Off-white, single hairline, zero clutter.',
         tag: 'Designers · Studios',
         settings: {
@@ -108,7 +108,7 @@ const DESIGN_PRESETS = [
     {
         id: 'colorful',
         name: 'Sunset',
-        icon: '❉',
+        icon: Sun,
         description: 'Warm terracotta on cream. Boutique, cafe, salon.',
         tag: 'Retail · Cafe',
         settings: {
@@ -126,7 +126,7 @@ const DESIGN_PRESETS = [
     {
         id: 'minimal',
         name: 'Monoline',
-        icon: '⌘',
+        icon: Code,
         description: 'Editorial mono, dense rows, developer aesthetic.',
         tag: 'Dev · Agency',
         settings: {
@@ -145,7 +145,7 @@ const DESIGN_PRESETS = [
     {
         id: 'enterprise',
         name: 'Nordic',
-        icon: '❄',
+        icon: Globe,
         description: 'Cool teal on frosted white. Calm, professional.',
         tag: 'SaaS · Studios',
         settings: {
@@ -164,7 +164,7 @@ const DESIGN_PRESETS = [
     {
         id: 'retail',
         name: 'Bold Retail',
-        icon: '▲',
+        icon: ShoppingCart,
         description: 'Aggressive black + red pop. Fashion, sports, street.',
         tag: 'Fashion · Sports',
         settings: {
@@ -509,10 +509,10 @@ export default function PrintSettings() {
                                         } }, "BUSINESS"),
                                     h("span", { style: {
                                             fontSize: 8, fontWeight: 700,
-                                            color: s.pdfAccent || '#1e40af',
+                                            color: s.pdfAccent || '#1e3a8a',
                                             letterSpacing: '0.08em',
                                         } }, "INVOICE")),
-                                h("div", { style: { height: 2, background: s.pdfAccent || '#1e40af', width: '35%' } }),
+                                h("div", { style: { height: 2, background: s.pdfAccent || '#1e3a8a', width: '35%' } }),
                                 h("div", { style: { display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2 } },
                                     h("div", { style: { display: 'flex', justifyContent: 'space-between' } },
                                         h("div", { style: { height: 4, background: s.pdfMutedText || '#94a3b8', width: '55%', borderRadius: 1, opacity: 0.6 } }),
@@ -522,7 +522,7 @@ export default function PrintSettings() {
                                         h("div", { style: { height: 4, background: s.pdfMutedText || '#94a3b8', width: '15%', borderRadius: 1, opacity: 0.4 } }))),
                                 h("div", { style: {
                                         marginTop: 'auto', alignSelf: 'flex-end',
-                                        background: s.pdfAccent || '#1e40af',
+                                        background: s.pdfAccent || '#1e3a8a',
                                         color: s.pdfAccentText || '#ffffff',
                                         fontSize: 8, fontWeight: 700,
                                         padding: '2px 8px', borderRadius: 3,
@@ -531,7 +531,7 @@ export default function PrintSettings() {
                             h("div", { style: { padding: '0.55rem 0.75rem', display: 'flex', flexDirection: 'column', gap: 3 } },
                                 h("div", { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 } },
                                     h("span", { style: { fontSize: '0.85rem', fontWeight: 700 } },
-                                        h("span", { style: { marginRight: 5, opacity: 0.7 } }, preset.icon),
+                                        h(preset.icon, { size: 14, strokeWidth: 1.75, style: { marginRight: 5, opacity: 0.7, verticalAlign: 'middle' } }),
                                         preset.name),
                                     active && h("span", { style: { fontSize: '0.6rem', color: 'var(--primary)', fontWeight: 700, letterSpacing: '0.04em' } }, "ACTIVE")),
                                 preset.tag && (h("span", { style: {
@@ -762,14 +762,14 @@ export default function PrintSettings() {
                     settings.userColorsEnabled && (h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginTop: '0.75rem' } },
                         h(ColorRow, { label: "Primary text", value: settings.pdfPrimaryText || '#0f172a', onChange: v => set({ pdfPrimaryText: v }), hint: "Main body text \u2014 client name, item names, totals." }),
                         h(ColorRow, { label: "Muted text", value: settings.pdfMutedText || '#334155', onChange: v => set({ pdfMutedText: v }), hint: "Labels, addresses, meta info (Date, Invoice #)." }),
-                        h(ColorRow, { label: "Accent colour", value: settings.pdfAccent || '#1e40af', onChange: v => set({ pdfAccent: v }), hint: "Section titles + table header background." }),
+                        h(ColorRow, { label: "Accent colour", value: settings.pdfAccent || '#1e3a8a', onChange: v => set({ pdfAccent: v }), hint: "Section titles + table header background." }),
                         h(ColorRow, { label: "Accent text", value: settings.pdfAccentText || '#ffffff', onChange: v => set({ pdfAccentText: v }), hint: "Text on the accent colour (usually white on a coloured header)." }),
                         h(ColorRow, { label: "Header background", value: settings.pdfHeaderBg || '#f8fafc', onChange: v => set({ pdfHeaderBg: v }), hint: "Header block behind the business name / invoice title." }),
                         h(ColorRow, { label: "Divider lines", value: settings.pdfDividerColor || '#334155', onChange: v => set({ pdfDividerColor: v }), hint: "Hairlines between sections + table row borders." }),
                         h("div", { style: { gridColumn: '1 / -1' } },
                             h("button", { className: "btn btn-secondary", style: { fontSize: '0.75rem', padding: '0.35rem 0.75rem' }, onClick: () => set({
                                     pdfPrimaryText: '#0f172a', pdfMutedText: '#334155',
-                                    pdfAccent: '#1e40af', pdfAccentText: '#ffffff',
+                                    pdfAccent: '#1e3a8a', pdfAccentText: '#ffffff',
                                     pdfHeaderBg: '#f8fafc', pdfDividerColor: '#334155',
                                 }) }, "Reset colours to defaults"))))),
                 h("div", { style: { marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 } },
@@ -859,8 +859,8 @@ export default function PrintSettings() {
                         h(HelpButton, { title: "Live preview", doc: "print-settings#preview", size: 16, style: { marginLeft: 6 } })),
                     h("span", { style: { fontSize: '0.72rem', color: 'var(--text-muted)' } }, "Updates as you type")),
                 h("div", { style: { display: 'flex', gap: '0.25rem', background: 'var(--card)', padding: '0.25rem', borderRadius: 6 } }, [
-                    ['pdf', '📄 PDF (A4)'],
-                    ['thermal', '🖨 Thermal (80mm)'],
+                    ['pdf', 'PDF (A4)'],
+                    ['thermal', 'Thermal (80mm)'],
                     ['both', '⊞ Split view'],
                 ].map(([key, label]) => (h("button", { key: key, type: "button", onClick: () => setPreviewMode(key), style: {
                         flex: 1, padding: '0.35rem', border: 'none', borderRadius: 4,

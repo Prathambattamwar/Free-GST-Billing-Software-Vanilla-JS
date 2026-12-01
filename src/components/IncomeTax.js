@@ -509,7 +509,7 @@ function RegimeCalculatorTab({ inputs, setInputs, comparison, onReset }) {
                     h("input", { type: "checkbox", checked: !!inputs.isGovtEmployee, onChange: e => set({ isGovtEmployee: e.target.checked }) }),
                     "I am a government employee")),
             h(NumberInput, { label: "Gross Salary (Form 16 box 1)", hint: "Enter zero if you don't have salary income. Standard Deduction is applied automatically.", value: inputs.salary, onChange: v => set({ salary: v }) }),
-            h(NumberInput, { label: "Business / Professional Income", hint: inputs._autofillHint ? '✨ Auto-filled from your invoices minus purchases + expenses this FY. Override if needed.' : 'Net profit from your books.', value: inputs.businessIncome, onChange: v => set({ businessIncome: v, _autofillHint: false }) }),
+            h(NumberInput, { label: "Business / Professional Income", hint: inputs._autofillHint ? 'Auto-filled from your invoices minus purchases + expenses this FY. Override if needed.' : 'Net profit from your books.', value: inputs.businessIncome, onChange: v => set({ businessIncome: v, _autofillHint: false }) }),
             h(NumberInput, { label: "House Property (rent received)", hint: "Rent received less municipal tax and the 30% standard deduction. Enter home-loan interest separately under Section 24b below.", value: inputs.housePropertyIncome, onChange: v => set({ housePropertyIncome: v }) }),
             h(NumberInput, { label: "Other Sources (bank interest, dividends, etc.)", hint: "Includes savings-account interest; 80TTA claims that separately.", value: inputs.otherSources, onChange: v => set({ otherSources: v }) }),
             h("h4", { style: { marginTop: '1rem', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)' } },
@@ -715,7 +715,7 @@ function SummaryTab({ bills, expenses, purchases, profile, comparison, inputs, p
             y += 6;
             doc.setFontSize(9);
             doc.setFont('helvetica', 'normal');
-            doc.text(`${yearLabel(fy)} · Regime: ${comparison.recommended.toUpperCase()} · Generated ${new Date().toLocaleDateString('en-IN')}`, 105, y, { align: 'center' });
+            doc.text(`${yearLabel(fy)} · Regime: ${comparison.recommended.toUpperCase()} · Generated ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`, 105, y, { align: 'center' });
             y += 6;
             // Assessee block
             if (profile?.businessName) {

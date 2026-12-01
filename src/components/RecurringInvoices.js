@@ -336,7 +336,7 @@ export default function RecurringInvoices() {
                                 h("span", { className: "type-badge" }, frequencyLabel(tpl))),
                             h("td", { className: "text-muted" }, INVOICE_TYPES[tpl.invoiceType || 'tax-invoice']?.label),
                             h("td", { style: { textAlign: 'right' }, className: "font-bold" }, formatCurrency(total, tpl.invoiceOptions?.currency || 'INR')),
-                            h("td", { className: isDue ? 'font-bold' : 'text-muted', style: isDue ? { color: '#d97706' } : {} }, tpl.nextDate ? parseLocalDate(tpl.nextDate).toLocaleDateString('en-IN') : '-'),
+                            h("td", { className: isDue ? 'font-bold' : 'text-muted', style: isDue ? { color: '#d97706' } : {} }, tpl.nextDate ? parseLocalDate(tpl.nextDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'),
                             h("td", null,
                                 h("span", { className: "status-badge", style: {
                                         background: tpl.active !== false ? '#ecfdf5' : '#f3f4f6',

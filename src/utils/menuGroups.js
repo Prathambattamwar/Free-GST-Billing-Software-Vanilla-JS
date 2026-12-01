@@ -26,7 +26,7 @@ export const MENU_GROUPS = [
   { id: 'catalog', label: 'Products & Services', items: ['inventory'] },
   { id: 'payments', label: 'Payments', items: ['receipts', 'cashbook', 'paymentfollowup'] },
   { id: 'customers', label: 'Customers', items: ['clients'] },
-  { id: 'insights', label: 'Insights', items: ['reports', 'filing', 'incometax'] },
+  { id: 'insights', label: 'Insights', items: ['reports', 'filing', 'ewaybills', 'incometax'] },
 ];
 
 const MARK = 'group:';

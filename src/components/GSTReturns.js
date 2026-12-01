@@ -303,7 +303,7 @@ COMMON ERROR: "Invalid HSN code" — ensure HSN codes match the official HSN Mas
    • Tax amounts (IGST, CGST, SGST) match
    • HSN summary totals match
 3. If everything looks correct, click "SUBMIT" button.
-⚠️ WARNING: After clicking SUBMIT, data is FROZEN. You CANNOT edit any table after submission. Only proceed if you're sure.
+WARNING: After clicking SUBMIT, data is FROZEN. You CANNOT edit any table after submission. Only proceed if you're sure.
 4. After submission, click "FILE GSTR-1" button (appears after submit).
 5. Select filing method:
    • DSC (Digital Signature Certificate) — for companies and LLPs (mandatory)
@@ -410,7 +410,7 @@ NOTE: This is informational only — no tax impact. But incorrect reporting can 
    • Net payable amount is correct
 3. Check the "I have reconciled..." declaration checkbox.
 4. Click "SUBMIT" button.
-⚠️ WARNING: After SUBMIT, data is FROZEN. You cannot change any values.
+WARNING: After SUBMIT, data is FROZEN. You cannot change any values.
 5. After submit:
    • If tax is payable → Click "MAKE PAYMENT / POST CREDIT TO LEDGER" → System will utilize ITC first, then debit cash ledger.
    • If no tax payable (ITC covers everything) → Click "POST CREDIT TO LEDGER".
@@ -1689,7 +1689,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                                 h("span", { className: "invoice-badge" }, r.gstin)),
                             h("td", { className: "font-medium" }, r.clientName),
                             h("td", null, r.invoiceNo),
-                            h("td", { className: "text-muted" }, r.date ? new Date(r.date).toLocaleDateString('en-IN') : ''),
+                            h("td", { className: "text-muted" }, r.date ? new Date(r.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
                             h("td", { className: "text-muted" }, r.pos),
                             h("td", null,
                                 h("span", { className: "type-badge" }, r.supplyType)),
@@ -1733,7 +1733,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                             h("td", null,
                                 h("span", { className: "type-badge", title: r.type === 'WOPAY' ? 'Without payment of IGST (under LUT)' : 'With payment of IGST' }, r.type)),
                             h("td", null, r.invoiceNo),
-                            h("td", { className: "text-muted" }, r.date ? new Date(r.date).toLocaleDateString('en-IN') : ''),
+                            h("td", { className: "text-muted" }, r.date ? new Date(r.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
                             h("td", { className: "font-medium" },
                                 r.client,
                                 r.country ? h("span", { className: "text-muted" },
@@ -1774,7 +1774,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                                     h("span", { className: "invoice-badge" }, client?.gstin || 'Unregistered')),
                                 h("td", { className: "font-medium" }, client?.name || bill.clientName),
                                 h("td", null, bill.invoiceNumber),
-                                h("td", { className: "text-muted" }, bill.invoiceDate ? new Date(bill.invoiceDate).toLocaleDateString('en-IN') : ''),
+                                h("td", { className: "text-muted" }, bill.invoiceDate ? new Date(bill.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
                                 h("td", { style: { textAlign: 'right' } }, formatCurrency(getTaxableAmount(totals))),
                                 h("td", { style: { textAlign: 'right' } }, formatCurrency((totals?.cgst || 0) + (totals?.sgst || 0) + (totals?.igst || 0))),
                                 h("td", { style: { textAlign: 'right' }, className: "font-bold" }, formatCurrency(totals?.total || 0))));
@@ -2489,7 +2489,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                     h("h4", { style: { color: 'var(--primary)', marginBottom: '0.5rem', fontSize: '0.9rem' } },
                         "GSTR-3B Pro Tips",
                         h(HelpButton, { title: "Pro Tips", doc: "gst-returns#guide-pro-tips", size: 16 })),
-                    h("ul", { style: { fontSize: '0.82rem', color: '#1e40af', lineHeight: 1.8, paddingLeft: '1.25rem' } },
+                    h("ul", { style: { fontSize: '0.82rem', color: '#1e3a8a', lineHeight: 1.8, paddingLeft: '1.25rem' } },
                         h("li", null,
                             h("strong", null, "From July 2025:"),
                             " Table 3 auto-populates from GSTR-1 \u2014 just VERIFY, don't re-enter values."),

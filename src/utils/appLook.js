@@ -14,9 +14,10 @@
 // 4.3:1 against the dark page, which is where the default blue sits.
 
 export const APP_COLOUR_KEY = 'freegstbill_appColour';
-export const DEFAULT_COLOUR = '#2563eb';
+export const DEFAULT_COLOUR = '#1e3a8a';
+const LEGACY_DEFAULT_COLOUR = '#2563eb';
 export const APP_COLOURS = [
-  { name: 'Blue', hex: DEFAULT_COLOUR },
+  { name: 'Navy', hex: DEFAULT_COLOUR },
   { name: 'Indigo', hex: '#4f46e5' },
   { name: 'Purple', hex: '#7c3aed' },
   { name: 'Teal', hex: '#0f766e' },
@@ -89,7 +90,16 @@ export function palette(hex) {
 const css = (sel, vars) => `${sel}{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';')}}`;
 
 export function getAppColour() {
-  try { const v = localStorage.getItem(APP_COLOUR_KEY); return isHex(v) ? v.toLowerCase() : DEFAULT_COLOUR; } catch { return DEFAULT_COLOUR; }
+  try {
+    const v = localStorage.getItem(APP_COLOUR_KEY);
+    // Migrate the former default Tailwind blue to the new restrained navy.
+    // This keeps existing installations visually consistent with the refreshed theme.
+    if (String(v || '').toLowerCase() === LEGACY_DEFAULT_COLOUR) {
+      localStorage.setItem(APP_COLOUR_KEY, DEFAULT_COLOUR);
+      return DEFAULT_COLOUR;
+    }
+    return isHex(v) ? v.toLowerCase() : DEFAULT_COLOUR;
+  } catch { return DEFAULT_COLOUR; }
 }
 
 // Puts the colour on the page (one <style> tag); the default removes it.

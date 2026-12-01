@@ -9,6 +9,7 @@ import { getPrintSettings, getLabel, formatCurrencyEx, formatDate } from '../uti
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout.js';
 import { exportDeclaration } from '../utils/lut.js';
 import { purposeCodeText } from '../utils/purposeCodes.js';
+import { Scissors } from '../vanilla/icons.js';
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
 // (needed by the @media print CSS rules in index.css:1258 for the
@@ -234,7 +235,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         return url;
     }, [einv?.signedQr]);
     const accentColors = {
-        'tax-invoice': '#1e40af',
+        'tax-invoice': '#1e3a8a',
         'proforma': '#7c3aed',
         'bill-of-supply': '#0f766e',
         'credit-note': '#be123c',
@@ -508,7 +509,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         const invoiceNum = details?.invoiceNumber || '';
         // Receipts keep their short d/m/yyyy unless a date format was chosen.
         const invoiceDate = !details?.invoiceDate ? ''
-            : ((_ps.dateFormat || 'dd-mon-yyyy') !== 'dd-mon-yyyy' ? fmtDate(details.invoiceDate) : new Date(details.invoiceDate).toLocaleDateString('en-IN'));
+            : ((_ps.dateFormat || 'dd-mon-yyyy') !== 'dd-mon-yyyy' ? fmtDate(details.invoiceDate) : new Date(details.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
         // v1.10.83 - the invoice's own currency (a USD bill printed "Rs.").
         const receiptCurrency = options.currency || getCountryConfig(profile?.country).currency;
         // A plain-ASCII symbol ($) where there is one: "USD1000.00" did not fit an 80mm line.
@@ -807,7 +808,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             footerMessage && (h("div", { style: { padding: '6px 4px 6px', textAlign: 'center', fontSize: '0.95em', fontWeight: strongWeight } },
                 cap(`*** ${footerMessage} ***`),
                 profile?.email && h("div", { style: { fontWeight: baseWeight, marginTop: 2 } }, cap(profile.email)))),
-            cutMark && (h("div", { style: { padding: '10px 4px 4px', textAlign: 'center', fontSize: '0.85em', letterSpacing: '0.15em', color: '#000', fontFamily: 'monospace', fontWeight: strongWeight } }, '- - - - -  ✂  CUT HERE  ✂  - - - - -')),
+            cutMark && (h("div", { style: { padding: '10px 4px 4px', textAlign: 'center', fontSize: '0.85em', letterSpacing: '0.15em', color: '#000', fontFamily: 'monospace', fontWeight: strongWeight, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 } }, '- - - - -', h(Scissors, { size: 12, strokeWidth: 1.75 }), ' CUT HERE ', h(Scissors, { size: 12, strokeWidth: 1.75 }), '- - - - -')),
             feedLines > 0 && (h("div", { style: { height: `${feedLines * 8}px` } }))));
     }
     // v1.9.1 — company letterhead + template variant CSS class
@@ -878,7 +879,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         // applied when userColorsEnabled = true (data attribute gates the CSS).
         // Each var falls back to a template default if the user doesn't set it.
         ...(_ps_final.userColorsEnabled ? (() => {
-            const accent = _ps_final.pdfAccent || '#1e40af';
+            const accent = _ps_final.pdfAccent || '#1e3a8a';
             // v1.10.40 — Also compute an RGB channel string so CSS rules can
             // build rgba(var(--pdf-accent-rgb), α) tints. Was using
             // color-mix(in oklab, …) but html2canvas doesn't parse it and

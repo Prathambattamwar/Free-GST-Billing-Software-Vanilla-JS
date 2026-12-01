@@ -60,14 +60,21 @@ export default function TableExport({ title, subtitle = '', headers, rows, filen
         w.focus();
         w.print();
     };
-    return (h("span", { className: "table-export-actions", role: "group", "aria-label": `${title} export options` },
-        h("button", { type: "button", className: "btn btn-secondary", onClick: print, title: "Print, or Save as PDF" },
-            h(Printer, { size: 15 }),
-            " Print / PDF"),
-        h("button", { type: "button", className: "btn btn-secondary", onClick: excel, title: "Excel (.xlsx)" },
-            h(FileSpreadsheet, { size: 15 }),
-            " Excel"),
-        h("button", { type: "button", className: "btn btn-secondary", onClick: csv, title: "CSV" },
+    const runAndClose = (action) => (event) => {
+        action();
+        const details = event.currentTarget.closest('details');
+        if (details) details.open = false;
+    };
+    return (h("details", { className: "table-export-menu", "aria-label": `${title} export options` },
+        h("summary", { className: "btn btn-secondary export-trigger", title: empty ? "No rows to export" : "Export this table", "aria-disabled": empty, onClick: (e) => { if (empty) e.preventDefault(); } },
             h(Download, { size: 15 }),
-            " CSV")));
+            " Export",
+            h("span", { className: "export-chevron", "aria-hidden": "true" }, "▾")),
+        h("div", { className: "table-export-dropdown", role: "menu" },
+            h("button", { type: "button", role: "menuitem", disabled: empty, onClick: runAndClose(print), title: "Print, or Save as PDF" },
+                h(Printer, { size: 15 }), " Print / PDF"),
+            h("button", { type: "button", role: "menuitem", disabled: empty, onClick: runAndClose(excel), title: "Excel (.xlsx)" },
+                h(FileSpreadsheet, { size: 15 }), " Excel workbook"),
+            h("button", { type: "button", role: "menuitem", disabled: empty, onClick: runAndClose(csv), title: "CSV" },
+                h(Download, { size: 15 }), " CSV file"))));
 }

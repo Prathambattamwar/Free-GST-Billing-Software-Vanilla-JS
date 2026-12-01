@@ -1,6 +1,10 @@
-# Free GST Billing Software
+# Optenix GST Billing Software
 
 Static HTML, CSS and Vanilla JavaScript application. No React, npm, Node.js backend, Express or Google sign-in is required.
+
+## Interface refresh (v1.12.2)
+
+The shared interface uses a compact accounting layout: restrained navy actions, a consistent sticky page header, compact controls, underline tabs, KPI strips, table export menus, and streamlined document-editor actions. The UI remains pure HTML, CSS and Vanilla JavaScript; no framework or build step was added. A4 invoice templates and print-media CSS are retained.
 
 ## Publish on GitHub Pages
 
@@ -18,3 +22,7 @@ Business records are stored locally in the current browser profile using Indexed
 - Use the deployed HTTPS site; opening `index.html` directly as a `file://` URL does not support browser ES modules.
 - An internet connection is needed to load the app's pinned third-party libraries on first use and for optional online features.
 - Keep `CHANGELOG.md`: the in-app What's New screen reads it. Keep `manifest.webmanifest`, `sw.js`, `sw-reload.js`, `boot-guard.js`, `favicon.svg`, `.nojekyll` and the `icons/` folder; they support installability, updates, startup recovery and GitHub Pages hosting.
+
+## Real-time E-Way Bill integration
+
+The E-Way Bills register and PHP GSP gateway setup are documented in [SETUP_EWAY_BILL.md](SETUP_EWAY_BILL.md). GitHub Pages cannot execute PHP: deploy `ewb-gateway/` separately on an HTTPS PHP 8+ host and keep its private `config.php` off Git.

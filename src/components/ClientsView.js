@@ -142,7 +142,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
             doc.text('CLIENT STATEMENT', pageW / 2, 12, { align: 'center' });
             doc.setFontSize(8);
             doc.setFont('helvetica', 'normal');
-            doc.text(`Generated ${new Date().toLocaleDateString('en-IN')}  ·  Period: All invoices`, pageW / 2, 18, { align: 'center' });
+            doc.text(`Generated ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}  ·  Period: All invoices`, pageW / 2, 18, { align: 'center' });
             doc.setTextColor(0);
             let y = 30;
             // ============== FROM / TO BLOCKS (side-by-side, guaranteed non-overlap) ==============
@@ -267,7 +267,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
             doc.setFont('helvetica', 'italic');
             doc.setTextColor(80);
             if (opening.opening && opening.date)
-                doc.text(parseLocalDate(opening.date).toLocaleDateString('en-IN'), marginL + 2, y);
+                doc.text(parseLocalDate(opening.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), marginL + 2, y);
             doc.text('Opening Balance', col.dateEnd + 2, y);
             if (opening.opening > 0)
                 doc.text(fmt(opening.opening), col.debitEnd, y, { align: 'right' });
@@ -351,7 +351,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                 doc.setFontSize(8.5);
                 doc.setTextColor(15, 23, 42);
                 // Date
-                doc.text(parseLocalDate(bill.invoiceDate).toLocaleDateString('en-IN'), marginL + 2, y);
+                doc.text(parseLocalDate(bill.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), marginL + 2, y);
                 // Particulars: invoice # + type label
                 const typeLabel = INVOICE_TYPES[bill.invoiceType]?.label || bill.invoiceType || '';
                 const particulars = `${bill.invoiceNumber || ''} · ${typeLabel}`;
@@ -908,7 +908,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     };
     const shareEmail = (bill) => {
         const subject = `Invoice ${bill.invoiceNumber}`;
-        const body = `Dear ${bill.clientName},\n\nPlease find the details of your invoice:\n\nInvoice No: ${bill.invoiceNumber}\nAmount: ${formatCurrency(bill.totalAmount)}\nDate: ${new Date(bill.invoiceDate).toLocaleDateString('en-IN')}\nDue: ${bill.status === 'paid' ? 'Paid' : 'Pending'}\n\nRegards`;
+        const body = `Dear ${bill.clientName},\n\nPlease find the details of your invoice:\n\nInvoice No: ${bill.invoiceNumber}\nAmount: ${formatCurrency(bill.totalAmount)}\nDate: ${new Date(bill.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}\nDue: ${bill.status === 'paid' ? 'Paid' : 'Pending'}\n\nRegards`;
         // v1.10.74 - address the mail to the client when we have their email.
         const to = (savedFor(bill.clientName)?.email || bill.data?.client?.email || '').trim();
         window.open(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
@@ -1054,7 +1054,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                                 const cancelled = isCancelledBill(bill);
                                 const isOverdue = status !== 'paid' && !cancelled && bill.data?.details?.dueDate && new Date(bill.data.details.dueDate) < new Date();
                                 return (h("tr", { key: bill.id, className: isOverdue ? 'row-overdue' : '' },
-                                    h("td", { className: "text-muted" }, new Date(bill.invoiceDate).toLocaleDateString('en-IN')),
+                                    h("td", { className: "text-muted" }, new Date(bill.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })),
                                     h("td", null,
                                         h("span", { className: "invoice-badge" }, bill.invoiceNumber),
                                         showItems && statementItems(bill).map((it, i) => (h("div", { key: i, className: "statement-item", style: { fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 } },
@@ -1068,7 +1068,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                                         h("select", { className: "status-select", value: isOverdue && status !== 'overdue' ? 'overdue' : status, style: { background: sc.bg, color: sc.color, borderColor: sc.color + '44', fontSize: '0.75rem', padding: '0.2rem 0.4rem', borderRadius: '4px', border: '1px solid', cursor: 'pointer', fontWeight: 600 }, onClick: e => e.stopPropagation(), onChange: e => changeStatus(bill, e.target.value), disabled: cancelled, title: cancelled ? 'Undo the cancel from the Dashboard' : undefined }, Object.entries(STATUS_COLORS).filter(([key]) => cancelled || key !== 'cancelled').map(([key, val]) => (h("option", { key: key, value: key }, val.label)))),
                                         latestPaymentDate(bill) && (h("div", { style: { fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 } },
                                             "Last paid ",
-                                            parseLocalDate(latestPaymentDate(bill)).toLocaleDateString('en-IN')))),
+                                            parseLocalDate(latestPaymentDate(bill)).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })))),
                                     h("td", null,
                                         h("div", { className: "table-actions" },
                                             bill.data && (h("button", { className: "icon-btn icon-btn-blue", onClick: () => setViewBill(bill), title: "View", "aria-label": `View ${bill.invoiceNumber}` },

@@ -12,7 +12,7 @@ import TableExport from './TableExport.js';
 import { toast } from './Toast.js';
 const PERIODS = [['', 'Whole year'], ['Q1', 'Q1 (Apr-Jun)'], ['Q2', 'Q2 (Jul-Sep)'], ['Q3', 'Q3 (Oct-Dec)'], ['Q4', 'Q4 (Jan-Mar)'], ['custom', 'Custom dates']];
 const right = { textAlign: 'right' };
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN') : '—');
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 // A small "totals by ..." table under each list.
 function TotalsTable({ title, rows, label }) {
     if (!rows.length)

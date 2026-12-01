@@ -1241,8 +1241,28 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
   // prices had no tax in them to back out.
   const zeroRated = !!totals?.lutZeroRated;
   const taxInclusive = !!opts.taxInclusive && !zeroRated;
+  const hasSeparateShipTo = details?.shipToSameAsBilling === false;
+  const destination = hasSeparateShipTo ? {
+    ...client,
+    address: String(details?.shippingAddress || '').trim(),
+    city: String(details?.shippingCity || '').trim(),
+    pin: String(details?.shippingPin || '').trim(),
+    pincode: String(details?.shippingPin || '').trim(),
+    state: String(details?.shippingState || '').trim(),
+  } : client;
+  if (hasSeparateShipTo) {
+    if (!destination.address || !destination.city || !destination.state) {
+      throw new Error('Complete the separate Ship To address, city/place and state before generating the E-Way Bill.');
+    }
+    if (!/^\d{6}$/.test(destination.pin)) {
+      throw new Error('Enter a valid 6-digit Ship To PIN code before generating the E-Way Bill.');
+    }
+    if (!getStateCode(destination.state)) {
+      throw new Error('The Ship To state is not recognised. Select a valid Indian state before generating the E-Way Bill.');
+    }
+  }
   const fromStateCode = getStateCode(profile.state || profile.gstin);
-  const toStateCode = getStateCode(client.state || client.gstin);
+  const toStateCode = getStateCode(destination.state || destination.gstin);
   // The invoice's own split (computeInvoiceTotals, which follows place of
   // supply, SEZ and exports) decides the per-item rates. Comparing the client's
   // state here could disagree with it - IGST rates on items whose header
@@ -1261,9 +1281,9 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
     return fromAddr ? Number(fromAddr[1]) : 0;
   };
   const fromPincode = extractPin(profile);
-  const toPincode = extractPin(client);
+  const toPincode = extractPin(destination);
   if (!fromPincode) throw new Error('Your business PIN code is missing. Add it in Settings → Company → Company Details (PIN Code), then click E-Way Bill again.');
-  if (!toPincode) throw new Error("The client's PIN code is missing. Fill PIN Code under Billed To on this invoice (or on the client in Clients), then click E-Way Bill again.");
+  if (!toPincode) throw new Error(hasSeparateShipTo ? 'The Ship To PIN code is missing. Enter the 6-digit delivery PIN on this invoice, then click E-Way Bill again.' : "The client's PIN code is missing. Fill PIN Code under Billed To on this invoice (or on the client in Clients), then click E-Way Bill again.");
 
   const itemList = items.map((item, idx) => {
     // v1.10.1 — back-calculate taxable when the invoice is MRP-inclusive.
@@ -1305,8 +1325,8 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
       fromPincode: fromPincode,
       fromStateCode: Number(fromStateCode) || 0,
       toGstin: client.gstin || 'URP',
-      toAddr1: (client.address || '').substring(0, 120),
-      toPlace: client.city || client.state || '',
+      toAddr1: (destination.address || '').substring(0, 120),
+      toPlace: destination.city || destination.state || '',
       toPincode: toPincode,
       toStateCode: Number(toStateCode) || 0,
       // v1.10.1 — When tax-inclusive, subtotal is MRP-inclusive; the
@@ -2095,6 +2115,7 @@ export const MENU_ITEMS = [
   { id: 'cashbook', label: 'Cash book', module: 'cashBook', section: 'main', help: 'Cash in and out with names and notes, and the cash in hand.' },
   { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },
   { id: 'filing', label: 'GST returns', module: 'gstReturns', section: 'main', indiaOnly: true, help: 'GSTR-1 and GSTR-3B files, with a filing guide.' },
+  { id: 'ewaybills', label: 'E-Way Bills', module: 'ewayBillManager', section: 'main', indiaOnly: true, help: 'Generate and manage E-Way Bills through your configured GSP connection.' },
   { id: 'incometax', label: 'Income tax', module: 'incomeTax', section: 'main', indiaOnly: true, help: 'Old vs new regime calculator and bank statement import.' },
   { id: 'paymentfollowup', label: 'Payment Follow-up', module: 'paymentFollowUp', section: 'main', help: 'Track overdue invoices and follow up on pending customer payments.' },
   { id: 'notifications', label: 'Notifications', module: 'notifications', section: 'top', help: 'Bell at the top right: overdue invoices, GST due dates and low stock.' },

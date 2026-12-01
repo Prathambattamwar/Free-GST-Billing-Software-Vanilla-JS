@@ -1,6 +1,6 @@
 import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect, useMemo, useRef } from '../vanilla/dom.js';
-import { FileText, FileSpreadsheet, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from '../vanilla/icons.js';
+import { FileText, FileSpreadsheet, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck, ChevronDown, ChevronUp } from '../vanilla/icons.js';
 import HelpButton from './HelpButton.js';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store.js';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils.js';
@@ -38,6 +38,7 @@ import { useListSort, sortRows, readJson, writeJson, BLOCKS_KEY, normaliseLayout
 import { SlidersHorizontal, Bookmark, Columns3 } from '../vanilla/icons.js';
 import FilterPopover from './FilterPopover.js';
 import SortTh from './SortTh.js';
+import TableExport from './TableExport.js';
 import DashboardCustomise from './DashboardCustomise.js';
 import { promptAction } from './ConfirmModal.js';
 // v1.10.85 (#135) - the dispatch status badge of a sales order.
@@ -494,6 +495,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         catch {
             return false;
         }
+    });
+    const [guideCollapsed, setGuideCollapsed] = useState(() => {
+        try { return localStorage.getItem('freegstbill_startedCollapsed') === '1'; }
+        catch { return false; }
     });
     const [lowStockProducts, setLowStockProducts] = useState([]);
     const [lowStockLevel, setLowStockLevel] = useState(5);
@@ -1644,7 +1649,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         }
         const clientPhone = bill.clientPhone || bill.data?.client?.phone || '';
         const clientName = bill.clientName || 'Sir/Madam';
-        const dueDate = bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN') : 'N/A';
+        const dueDate = bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A';
         const businessName = profile?.businessName || 'Our Company';
         const outstanding = amountDue(bill) - (bill.paidAmount || 0);
         // v1.10.23 — don't send a payment reminder for overpaid or already-paid
@@ -1742,33 +1747,29 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         showCustomise && h(DashboardCustomise, { layout: layout, onChange: setLayout, onClose: () => setShowCustomise(false) }),
         !isDocumentSection && blockOn('welcome') && h("div", { style: blockOrder('welcome') },
             onOpenSupport && billsLoaded && h(WelcomeCard, { invoiceCount: invoiceRegisterBills.length, onOpenSupport: onOpenSupport }),
-            startedSteps && (h("div", { className: "glass-panel p-6 mb-6" },
-                h("div", { style: { display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem' } },
-                    h("span", { style: { fontSize: '1.15rem' } }, "\uD83D\uDC4B"),
+            startedSteps && (h("div", { className: "glass-panel getting-started-card mb-6" },
+                h("div", { className: "getting-started-header" },
+                    h(FileText, { size: 17, className: "getting-started-icon" }),
                     h("h3", { className: "section-title", style: { margin: 0, flex: 1 } },
                         "Getting started ",
                         h(HelpButton, { title: "Getting started", doc: "dashboard#getting-started", size: 16 })),
-                    h("span", { style: { fontSize: '0.78rem', color: 'var(--text-muted)' } },
+                    h("span", { className: "getting-started-progress" },
                         startedSteps.filter(s => s.done).length,
                         " of ",
                         startedSteps.length,
                         " done"),
-                    h("button", { type: "button", className: "btn-link", title: "Hide this", onClick: () => { try {
-                            localStorage.setItem('freegstbill_startedDismissed', '1');
-                        }
-                        catch { /* private mode */ } setGuideDismissed(true); }, style: { background: 'none', border: 0, color: 'var(--text-muted)', cursor: 'pointer', padding: '0 0.25rem', lineHeight: 1 } },
-                        h(X, { size: 16 }))),
-                startedSteps.map((s) => (h("div", { key: s.key, style: { display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.55rem 0', borderTop: '1px solid var(--border-color)' } },
-                    h("span", { style: { width: 22, height: 22, flexShrink: 0, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                            background: s.done ? 'rgba(5, 150, 105, 0.16)' : 'transparent', border: s.done ? 'none' : '1.5px solid var(--border-color)' } }, s.done && h(CheckCircle, { size: 15, style: { color: '#059669' } })),
-                    h("div", { style: { flex: 1, minWidth: 0 } },
-                        h("div", { style: { fontWeight: 600, fontSize: '0.88rem', color: s.done ? 'var(--text-muted)' : 'var(--text-primary)', textDecoration: s.done ? 'line-through' : 'none' } }, s.title),
-                        !s.done && h("div", { style: { fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.1rem' } }, s.hint)),
-                    !s.done && (h("button", { type: "button", className: "btn btn-secondary", onClick: s.go, style: { flexShrink: 0, padding: '0.35rem 0.8rem', fontSize: '0.8rem' } }, s.cta))))),
-                h("div", { style: { marginTop: '0.9rem', fontSize: '0.78rem', color: 'var(--text-muted)' } },
-                    "New to this?",
-                    ' ',
-                    h("button", { type: "button", onClick: onOpenGuide, style: { background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer' } }, "Read the 5-minute guide"))))),
+                    h("button", { type: "button", className: "btn-link guide-collapse-btn", title: guideCollapsed ? "Expand getting started" : "Collapse getting started", "aria-expanded": !guideCollapsed, onClick: () => { const next = !guideCollapsed; setGuideCollapsed(next); try { localStorage.setItem('freegstbill_startedCollapsed', next ? '1' : '0'); } catch { /* private mode */ } } }, guideCollapsed ? h(ChevronDown, { size: 16 }) : h(ChevronUp, { size: 16 })),
+                    h("button", { type: "button", className: "btn-link guide-dismiss-btn", title: "Dismiss getting started", "aria-label": "Dismiss getting started", onClick: () => { try { localStorage.setItem('freegstbill_startedDismissed', '1'); } catch { /* private mode */ } setGuideDismissed(true); } }, h(X, { size: 16 }))),
+                !guideCollapsed && h(Fragment, null,
+                    startedSteps.map((s) => (h("div", { key: s.key, className: "getting-started-step" },
+                        h("span", { className: `getting-started-step-check${s.done ? ' is-done' : ''}` }, s.done && h(CheckCircle, { size: 15 })),
+                        h("div", { style: { flex: 1, minWidth: 0 } },
+                            h("div", { className: `getting-started-step-title${s.done ? ' is-done' : ''}` }, s.title),
+                            !s.done && h("div", { className: "getting-started-step-hint" }, s.hint)),
+                        !s.done && h("button", { type: "button", className: "btn btn-secondary getting-started-step-action", onClick: s.go }, s.cta)))),
+                    h("div", { className: "getting-started-footer" },
+                        "New to this? ",
+                        h("button", { type: "button", onClick: onOpenGuide }, "Read the 5-minute guide"))))),
         !isDocumentSection && blockOn('support') && !startedSteps && onOpenSupport && billsLoaded && h("div", { style: blockOrder('support') },
             h(SupportNudge, { invoiceCount: invoiceRegisterBills.length, onOpen: onOpenSupport })),
         !isDocumentSection && blockOn('overdue') && overdueBills.length > 0 && (h("div", { className: "overdue-banner", onClick: () => { setStatusFilter('overdue'); }, style: { ...blockOrder('overdue'), background: 'var(--danger-light)', border: '1px solid var(--danger-light)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' } },
@@ -1830,7 +1831,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             "Total Invoiced ",
                             h(HelpButton, { title: "Total Invoiced", doc: "dashboard#total-invoiced", size: 14 })),
                         Object.entries(stats.byCurrency).map(([cur, v]) => (h("div", { key: cur, className: "stat-value", style: { fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined, '--len': formatCurrency(v.total, cur).length } }, formatCurrency(v.total, cur)))),
-                        Object.keys(stats.byCurrency).length === 0 && h("h2", { className: "stat-value" }, "\u2014"),
+                        Object.keys(stats.byCurrency).length === 0 && h("h2", { className: "stat-value" }, formatCurrency(0, baseCur)),
                         Object.keys(stats.byCurrency).length > 1 && (h("div", { className: "text-muted", style: { fontSize: '0.72rem', marginTop: 2 }, title: "Each invoice at the exchange rate saved on it" },
                             "\u2248 ",
                             formatCurrency(stats.inBase, baseCur),
@@ -1844,7 +1845,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             "Tax Collected ",
                             h(HelpButton, { title: "Tax Collected", doc: "dashboard#tax-collected", size: 14 })),
                         Object.entries(stats.byCurrency).map(([cur, v]) => (h("div", { key: cur, className: "stat-value stat-value-green", style: { fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined, '--len': formatCurrency(v.tax, cur).length } }, formatCurrency(v.tax, cur)))),
-                        Object.keys(stats.byCurrency).length === 0 && h("h2", { className: "stat-value stat-value-green" }, "\u2014"))),
+                        Object.keys(stats.byCurrency).length === 0 && h("h2", { className: "stat-value stat-value-green" }, formatCurrency(0, baseCur)))),
                 h("div", { className: "stat-card" },
                     h("div", { className: "stat-icon stat-icon-amber" },
                         h(Clock, { size: 22 })),
@@ -1853,7 +1854,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             "Outstanding ",
                             h(HelpButton, { title: "Outstanding", doc: "dashboard#outstanding", size: 14 })),
                         Object.entries(outstandingShown).map(([cur, unpaid]) => (h("div", { key: cur, className: "stat-value stat-value-amber", style: { fontSize: Object.keys(outstandingShown).length > 1 ? '1.1rem' : undefined, '--len': formatCurrency(unpaid, cur).length } }, formatCurrency(unpaid, cur)))),
-                        Object.keys(outstandingShown).length === 0 && h("h2", { className: "stat-value stat-value-amber" }, "\u2014"),
+                        Object.keys(outstandingShown).length === 0 && h("h2", { className: "stat-value stat-value-amber" }, formatCurrency(0, baseCur)),
                         openingOwed > 0 && (h("div", { className: "text-muted", style: { fontSize: '0.72rem', marginTop: 2 }, title: "Opening balances saved on your clients, less what they paid against them" },
                             "Includes ",
                             formatCurrency(openingOwed, baseCur),
@@ -1876,17 +1877,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 h("h3", null,
                     `${initialPreset?.heading || 'Invoices'} `,
                     h(HelpButton, { title: initialPreset ? `Finding ${initialPreset.heading.toLowerCase()}` : "Finding an invoice", doc: "dashboard#invoice-list", size: 16 }))),
-            h("div", { className: "invoice-folders", role: "tablist", "aria-label": `${initialPreset?.heading || 'Invoice'} folders`, style: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' } }, [
+            h("div", { className: "invoice-folders page-tabs", role: "tablist", "aria-label": `${initialPreset?.heading || 'Invoice'} folders` }, [
                 [initialPreset?.folder || 'invoices', initialPreset?.heading || 'Invoices', isDocumentSection ? presetDocumentCount : invoiceActiveCount, h(FileText, { size: 14 })],
                 ['cancelled', 'Cancelled', isDocumentSection ? presetCancelledCount : cancelledCount, h(Ban, { size: 14 })],
                 ['trash', 'Trash', isDocumentSection ? sectionTrash.length : invoiceRegisterTrash.length, h(Trash2, { size: 14 })],
             ].map(([id, label, count, icon]) => {
                 const active = folder === id;
-                return (h("button", { key: id, type: "button", role: "tab", "aria-selected": active, onClick: () => setFolder(id), className: "btn btn-secondary", style: {
-                        fontSize: '0.8rem', padding: '0.35rem 0.8rem', fontWeight: active ? 700 : 600,
-                        background: active ? 'var(--primary)' : undefined, color: active ? '#fff' : undefined,
-                        borderColor: active ? 'var(--primary)' : undefined,
-                    } },
+                return (h("button", { key: id, type: "button", role: "tab", "aria-selected": active, onClick: () => setFolder(id), className: `page-tab ${active ? 'is-active' : ''}` },
                     icon,
                     " ",
                     label,
@@ -1928,7 +1925,19 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     hasFilters && h("button", { className: "icon-btn icon-btn-red", onClick: clearFilters, title: "Clear", "aria-label": "Clear filters" },
                         h(X, { size: 15 })),
                     h("span", { className: "dash-filter-end" },
-                        h(ActionsMenu, { text: "Print", icon: Printer, className: "btn btn-secondary dash-filter-btn", disabled: bulkBusy, label: "Print the invoices shown, as one PDF", items: [
+                        h(TableExport, {
+                            title: initialPreset?.heading || 'Invoices',
+                            filename: `${(initialPreset?.heading || 'Invoices').replace(/[^a-z0-9]+/gi, '-')}-register`,
+                            subtitle: [profile?.businessName, fyFilter !== 'all' ? `FY ${fyFilter}` : '', folder].filter(Boolean).join(' · '),
+                            headers: ['Date', documentNumberLabel, 'Client', 'Amount', 'Currency', 'Status'],
+                            rows: folder === 'trash' ? [] : filtered.map(b => [
+                                b.invoiceDate ? new Date(b.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
+                                b.invoiceNumber || '', b.clientName || '', Number(b.totalAmount) || 0,
+                                b.currency || b.data?.invoiceOptions?.currency || 'INR',
+                                STATUS_CONFIG[b.status || 'unpaid']?.label || b.status || 'Unpaid',
+                            ]),
+                        }),
+                        h(ActionsMenu, { text: "Print invoices", icon: Printer, className: "btn btn-secondary dash-filter-btn", disabled: bulkBusy, label: "Print the invoices shown, as one PDF", items: [
                                 { label: `All shown (${filtered.length})`, icon: Download, title: 'Combine all filtered invoices into one PDF', onClick: () => bulkPrintByFilter('all') },
                                 // v1.10.74 - label says "only": Partial and Overdue are not included
                                 { label: `Unpaid only (${filtered.filter(b => (b.status || 'unpaid') === 'unpaid').length})`, icon: Clock, title: 'Only invoices marked Unpaid (not Partial or Overdue)', onClick: () => bulkPrintByFilter('unpaid') },
@@ -2076,7 +2085,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         return (h("tr", { key: bill.id, className: isOverdue || status === 'overdue' ? 'row-overdue' : '', style: selectedIds.has(bill.id) ? { background: 'var(--info-bg)' } : undefined },
                             h("td", { style: { padding: '0.5rem 0.25rem 0.5rem 0.75rem' } },
                                 h("input", { type: "checkbox", checked: selectedIds.has(bill.id), onChange: () => toggleSelect(bill.id), style: { width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' } })),
-                            visibleColumns.date && h("td", { className: "text-muted" }, new Date(bill.invoiceDate).toLocaleDateString('en-IN')),
+                            visibleColumns.date && h("td", { className: "text-muted" }, new Date(bill.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })),
                             visibleColumns.invoice && h("td", null,
                                 h("span", { className: "invoice-badge" }, bill.invoiceNumber),
                                 bill.einvoice?.irn && h("span", { title: `IRN ${bill.einvoice.irn}`, style: { marginLeft: 6, fontSize: '0.65rem', fontWeight: 700, color: '#059669' } }, "IRN")),
@@ -2090,7 +2099,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                                 formatCurrency(bill.totalAmount, billCurrency),
                                 billCurrency !== 'INR' && !visibleColumns.currency && h("span", { className: "currency-chip" }, billCurrency)),
                             visibleColumns.currency && h("td", { className: "text-muted" }, billCurrency),
-                            visibleColumns.dueDate && h("td", { className: "text-muted" }, bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN') : h("span", { className: "cell-empty" }, "\u2014")),
+                            visibleColumns.dueDate && h("td", { className: "text-muted" }, bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : h("span", { className: "cell-empty" }, "\u2014")),
                             visibleColumns.printed && h("td", { className: "text-muted", style: { textAlign: 'center' } },
                                 Number(bill.printedCount) || 0,
                                 "\u00D7"),
@@ -2254,7 +2263,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         "Payment History ",
                         h(HelpButton, { title: "Payment History", doc: "dashboard#payment-history", size: 14 })),
                     h("div", { className: "payment-history" }, paymentModal.payments.map((p, i) => (h("div", { key: p.id || i, className: "payment-row", style: { display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' } },
-                        h("span", { style: { minWidth: 90 } }, p.date ? new Date(p.date).toLocaleDateString('en-IN') : '—'),
+                        h("span", { style: { minWidth: 90 } }, p.date ? new Date(p.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'),
                         h("span", { className: "font-bold", style: { minWidth: 100 } }, formatCurrency(p.amount, paymentModal.currency)),
                         h("span", { className: "text-muted", style: { minWidth: 90 } }, paymentModeName(p.mode)),
                         p.note && h("span", { className: "text-muted", style: { flex: 1 } },

@@ -475,7 +475,7 @@ export default function ReportsView() {
                     agingSearch && h("button", { className: "icon-btn", onClick: () => setAgingSearch('') },
                         h(X, { size: 14 })))),
 
-                    h(TableExport, { title: "Outstanding receivables", filename: "Outstanding-receivables", landscape: true, subtitle: [businessName, `unpaid as on ${today.toLocaleDateString('en-IN')}`].filter(Boolean).join(', '), headers: ['Client', 'Invoice No', 'Date', 'Due date', 'Currency', 'Amount', 'Paid', 'Outstanding', 'Days overdue'], rows: agingSorted.map(a => [a.clientName, a.invoiceNumber || '', a.invoiceDate || '', a.dueDate || '', a.currency, r2(a.totalAmount), r2(a.paidAmount), r2(a.outstanding), a.daysOverdue]) })),
+                    h(TableExport, { title: "Outstanding receivables", filename: "Outstanding-receivables", landscape: true, subtitle: [businessName, `unpaid as on ${today.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`].filter(Boolean).join(', '), headers: ['Client', 'Invoice No', 'Date', 'Due date', 'Currency', 'Amount', 'Paid', 'Outstanding', 'Days overdue'], rows: agingSorted.map(a => [a.clientName, a.invoiceNumber || '', a.invoiceDate || '', a.dueDate || '', a.currency, r2(a.totalAmount), r2(a.paidAmount), r2(a.outstanding), a.daysOverdue]) })),
                 agingSorted.length === 0 ? (h("div", { className: "empty-state" },
                     h(Wallet, { size: 48 }),
                     h("p", null, "No outstanding receivables found."))) : (h("div", { className: "table-scroll" },
@@ -494,8 +494,8 @@ export default function ReportsView() {
                             h("td", { className: "font-medium" }, r.clientName),
                             h("td", null,
                                 h("span", { className: "invoice-badge" }, r.invoiceNumber)),
-                            h("td", { className: "text-muted" }, r.invoiceDate ? new Date(r.invoiceDate).toLocaleDateString('en-IN') : '-'),
-                            h("td", { className: "text-muted" }, r.dueDate ? new Date(r.dueDate).toLocaleDateString('en-IN') : '-'),
+                            h("td", { className: "text-muted" }, r.invoiceDate ? new Date(r.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'),
+                            h("td", { className: "text-muted" }, r.dueDate ? new Date(r.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'),
                             h("td", { style: { textAlign: 'right' } }, formatCurrency(r.totalAmount, r.currency)),
                             h("td", { style: { textAlign: 'right' }, className: "text-muted" }, r.paidAmount > 0 ? formatCurrency(r.paidAmount, r.currency) : '-'),
                             h("td", { style: { textAlign: 'right', fontWeight: 700, color: '#dc2626' } }, formatCurrency(r.outstanding, r.currency)),
@@ -580,7 +580,7 @@ export default function ReportsView() {
                                 h("td", { style: { textAlign: 'right' } }, formatCurrency(c.revenue, shownCurrency)),
                                 h("td", { style: { textAlign: 'right', color: '#059669' } }, formatCurrency(c.paid, shownCurrency)),
                                 h("td", { style: { textAlign: 'right', color: c.outstanding > 0 ? '#dc2626' : 'var(--text-muted)', fontWeight: c.outstanding > 0 ? 600 : 400 } }, c.outstanding > 0 ? formatCurrency(c.outstanding, shownCurrency) : '—'),
-                                h("td", { className: "text-muted" }, c.lastInvoiceDate ? new Date(c.lastInvoiceDate).toLocaleDateString('en-IN') : '—'))))))))));
+                                h("td", { className: "text-muted" }, c.lastInvoiceDate ? new Date(c.lastInvoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'))))))))));
         })(),
         activeTab === 'products' && (() => {
             // v1.10.85 (#142) - worked out in utils/stock.js productSales: quantity
@@ -591,7 +591,7 @@ export default function ReportsView() {
             const brands = brandOptions(products);
             const setPF = (k, v) => setProdFilter((prev) => ({ ...prev, [k]: v }));
             const trail = serialTrail(prodFilter.serial, purchases, bills);
-            const day = (d) => (d ? new Date(d).toLocaleDateString('en-IN') : '-');
+            const day = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-');
             const bestSellers = [...productArr].sort((a, b) => b.revenue - a.revenue).slice(0, 10);
             const mostSoldByUnits = [...productArr].sort((a, b) => b.qty - a.qty).slice(0, 10);
             return (h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1rem' } },
@@ -688,6 +688,6 @@ export default function ReportsView() {
                                 h("td", { style: { textAlign: 'right' } }, formatCurrency(p.revenue, shownCurrency)),
                                 h("td", { style: { textAlign: 'right', color: 'var(--text-muted)' } }, p.qty > 0 ? formatCurrency(p.revenue / p.qty, shownCurrency) : '—'),
                                 h("td", { style: { textAlign: 'right' } }, p.txns),
-                                h("td", { className: "text-muted" }, p.lastSold ? new Date(p.lastSold).toLocaleDateString('en-IN') : '—'))))))))));
+                                h("td", { className: "text-muted" }, p.lastSold ? new Date(p.lastSold).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'))))))))));
         })()));
 }
