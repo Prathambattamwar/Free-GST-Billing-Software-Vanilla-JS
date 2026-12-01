@@ -18,15 +18,14 @@ import { notifyUpdate, canAskToNotify, askToNotify } from './utils/updateNotice.
 //
 // Now:
 //  - Dashboard stays eager — it's the default landing route.
-//  - InvoiceGenerator stays eager — new-invoice is the primary action
-//    reachable from Ctrl+K / manifest shortcut / big blue button.
+//  - InvoiceGenerator is loaded on first editor navigation so external
+//    PDF/preview libraries cannot block the dashboard's initial startup.
 //  - Every other view is React.lazy → own Vite chunk → fetched on
 //    first navigation only. Suspense fallback is a lightweight spinner.
 // Result: smaller initial JS payload; each heavy view chunk-caches
 // once fetched.
 import Dashboard from './components/Dashboard.js';
 import DocumentSectionView, { DOCUMENT_SECTION_IDS } from './components/DocumentSectionView.js';
-import InvoiceGenerator from './components/InvoiceGenerator.js';
 import ToastContainer, { toast } from './components/Toast.js';
 import UpdateOverlay from './components/UpdateOverlay.js';
 import { releaseNoteTitles } from './utils/changelog.js';
@@ -34,6 +33,7 @@ import ErrorBoundary from './components/ErrorBoundary.js';
 import ConfirmModalContainer, { promptAction } from './components/ConfirmModal.js';
 import WelcomeGuide from './components/WelcomeGuide.js';
 import { WhatsNewAfterUpdate, SEEN_KEY as WHATS_NEW_SEEN_KEY } from './components/WhatsNewSlides.js';
+const InvoiceGenerator = lazy(() => import('./components/InvoiceGenerator.js'));
 const SettingsView = lazy(() => import('./components/SettingsView.js'));
 // v1.10.86 - loaded on first Ctrl+K (it carries the How do I… list and the help index).
 const QuickSearch = lazy(() => import('./components/QuickSearch.js'));
@@ -937,7 +937,8 @@ function App() {
                         onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'),
                         onOpenSettings: () => setCurrentView('settings'), activeProfile: profile,
                     }),
-                    currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, hideDocumentType: DOCUMENT_SECTION_IDS.includes(editorReturnView), onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
+                    currentView === 'new' && h(Suspense, { fallback: h(ViewLoading, null) },
+                        h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, hideDocumentType: DOCUMENT_SECTION_IDS.includes(editorReturnView), onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
                     h(Suspense, { fallback: h(ViewLoading, null) },
                         currentView === 'clients' && (h(ClientsView, { key: businessKey, onNew: handleNewInvoice, onNewFor: handleNewInvoiceFor, onRecordPayment: handleRecordPaymentFor, onEdit: handleEditInvoice, onDuplicate: handleDuplicateInvoice, onPrint: handlePrintInvoice })),
                         currentView === 'inventory' && (

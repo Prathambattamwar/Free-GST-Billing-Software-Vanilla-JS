@@ -121,3 +121,16 @@
 
 # GST Billing Software — Changelog
 
+
+
+## v1.12.4 — Startup module isolation
+- Lazily load the Invoice Generator behind the existing Suspense fallback instead of importing its PDF/CDN dependency graph during initial app startup.
+- Dashboard and local data startup no longer wait for PDF/HTML canvas libraries.
+- Updated service-worker cache version so browsers fetch the corrected module graph.
+
+
+## v1.12.5 — Defer optional CDN modules
+- Lazy-load the Invoice Generator and invoice preview so PDF and QR-code libraries cannot block initial dashboard startup.
+- Load the XLSX ZIP helper only when exporting or importing .xlsx files.
+- Preserve the same PDF, print, QR, and spreadsheet actions; these dependencies are loaded at the point of use.
+- Bump the service-worker cache version to prevent mixing old and new modules.

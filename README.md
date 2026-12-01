@@ -33,3 +33,11 @@ The E-Way Bills register and PHP GSP gateway setup are documented in [SETUP_EWAY
 Upload the **contents** of this ZIP to the GitHub Pages repository root (the `index.html`, `src/`, `icons/`, `sw.js`, and related files should sit directly at the root). Do not upload the ZIP file itself or put all contents inside an extra nested folder. After GitHub Pages finishes deploying, open the site and perform a hard refresh.
 
 The startup recovery screen now waits up to 30 seconds for a cold module load and displays startup diagnostics. Its cache-recovery button clears only the `fgsb-static-*` Cache Storage entries and service-worker registrations. It does **not** clear IndexedDB, invoices, customers, or other business data.
+
+
+### Startup recovery (v1.12.4)
+The invoice editor is loaded on demand so the dashboard can start without waiting for remote PDF-generation libraries. PDF tools are requested when the invoice editor is opened.
+
+
+### Startup reliability (v1.12.5)
+PDF, QR-code and XLSX dependencies are now requested only when the corresponding editor, preview or spreadsheet action is used. They no longer form part of the dashboard's initial static module graph.

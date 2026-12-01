@@ -6,7 +6,6 @@ import { h, Fragment } from '../vanilla/dom.js';
 // "Save as PDF" in the print dialog).
 import { Download, FileSpreadsheet, Printer } from '../vanilla/icons.js';
 import { toCsvLine } from '../utils.js';
-import { buildXlsx } from '../utils/xlsx.js';
 import { toast } from './Toast.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const save = (blob, name) => {
@@ -33,11 +32,17 @@ export default function TableExport({ title, subtitle = '', headers, rows, filen
         save(new Blob([[headers, ...rows].map(toCsvLine).join('\n')], { type: 'text/csv;charset=utf-8;' }), `${name}.csv`);
         toast('CSV downloaded', 'success');
     };
-    const excel = () => {
+    const excel = async () => {
         if (guard())
             return;
-        save(new Blob([buildXlsx([headers, ...rows], title)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${name}.xlsx`);
-        toast('Excel file downloaded', 'success');
+        try {
+            const { buildXlsx } = await import('../utils/xlsx.js');
+            save(new Blob([buildXlsx([headers, ...rows], title)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${name}.xlsx`);
+            toast('Excel file downloaded', 'success');
+        } catch (error) {
+            console.error('[GST Billing] Excel export failed to load', error);
+            toast('Excel export could not load. Check your internet connection and try again.', 'error');
+        }
     };
     const print = () => {
         if (guard())

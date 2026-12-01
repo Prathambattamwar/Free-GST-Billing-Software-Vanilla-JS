@@ -15,7 +15,7 @@ const TALLY = {
 export async function fileToSheets(file, what) {
   const ext = (/\.([a-z0-9]+)$/i.exec(file.name || '') || [])[1]?.toLowerCase();
   if (ext === 'xls') throw new Error('Old .xls files cannot be read. In Excel, use File > Save As > Excel Workbook (.xlsx) or CSV.');
-  if (ext === 'xlsx') return readXlsx(new Uint8Array(await file.arrayBuffer()));
+  if (ext === 'xlsx') return await readXlsx(new Uint8Array(await file.arrayBuffer()));
   if (ext === 'xml') {
     const t = TALLY[what];
     if (!t) throw new Error('A Tally file holds clients and products: import it in Clients or Products (Import).');
