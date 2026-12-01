@@ -1,7 +1,7 @@
 import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect, useRef } from '../vanilla/dom.js';
-import { getInvoiceDisplayOptions, patchInvoiceDefaults, getEnabledModules, getBusinessType } from '../store.js';
-import { INVOICE_TYPES, getCountryConfig, isModuleEnabled } from '../utils.js';
+import { getInvoiceDisplayOptions, patchInvoiceDefaults, getBusinessType } from '../store.js';
+import { INVOICE_TYPES, getCountryConfig } from '../utils.js';
 import { getPrintSettings } from '../utils/printSettings.js';
 import { PAID_MODES } from './askPaidMode.js';
 import { START_KEY, DUE_CHOICES, MODE_CHOICES, startTaxRate } from '../utils/invoiceStart.js';
@@ -13,12 +13,17 @@ import { toast } from './Toast.js';
 // brand-new invoice reads it, so saved bills, edits and copies never change.
 // Empty means as before: the last one used (or, for the due date, 15 days
 // for a freelancer and none for others).
+const INVOICE_START_TYPES = new Set(['tax-invoice', 'bill-of-supply', 'composition', 'credit-note']);
+const cleanStart = (value) => {
+    const start = value && typeof value === 'object' ? value : {};
+    return { ...start, type: INVOICE_START_TYPES.has(start.type) ? start.type : '' };
+};
 const readLocal = () => {
     try {
-        return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')[START_KEY] || {};
+        return cleanStart(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')[START_KEY]);
     }
     catch {
-        return {};
+        return cleanStart({});
     }
 };
 export default function InvoiceStartSettings({ country }) {
@@ -28,7 +33,7 @@ export default function InvoiceStartSettings({ country }) {
     useEffect(() => {
         getInvoiceDisplayOptions().then((o) => {
             if (!touched.current && o?.[START_KEY])
-                setStart(o[START_KEY]);
+                setStart(cleanStart(o[START_KEY]));
         }).catch(() => { });
     }, []);
     const save = async (patch) => {
@@ -43,8 +48,7 @@ export default function InvoiceStartSettings({ country }) {
             toast('Could not save this setting', 'error');
         }
     };
-    const salesOrdersOn = isModuleEnabled('salesOrders', getEnabledModules());
-    const types = Object.entries(INVOICE_TYPES).filter(([key]) => key !== 'sales-order' || salesOrdersOn || start.type === key);
+    const types = Object.entries(INVOICE_TYPES).filter(([key]) => INVOICE_START_TYPES.has(key));
     const customRates = (getPrintSettings().customTaxRates || []).map(Number).filter((n) => isFinite(n) && n >= 0 && n <= 100);
     const baseRates = getCountryConfig(country).taxRates?.length ? getCountryConfig(country).taxRates : [0, 5, 12, 18, 28, 40];
     const rates = [...new Set([...baseRates, ...customRates])].sort((a, b) => a - b);

@@ -277,7 +277,7 @@ export default function RecurringInvoices() {
                         h("input", { type: "number", min: "1", className: "form-input", value: form.maxOccurrences, placeholder: "e.g. 12", onChange: e => updateField('maxOccurrences', e.target.value) }))),
                     h("div", { className: "form-group" },
                         h("label", { className: "form-label" }, "Invoice Type"),
-                        h("select", { className: "form-input", value: form.invoiceType, onChange: e => updateField('invoiceType', e.target.value) }, Object.entries(INVOICE_TYPES).filter(([k]) => k !== 'sales-order').map(([k, v]) => h("option", { key: k, value: k }, v.label))))),
+                        h("select", { className: "form-input", value: form.invoiceType, onChange: e => updateField('invoiceType', e.target.value) }, Object.entries(INVOICE_TYPES).filter(([k]) => !['quotation', 'sales-order', 'proforma', 'delivery-challan'].includes(k)).map(([k, v]) => h("option", { key: k, value: k }, v.label))))),
                 h("h4", { style: { marginTop: '1rem', marginBottom: '0.5rem', fontSize: '0.85rem', fontWeight: 600 } },
                     "Line Items",
                     h(HelpButton, { title: "Line Items", doc: "recurring#line-items", size: 14 })),

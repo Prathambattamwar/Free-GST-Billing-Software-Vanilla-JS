@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.10.99 — Move quotations, proformas and delivery challans out of Invoices
+
+### Document workflow
+- The main **Invoices** register now contains only Tax Invoices, Bills of Supply, Composition Bills of Supply and Credit Notes.
+- Quotations, Pro Forma / Estimates, Delivery Challans and Sales Orders are excluded from the Invoices, Cancelled and Trash lists and managed in their own sidebar registers.
+- The Invoices type filter now offers only invoice-register document types; older saved filters that pointed to a standalone document are safely reset to All Types.
+- Dedicated Quotation, Pro Forma / Estimate, Delivery Challan and Sales Order editors no longer show a redundant **Document Type** selector. The selected register determines the document type.
+- The Invoices editor no longer offers Quotation, Sales Order, Pro Forma / Estimate or Delivery Challan as document-type choices.
+- Goods / Services / Mixed selection and document layout customisation remain available in the standalone document editors.
+- Recurring billing templates no longer offer standalone quotation, proforma or delivery-challan document types.
+- Existing records, numbering, PDF templates and conversion actions remain stored and handled by their original document types.
+- Updated the service-worker cache and app version so deployed clients load the new workflow.
+
 ## v1.10.98 — Separate document registers
 
 ### Navigation

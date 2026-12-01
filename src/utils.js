@@ -2077,7 +2077,7 @@ export const isValidUpiId = (s) => /^[\w.-]+@[\w.-]+$/.test(String(s || '').trim
 // `section` is the part of the sidebar: 'main' (top) or 'bottom'.
 export const MENU_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', module: 'dashboard', core: true, section: 'main', help: 'Your sales, dues and shortcuts at a glance.' },
-  { id: 'new', label: 'New invoice', module: 'invoicing', core: true, section: 'main', help: 'Tax invoices, quotations, credit notes and challans.' },
+  { id: 'new', label: 'New invoice', module: 'invoicing', core: true, section: 'main', help: 'Tax invoices, Bills of Supply, Composition Bills and Credit Notes.' },
   // Quotations has its own document register and dedicated routes.
   // Each shortcut opens only its own document type, never the invoice register.
   { id: 'quotations', label: 'Quotations', module: null, section: 'main', help: 'View and manage saved quotations.' },

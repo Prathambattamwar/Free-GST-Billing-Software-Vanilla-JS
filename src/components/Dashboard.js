@@ -72,6 +72,9 @@ const PAYMENT_MODES = [
 ];
 const paymentModeName = (mode) => (PAYMENT_MODES.find(([v]) => v === mode) || [])[1] || mode;
 const documentKind = (bill) => ({ quotation: 'quotation', 'sales-order': 'sales order', proforma: 'pro forma invoice', 'delivery-challan': 'delivery challan' })[bill?.invoiceType] || 'invoice';
+// Documents with dedicated sidebar registers are intentionally not part of the Invoices list.
+const INVOICE_REGISTER_TYPES = new Set(['tax-invoice', 'bill-of-supply', 'composition', 'credit-note']);
+const isInvoiceRegisterDocument = (bill) => INVOICE_REGISTER_TYPES.has(bill?.invoiceType || 'tax-invoice');
 // What marking an invoice Paid would record (as markPaidPatch works it out).
 const balanceLeft = (bill) => amountDue(bill) - (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 // v1.10.85 - the period the cards show, kept in this browser.
@@ -328,7 +331,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         const f = readJson(FILTERS_KEY, {});
         return f && typeof f === 'object' ? f : {};
     });
-    const [typeFilter, setTypeFilter] = useState(() => initialPreset?.type ?? lastFilters.type ?? 'all');
+    const [typeFilter, setTypeFilter] = useState(() => {
+        if (initialPreset) return initialPreset.type ?? 'all';
+        const savedType = lastFilters.type ?? 'all';
+        return savedType === 'all' || INVOICE_REGISTER_TYPES.has(savedType) ? savedType : 'all';
+    });
     const [statusFilter, setStatusFilter] = useState(() => initialPreset ? 'all' : (lastFilters.status || 'all'));
     const [fyFilter, setFyFilter] = useState(() => (!initialPreset && getFYOptions().some((f) => f.value === lastFilters.fy) ? lastFilters.fy : 'all'));
     const [dateFrom, setDateFrom] = useState(() => initialPreset ? '' : (lastFilters.from || ''));
@@ -344,7 +351,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     });
     const setSavedFilters = (next) => { setSavedFiltersState(next); writeJson(SAVED_FILTERS_KEY, next); };
     const applyFilters = (f) => {
-        setTypeFilter(initialPreset?.type || f.type || 'all');
+        const savedType = f.type || 'all';
+        setTypeFilter(initialPreset?.type || (savedType === 'all' || INVOICE_REGISTER_TYPES.has(savedType) ? savedType : 'all'));
         setStatusFilter(f.status || 'all');
         setFyFilter(getFYOptions().some((x) => x.value === f.fy) ? f.fy : 'all');
         setDateFrom(f.from || '');
@@ -380,7 +388,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const [folder, setFolder] = useState(() => initialPreset?.folder || 'invoices');
     const [allTrash, setAllTrash] = useState([]);
     const trash = useMemo(() => allTrash.filter((b) => belongsToProfile(b, profile)), [allTrash, profile]);
-    const cancelledCount = useMemo(() => bills.filter((b) => isCancelledBill(b)).length, [bills]);
+    const invoiceRegisterBills = useMemo(() => bills.filter(isInvoiceRegisterDocument), [bills]);
+    const invoiceRegisterTrash = useMemo(() => trash.filter(isInvoiceRegisterDocument), [trash]);
+    const invoiceActiveCount = useMemo(() => invoiceRegisterBills.filter((b) => !isCancelledBill(b)).length, [invoiceRegisterBills]);
+    const cancelledCount = useMemo(() => invoiceRegisterBills.filter((b) => isCancelledBill(b)).length, [invoiceRegisterBills]);
     // v1.10.85 (#135) - with Sales orders on (Settings -> Features), orders get
     // their own tab beside Invoices | Cancelled | Trash and leave the Invoices
     // tab, which keeps listing what is billed. With it off they stay listed
@@ -395,7 +406,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         : (bill.invoiceType || 'tax-invoice') === presetType;
     const sectionDocumentLabel = initialPreset?.heading?.replace(/s$/, '').toLowerCase() || 'invoice';
     const sectionDocumentPlural = initialPreset?.heading?.toLowerCase() || 'invoices';
-    const sectionTrash = isDocumentSection ? trash.filter(presetMatches) : trash;
+    const sectionTrash = isDocumentSection ? trash.filter(presetMatches) : invoiceRegisterTrash;
     const presetDocumentCount = useMemo(() => bills.filter(b => presetMatches(b) && !isCancelledBill(b)).length, [bills, presetType]);
     const presetCancelledCount = useMemo(() => bills.filter(b => presetMatches(b) && isCancelledBill(b)).length, [bills, presetType]);
     const documentNumberLabel = initialPreset?.heading === 'Quotations' ? 'Quotation No.'
@@ -621,6 +632,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         let result = bills;
         if (isDocumentSection)
             result = result.filter(presetMatches);
+        else
+            result = result.filter(isInvoiceRegisterDocument);
         if (search.trim())
             result = result.filter((b) => billMatchesSearch(b, search));
         if (typeFilter !== 'all')
@@ -629,7 +642,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             result = result.filter(b => (b.status || 'unpaid') === statusFilter);
         // The folder tabs: Invoices = not cancelled, Cancelled = only cancelled.
         if (folder === 'invoices')
-            result = result.filter((b) => !isCancelledBill(b) && !(soOn && isSalesOrder(b)));
+            result = result.filter((b) => !isCancelledBill(b));
         else if (folder === 'orders')
             result = result.filter((b) => !isCancelledBill(b) && isSalesOrder(b));
         else if (folder === 'cancelled')
@@ -646,7 +659,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         if (centreFilter)
             result = result.filter(b => matchesCentre(b, centreFilter));
         setFiltered(result);
-    }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder, soOn, isDocumentSection, presetType]);
+    }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder, isDocumentSection, presetType]);
     // v1.10.86 (#197) - the search text is exactly one invoice's number, order ID
     // or AWB (a scanned return label): looked up in all of this business's
     // bills, whatever the filters, since a return can come in a later year.
@@ -1678,7 +1691,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             { key: 'business', done: !!profile.businessName?.trim(),
                 title: 'Add your business details', hint: 'Name, address and GSTIN - these print on every invoice',
                 cta: 'Open Settings', go: onOpenSettings },
-            { key: 'invoice', done: allBills.length > 0,
+            { key: 'invoice', done: invoiceRegisterBills.length > 0,
                 title: 'Make your first invoice', hint: 'Client, what you sold, and the GST is worked out for you',
                 cta: 'Start', go: onNew },
             { key: 'products', done: productCount > 0,
@@ -1690,13 +1703,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             // v1.10.83 - no products step when Products is switched off (a freelancer).
         ].filter(s => s.key !== 'products' || isModuleEnabled('inventory', getEnabledModules()));
         return steps.every(s => s.done) ? null : steps;
-    }, [guideDismissed, productCount, profile, allBills.length, onNew, onOpenProducts, onOpenSettings]);
+    }, [guideDismissed, productCount, profile, invoiceRegisterBills.length, onNew, onOpenProducts, onOpenSettings]);
     return (h("div", { className: `dashboard-container dashboard-blocks${isDocumentSection ? ' dashboard-document-section' : ''}` },
         h(PageHeader, {
             title: initialPreset?.heading || 'Dashboard',
             help: initialPreset ? { title: `${initialPreset.heading} — how to use`, doc: 'invoices#invoice-types' } : { title: 'Dashboard — how to use', doc: 'dashboard' },
             subtitle: initialPreset ? `Manage your ${initialPreset.heading.toLowerCase()} separately from invoices` : 'Overview of your invoices',
-            meta: initialPreset ? `${folder === 'cancelled' ? presetCancelledCount : folder === 'trash' ? sectionTrash.length : presetDocumentCount} ${initialPreset.heading.toLowerCase()}` : `${bills.length} invoice${bills.length === 1 ? '' : 's'}`,
+            meta: initialPreset ? `${folder === 'cancelled' ? presetCancelledCount : folder === 'trash' ? sectionTrash.length : presetDocumentCount} ${initialPreset.heading.toLowerCase()}` : `${invoiceRegisterBills.length} invoice${invoiceRegisterBills.length === 1 ? '' : 's'}`,
             extras: !isDocumentSection && blockOn('totals') && (h("span", { className: "card-period" },
                 h("label", { htmlFor: "card-period" }, "Totals for"),
                 h("select", { id: "card-period", className: "filter-select", value: cardPeriod, onChange: (e) => setCardPeriod(e.target.value) },
@@ -1719,7 +1732,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 initialPreset?.newLabel || 'New Invoice') }),
         showCustomise && h(DashboardCustomise, { layout: layout, onChange: setLayout, onClose: () => setShowCustomise(false) }),
         !isDocumentSection && blockOn('welcome') && h("div", { style: blockOrder('welcome') },
-            onOpenSupport && billsLoaded && h(WelcomeCard, { invoiceCount: bills.length, onOpenSupport: onOpenSupport }),
+            onOpenSupport && billsLoaded && h(WelcomeCard, { invoiceCount: invoiceRegisterBills.length, onOpenSupport: onOpenSupport }),
             startedSteps && (h("div", { className: "glass-panel p-6 mb-6" },
                 h("div", { style: { display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem' } },
                     h("span", { style: { fontSize: '1.15rem' } }, "\uD83D\uDC4B"),
@@ -1748,7 +1761,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     ' ',
                     h("button", { type: "button", onClick: onOpenGuide, style: { background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer' } }, "Read the 5-minute guide"))))),
         !isDocumentSection && blockOn('support') && !startedSteps && onOpenSupport && billsLoaded && h("div", { style: blockOrder('support') },
-            h(SupportNudge, { invoiceCount: bills.length, onOpen: onOpenSupport })),
+            h(SupportNudge, { invoiceCount: invoiceRegisterBills.length, onOpen: onOpenSupport })),
         !isDocumentSection && blockOn('overdue') && overdueBills.length > 0 && (h("div", { className: "overdue-banner", onClick: () => { setStatusFilter('overdue'); }, style: { ...blockOrder('overdue'), background: 'var(--danger-light)', border: '1px solid var(--danger-light)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' } },
             h(AlertTriangle, { size: 20, style: { color: '#dc2626', flexShrink: 0 } }),
             h("div", { style: { flex: 1 } },
@@ -1855,10 +1868,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     `${initialPreset?.heading || 'Invoices'} `,
                     h(HelpButton, { title: initialPreset ? `Finding ${initialPreset.heading.toLowerCase()}` : "Finding an invoice", doc: "dashboard#invoice-list", size: 16 }))),
             h("div", { className: "invoice-folders", role: "tablist", "aria-label": `${initialPreset?.heading || 'Invoice'} folders`, style: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' } }, [
-                [initialPreset?.folder || 'invoices', initialPreset?.heading || 'Invoices', isDocumentSection ? presetDocumentCount : bills.length - cancelledCount - (soOn ? orderCount : 0), h(FileText, { size: 14 })],
-                ...(!isDocumentSection && soOn ? [['orders', 'Sales orders', orderCount, h(ClipboardList, { size: 14 })]] : []),
+                [initialPreset?.folder || 'invoices', initialPreset?.heading || 'Invoices', isDocumentSection ? presetDocumentCount : invoiceActiveCount, h(FileText, { size: 14 })],
                 ['cancelled', 'Cancelled', isDocumentSection ? presetCancelledCount : cancelledCount, h(Ban, { size: 14 })],
-                ['trash', 'Trash', isDocumentSection ? sectionTrash.length : trash.length, h(Trash2, { size: 14 })],
+                ['trash', 'Trash', isDocumentSection ? sectionTrash.length : invoiceRegisterTrash.length, h(Trash2, { size: 14 })],
             ].map(([id, label, count, icon]) => {
                 const active = folder === id;
                 return (h("button", { key: id, type: "button", role: "tab", "aria-selected": active, onClick: () => setFolder(id), className: "btn btn-secondary", style: {
@@ -1886,7 +1898,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         fyOptions.map(fy => h("option", { key: fy.value, value: fy.value }, fy.label))),
                     !isDocumentSection && h("select", { className: "filter-select dash-type-select", value: typeFilter, onChange: e => setTypeFilter(e.target.value) },
                         h("option", { value: "all" }, "All Types"),
-                        Object.entries(INVOICE_TYPES).map(([key, val]) => h("option", { key: key, value: key }, val.label))),
+                        Object.entries(INVOICE_TYPES).filter(([key]) => INVOICE_REGISTER_TYPES.has(key)).map(([key, val]) => h("option", { key: key, value: key }, val.label))),
                     !isDocumentSection && h("select", { className: "filter-select", value: statusFilter, onChange: e => setStatusFilter(e.target.value) },
                         h("option", { value: "all" }, "All Status"),
                         h("option", { value: "unpaid" }, "Unpaid"),
@@ -2017,8 +2029,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     ? 'No sales orders yet. Create a sales order to record a confirmed customer order.'
                     : isDocumentSection
                         ? (folder === 'cancelled' ? `No cancelled ${initialPreset.heading.toLowerCase()}.` : presetDocumentCount === 0 ? `No ${initialPreset.heading.toLowerCase()} yet.` : `No ${initialPreset.heading.toLowerCase()} match your filters.`)
-                        : bills.length === 0 ? 'No invoices yet.' : folder === 'cancelled' ? 'No cancelled invoices.' : 'No invoices match your filters.'),
-                (isDocumentSection ? presetDocumentCount === 0 : bills.length === 0) && h("button", { className: "btn btn-primary", onClick: onNew },
+                        : invoiceRegisterBills.length === 0 ? 'No invoices yet.' : folder === 'cancelled' ? 'No cancelled invoices.' : 'No invoices match your filters.'),
+                (isDocumentSection ? presetDocumentCount === 0 : invoiceRegisterBills.length === 0) && h("button", { className: "btn btn-primary", onClick: onNew },
                     h(Plus, { size: 18 }),
                     ` Create ${isDocumentSection ? initialPreset.heading.replace(/s$/, '') : 'Invoice'}`))) : (h("div", { className: "table-scroll" },
                 h("table", { className: "data-table invoice-table" },

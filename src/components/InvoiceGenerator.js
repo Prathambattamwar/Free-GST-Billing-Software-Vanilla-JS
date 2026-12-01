@@ -25,6 +25,10 @@ import { getClientCredit, planCreditApplication } from '../utils/clientCredit.js
 import ClientModal from './ClientModal.js';
 import { EInvoiceEditorModal } from './EInvoiceModal.js';
 import { toast } from './Toast.js';
+
+// These documents have dedicated registers and are no longer selectable from the Invoices editor.
+const STANDALONE_DOCUMENT_TYPES = new Set(['quotation', 'sales-order', 'proforma', 'delivery-challan']);
+const INVOICE_EDITOR_TYPES = new Set(['tax-invoice', 'bill-of-supply', 'composition', 'credit-note']);
 // Rich text editor component that works with contentEditable properly
 function RichEditor({ value, onChange, placeholder, toolbar = false }) {
     const ref = useRef(null);
@@ -479,7 +483,7 @@ function fitSpacersToOnePage(container, pageWmm, pageHmm, ps) {
     }
     return () => undo.reverse().forEach((f) => f());
 }
-export default function InvoiceGenerator({ onBack, profile: profileProp, editingBill, initialType = null }) {
+export default function InvoiceGenerator({ onBack, profile: profileProp, editingBill, initialType = null, hideDocumentType = false }) {
     useEffect(() => {
         if (getGoogleDriveClientId()) prepareGoogleDriveConnect().catch((error) => console.warn('[Google Drive] Sign-in setup could not preload:', error?.message || error));
     }, []);
@@ -488,6 +492,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     const [activeProfile, setActiveProfile] = useState(profileProp);
     const profile = activeProfile || profileProp;
     const [invoiceType, setInvoiceType] = useState(initialType || draft?.invoiceType || 'tax-invoice');
+    const visibleEditorType = editingBill?._convertToType || editingBill?.invoiceType || editingBill?.data?.invoiceType || invoiceType;
+    const showDocumentTypeSelector = !hideDocumentType && !STANDALONE_DOCUMENT_TYPES.has(visibleEditorType);
     // email/phone/isSEZ must be part of initial state — otherwise the SEZ flag
     // set inside ClientModal is silently discarded on save, and reopening the
     // bill can never restore contact fields even if the saved client has them.
@@ -3814,16 +3820,21 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         h("div", { className: `split-view ${previewCollapsed ? 'split-view-focus' : ''}` },
             h("div", { className: "editor-pane" },
                 h("div", { className: "glass-panel p-6 mb-6" },
-                    h("div", { className: "flex justify-between items-center" },
-                        h("h3", { className: "section-title", style: { margin: 0 } },
-                            "Document Type ",
-                            h(HelpButton, { title: "Invoice Type", doc: "invoices#invoice-types", size: 16 }))),
-                    h("div", { className: "type-selector", style: { marginTop: '0.75rem' } }, Object.entries(INVOICE_TYPES).map(([key, val]) => (h("button", { key: key, type: "button", className: `type-chip ${invoiceType === key ? 'type-chip-active' : ''}`, disabled: isIssuedInvoice && invoiceType !== key, title: isIssuedInvoice ? 'The type cannot change once an invoice is saved. Duplicate it to make a different document.' : val.description, onClick: () => handleTypeChange(key) }, val.label)))),
-                    isIssuedInvoice && (h("p", { className: "type-desc", style: { color: 'var(--text-muted)' } },
-                        "Saved as a ",
-                        typeConfig?.label || invoiceType,
-                        ". The type stays fixed so the number series and tax treatment keep matching what the customer already has - use Duplicate to raise a different document.")),
-                    h("p", { className: "type-desc" }, typeConfig?.description),
+                    showDocumentTypeSelector ? h(Fragment, null,
+                        h("div", { className: "flex justify-between items-center" },
+                            h("h3", { className: "section-title", style: { margin: 0 } },
+                                "Document Type ",
+                                h(HelpButton, { title: "Invoice Type", doc: "invoices#invoice-types", size: 16 }))),
+                        h("div", { className: "type-selector", style: { marginTop: '0.75rem' } }, Object.entries(INVOICE_TYPES).filter(([key]) => INVOICE_EDITOR_TYPES.has(key)).map(([key, val]) => (h("button", { key: key, type: "button", className: `type-chip ${invoiceType === key ? 'type-chip-active' : ''}`, disabled: isIssuedInvoice && invoiceType !== key, title: isIssuedInvoice ? 'The type cannot change once an invoice is saved. Duplicate it to make a different document.' : val.description, onClick: () => handleTypeChange(key) }, val.label)))),
+                        isIssuedInvoice && (h("p", { className: "type-desc", style: { color: 'var(--text-muted)' } },
+                            "Saved as a ",
+                            typeConfig?.label || invoiceType,
+                            ". The type stays fixed so the number series and tax treatment keep matching what the customer already has - use Duplicate to raise a different document.")),
+                        h("p", { className: "type-desc" }, typeConfig?.description))
+                        : h(Fragment, null,
+                            h("div", { className: "flex justify-between items-center" },
+                                h("h3", { className: "section-title", style: { margin: 0 } }, "Document Details")),
+                            h("p", { className: "type-desc" }, typeConfig?.description)),
                     h("div", { style: { display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' } },
                         h("span", { style: { fontSize: '0.78rem', color: 'var(--text-muted)', marginRight: '0.25rem' } },
                             "This document is for: ",

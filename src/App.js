@@ -925,7 +925,7 @@ function App() {
                         onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'),
                         onOpenSettings: () => setCurrentView('settings'), activeProfile: profile,
                     }),
-                    currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
+                    currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, hideDocumentType: DOCUMENT_SECTION_IDS.includes(editorReturnView), onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
                     h(Suspense, { fallback: h(ViewLoading, null) },
                         currentView === 'clients' && (h(ClientsView, { key: businessKey, onNew: handleNewInvoice, onNewFor: handleNewInvoiceFor, onRecordPayment: handleRecordPaymentFor, onEdit: handleEditInvoice, onDuplicate: handleDuplicateInvoice, onPrint: handlePrintInvoice })),
                         currentView === 'inventory' && (

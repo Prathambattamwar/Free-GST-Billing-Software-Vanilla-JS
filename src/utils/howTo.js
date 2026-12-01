@@ -15,7 +15,8 @@
 // scripts/howto-test.mjs checks every view, section, text and guide link.
 
 export const VIEW_LABELS = {
-  dashboard: 'Dashboard', new: 'New Invoice', clients: 'Clients', inventory: 'Products',
+  dashboard: 'Dashboard', new: 'New Invoice', quotations: 'Quotations', salesorders: 'Sales Orders',
+  proforma: 'Pro Forma Invoices', deliverychallans: 'Delivery Challans', clients: 'Clients',
   expenses: 'Expenses', purchases: 'Purchases', recurring: 'Recurring', receipts: 'Receipts',
   cashbook: 'Cash book', reports: 'Reports', filing: 'GST Returns', incometax: 'Income Tax',
   settings: 'Settings',
@@ -43,10 +44,11 @@ export const HOW_TO = [
   // ---- Sales ----
   { q: 'How do I make an invoice?', k: 'new bill create sale tax invoice bill kaise banaye banana banao naya', go: NEW(), doc: 'first-invoice#walkthrough', pop: true },
   { q: 'How do I make a credit note?', k: 'return refund sales return goods back maal wapas cn', go: NEW('Document type'), doc: 'invoices#credit-note', pop: true },
-  { q: 'How do I make a quotation or estimate?', k: 'quote proforma estimate offer rate list', go: NEW('Document type'), doc: 'invoices#invoice-types' },
-  { q: 'How do I turn a quotation into an invoice?', k: 'convert quote proforma to invoice', go: { view: 'dashboard', find: 'Invoices' }, doc: 'invoices#proforma-to-invoice' },
-  { q: 'How do I make a delivery challan?', k: 'challan dispatch delivery note dc', go: NEW('Document type'), doc: 'invoices#invoice-types' },
-  { q: 'How do I take a sales order?', k: 'order booking advance order sales order', go: NEW('Document type'), doc: 'invoices#sales-orders' },
+  { q: 'How do I make a quotation?', k: 'quote offer quotation rate list', go: { view: 'quotations' }, doc: 'invoices#invoice-types' },
+  { q: 'How do I make a Pro Forma / Estimate?', k: 'proforma estimate pro forma estimate quotation', go: { view: 'proforma' }, doc: 'invoices#invoice-types' },
+  { q: 'How do I turn a quotation into an invoice?', k: 'convert quote proforma to invoice', go: { view: 'quotations' }, doc: 'invoices#proforma-to-invoice' },
+  { q: 'How do I make a delivery challan?', k: 'challan dispatch delivery note dc', go: { view: 'deliverychallans' }, doc: 'invoices#invoice-types' },
+  { q: 'How do I take a sales order?', k: 'order booking advance order sales order', go: { view: 'salesorders' }, doc: 'invoices#sales-orders' },
   { q: 'How do I record a part payment?', k: 'partial payment received paid some amount jama advance installment kisht', go: { view: 'dashboard', find: 'Invoices' }, doc: 'dashboard#payments', pop: true },
   { q: 'How do I make a payment receipt?', k: 'receipt voucher money received parchi raseed rasid', go: { view: 'receipts' }, doc: 'receipts#new-receipt' },
   { q: 'How do I send an invoice on WhatsApp?', k: 'whatsapp share send pdf message bhejna bheje', go: { view: 'dashboard', find: 'Invoices' }, doc: 'dashboard#share', pop: true },

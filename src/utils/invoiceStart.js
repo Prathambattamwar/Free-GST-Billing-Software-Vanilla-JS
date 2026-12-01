@@ -7,6 +7,7 @@ import { INVOICE_TYPES, parseLocalDate, toLocalIsoDate } from '../utils.js';
 export const START_KEY = 'newInvoiceStart';
 // The last document type picked on New Invoice (this browser).
 export const LAST_TYPE_KEY = 'fgsb_lastInvoiceType';
+const INVOICE_START_TYPES = new Set(['tax-invoice', 'bill-of-supply', 'composition', 'credit-note']);
 export const DUE_CHOICES = [7, 15, 30];
 export const MODE_CHOICES = [['goods', 'Goods'], ['services', 'Services'], ['mixed', 'Goods and services (mixed)']];
 
@@ -22,7 +23,7 @@ export function rememberInvoiceType(type) {
 // the feature) is skipped.
 export function startTypeFor(start, lastType, allowed = () => true) {
   for (const t of [start?.type, lastType]) {
-    if (t && INVOICE_TYPES[t] && allowed(t)) return t;
+    if (t && INVOICE_TYPES[t] && INVOICE_START_TYPES.has(t) && allowed(t)) return t;
   }
   return 'tax-invoice';
 }
