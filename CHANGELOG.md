@@ -1,3 +1,10 @@
+# Changelog
+
+## v1.10.95 — Quotations+ sidebar menu
+- Added a dedicated **Quotations+** sidebar category directly below Sales.
+- Added shortcuts to Quotations, Sales Orders (when enabled), Pro Forma Invoices, and Delivery Challans.
+- Migrated older saved menu-group preferences and refreshed the service-worker cache so deployed PWAs receive the new navigation.
+
 ## Navigation update — Quotations+
 
 - Added a Swipe-style expandable **Quotations+** sidebar group.

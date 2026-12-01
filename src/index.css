@@ -5539,3 +5539,35 @@ html:not([data-theme="dark"]) .sidebar-nav > div:last-child {
   background: #ffffff;
   border-top-color: var(--border);
 }
+
+
+/* v1.10.95 - stable Quotations+ submenu, matching the supplied reference. */
+.nav-group[data-nav-group="quotations-plus"] > .nav-group-head > .nav-group-btn {
+  color: #cbd5e1;
+  font-weight: 650;
+  background: rgba(255, 255, 255, 0.035);
+}
+.nav-group[data-nav-group="quotations-plus"] > .nav-group-items {
+  display: flex;
+  flex-direction: column;
+  margin-left: 1.25rem;
+  padding-left: 0.72rem;
+  border-left: 1px solid rgba(148, 163, 184, 0.28);
+}
+.nav-group[data-nav-group="quotations-plus"] .nav-row-child > .nav-btn {
+  justify-content: flex-start;
+  text-align: left;
+}
+.nav-group[data-nav-group="quotations-plus"] .nav-row-child > .nav-btn-active {
+  background: rgba(96, 165, 250, 0.14) !important;
+}
+html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .nav-group-head > .nav-group-btn {
+  color: #1e293b;
+  background: rgba(15, 23, 42, 0.035);
+}
+@media (min-width: 769px) {
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible))
+  .nav-group[data-nav-group="quotations-plus"] > .nav-group-head > .nav-group-btn {
+    pointer-events: auto;
+  }
+}

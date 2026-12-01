@@ -11,7 +11,7 @@ import { rollupDot } from '../utils/attention.js';
 // reference. The destinations underneath remain the real screens in this app.
 const GROUP_ICONS = {
     revenue: Banknote,
-    quotations: FileText,
+    'quotations-plus': FileText,
     buying: ShoppingCart,
     expenses: Wallet,
     catalog: Package,
@@ -45,13 +45,36 @@ function NavItem({ item, currentView, dots, onPick, compact = false }) {
 export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
     const byId = Object.fromEntries(items.map(item => [item.id, item]));
     const closed = closedGroups(getMenuClosed());
-    // Switched-off and hidden items are left out; a group with none to show is hidden.
+    // Quotations+ is a dedicated category in the same position as the
+    // supplied reference menu. Build it from the app's actual destinations,
+    // not from a potentially stale saved menu arrangement.
+    const quotationIds = ['quotations', 'salesorders', 'proforma', 'deliverychallans'];
+    const quotationGroup = {
+        id: 'quotations-plus',
+        label: 'Quotations+',
+        items: quotationIds.filter(id => byId[id]),
+    };
     const groups = menuGroups(getMenuOrder())
+        .filter(group => group.id !== 'quotations-plus')
+        .map(group => ({
+            ...group,
+            items: group.items.filter(id => !quotationIds.includes(id)),
+        }))
+        .filter(group => group.items.length)
         .map(group => ({ ...group, visible: group.items.filter(id => byId[id]) }))
         .filter(group => group.visible.length);
+    const salesIndex = groups.findIndex(group => group.id === 'revenue');
+    groups.splice(salesIndex >= 0 ? salesIndex + 1 : 0, 0, {
+        ...quotationGroup,
+        visible: quotationGroup.items,
+    });
+    // The previous iteration used "quotations" as both the group ID and the
+    // child page ID. Ignore that legacy closed flag so the new group opens
+    // visibly the first time after this update.
+    const legacyClosed = closed.filter(id => id !== 'quotations');
 
     return h("div", { className: "nav-groups" }, groups.map(group => {
-        const isClosed = closed.includes(group.id);
+        const isClosed = legacyClosed.includes(group.id);
         const Icon = GROUP_ICONS[group.id];
         const hasSubmenu = group.visible.length > 1;
 
@@ -87,7 +110,8 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                 h("button", {
                     type: "button",
                     className: `nav-group-btn${hasActiveChild ? ' nav-group-btn-active' : ''}`,
-                    "data-keep-open": true,
+                    'data-keep-open': true,
+                    'data-quotations-menu': group.id === 'quotations-plus' ? 'true' : undefined,
                     "aria-expanded": !isClosed,
                     "aria-controls": `nav-group-${group.id}`,
                     title: `${isClosed ? 'Open' : 'Close'} ${group.label}${headDot ? ` - ${headDot.text}` : ''}`,

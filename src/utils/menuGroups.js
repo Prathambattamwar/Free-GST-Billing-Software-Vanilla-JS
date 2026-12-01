@@ -20,7 +20,7 @@ import { MENU_ITEMS } from '../utils.js';
 
 export const MENU_GROUPS = [
   { id: 'revenue', label: 'Sales', items: ['dashboard', 'new', 'recurring'] },
-  { id: 'quotations', label: 'Quotations+', items: ['quotations', 'salesorders', 'proforma', 'deliverychallans'] },
+  { id: 'quotations-plus', label: 'Quotations+', items: ['quotations', 'salesorders', 'proforma', 'deliverychallans'] },
   { id: 'buying', label: 'Purchases', items: ['purchases'] },
   { id: 'expenses', label: 'Expenses+', items: ['expenses'] },
   { id: 'catalog', label: 'Products & Services', items: ['inventory'] },
@@ -54,7 +54,7 @@ const ranked = (order) => {
 export const menuGroups = (order = []) => {
   const saved = asList(order);
   const byRank = ranked(saved).filter(m => m.section === 'main').map(m => m.id);
-  // v1.10.87 - the Swipe-style navigation uses a new set of categories.
+  // v1.10.95 - the Swipe-style navigation uses a new set of categories.
   // Older saved orders may still contain group:sales / group:stock / group:money.
   // Preserve the user's item order, but re-home those items into the new
   // categories instead of leaving them stranded in obsolete groups.
