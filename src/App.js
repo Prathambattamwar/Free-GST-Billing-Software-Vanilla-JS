@@ -500,14 +500,7 @@ function App() {
     const [editorInitialType, setEditorInitialType] = useState(null);
     // v1.10.77 (#84) - sidebar auto-hide (desktop): a slim strip of icons that
     // opens over the page when pointed at, for more room on small screens.
-    const [sidebarAutoHide, setSidebarAutoHide] = useState(() => {
-        try {
-            return localStorage.getItem('freegstbill_sidebarAutoHide') === '1';
-        }
-        catch {
-            return false;
-        }
-    });
+    const [sidebarAutoHide, setSidebarAutoHide] = useState(false);
     const toggleSidebarAutoHide = (on) => {
         setSidebarAutoHide(on);
         try {
