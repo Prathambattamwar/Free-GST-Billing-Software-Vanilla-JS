@@ -373,7 +373,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const listRef = useRef(null);
     const [scrollToList, setScrollToList] = useState(takeStartScroll);
     // Sort by column; the usual order until a header is clicked.
-    const { sort, toggle: toggleSort } = useListSort('dashboard', Object.keys(SORT_GETTERS));
+    const { sort, toggle: toggleSort } = useListSort(initialPreset ? `document-${initialPreset.type === 'all' ? 'salesorders' : initialPreset.type}` : 'dashboard', Object.keys(SORT_GETTERS));
     const { on: ccOn, centres } = useCostCentres(profile);
     // v1.10.84 (maintainer, 7 Nov) - folder tabs on top of the list: Invoices
     // (active), Cancelled, Trash (deleted, 30 days; InvoiceTrash).

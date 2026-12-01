@@ -25,6 +25,7 @@ import { notifyUpdate, canAskToNotify, askToNotify } from './utils/updateNotice.
 // Result: smaller initial JS payload; each heavy view chunk-caches
 // once fetched.
 import Dashboard from './components/Dashboard.js';
+import DocumentSectionView, { DOCUMENT_SECTION_IDS } from './components/DocumentSectionView.js';
 import InvoiceGenerator from './components/InvoiceGenerator.js';
 import ToastContainer, { toast } from './components/Toast.js';
 import UpdateOverlay from './components/UpdateOverlay.js';
@@ -902,19 +903,28 @@ function App() {
             h(PageBarSlots.Provider, { value: barSlots },
                 h(ErrorBoundary, { key: currentView, onHome: () => setCurrentView('dashboard') },
                     currentView !== 'new' && h(StarBanner, null),
-                    (currentView === 'dashboard' || ['quotations', 'salesorders', 'proforma', 'deliverychallans'].includes(currentView)) && (h(Dashboard, {
-                        onNew: currentView === 'quotations' ? handleNewQuotation : currentView === 'salesorders' ? handleNewSalesOrder : currentView === 'proforma' ? handleNewProforma : currentView === 'deliverychallans' ? handleNewDeliveryChallan : handleNewInvoice,
+                    currentView === 'dashboard' && h(Dashboard, {
+                        key: 'main-invoice-dashboard',
+                        onNew: handleNewInvoice,
                         onEdit: handleEditInvoice, onPrint: handlePrintInvoice,
                         onDuplicate: handleDuplicateInvoice, onConvert: handleConvertToInvoice,
                         onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'),
                         onOpenSettings: () => setCurrentView('settings'), activeProfile: profile,
-                        initialPreset: ({
-                            quotations: { type: 'quotation', heading: 'Quotations', newLabel: 'New Quotation' },
-                            salesorders: { type: 'all', folder: 'orders', heading: 'Sales Orders', newLabel: 'New Sales Order' },
-                            proforma: { type: 'proforma', heading: 'Pro Forma Invoices', newLabel: 'New Pro Forma Invoice' },
-                            deliverychallans: { type: 'delivery-challan', heading: 'Delivery Challans', newLabel: 'New Delivery Challan' },
-                        })[currentView] || null,
-                    })),
+                    }),
+                    DOCUMENT_SECTION_IDS.includes(currentView) && h(DocumentSectionView, {
+                        key: `document-route-${currentView}`,
+                        section: currentView,
+                        onNew: ({
+                            quotations: handleNewQuotation,
+                            salesorders: handleNewSalesOrder,
+                            proforma: handleNewProforma,
+                            deliverychallans: handleNewDeliveryChallan,
+                        })[currentView],
+                        onEdit: handleEditInvoice, onPrint: handlePrintInvoice,
+                        onDuplicate: handleDuplicateInvoice, onConvert: handleConvertToInvoice,
+                        onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'),
+                        onOpenSettings: () => setCurrentView('settings'), activeProfile: profile,
+                    }),
                     currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
                     h(Suspense, { fallback: h(ViewLoading, null) },
                         currentView === 'clients' && (h(ClientsView, { key: businessKey, onNew: handleNewInvoice, onNewFor: handleNewInvoiceFor, onRecordPayment: handleRecordPaymentFor, onEdit: handleEditInvoice, onDuplicate: handleDuplicateInvoice, onPrint: handlePrintInvoice })),

@@ -20,7 +20,7 @@ import { MENU_ITEMS } from '../utils.js';
 
 export const MENU_GROUPS = [
   { id: 'revenue', label: 'Sales', items: ['dashboard', 'new', 'recurring'] },
-  { id: 'quotations-plus', label: 'Quotations+', items: ['quotations', 'salesorders', 'proforma', 'deliverychallans'] },
+  { id: 'quotations-plus', label: 'Quotations', items: ['quotations', 'salesorders', 'proforma', 'deliverychallans'] },
   { id: 'buying', label: 'Purchases', items: ['purchases'] },
   { id: 'expenses', label: 'Expenses+', items: ['expenses'] },
   { id: 'catalog', label: 'Products & Services', items: ['inventory'] },

@@ -45,13 +45,12 @@ function NavItem({ item, currentView, dots, onPick, compact = false }) {
 export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
     const byId = Object.fromEntries(items.map(item => [item.id, item]));
     const closed = closedGroups(getMenuClosed());
-    // Quotations+ is a dedicated category in the same position as the
-    // supplied reference menu. Build it from the app's actual destinations,
-    // not from a potentially stale saved menu arrangement.
+    // Quotations is a dedicated category matching the reference navigation.
+    // Build it from the app's actual document destinations.
     const quotationIds = ['quotations', 'salesorders', 'proforma', 'deliverychallans'];
     const quotationGroup = {
         id: 'quotations-plus',
-        label: 'Quotations+',
+        label: 'Quotations',
         items: quotationIds.filter(id => byId[id]),
     };
     const groups = menuGroups(getMenuOrder())

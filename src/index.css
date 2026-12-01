@@ -5541,7 +5541,7 @@ html:not([data-theme="dark"]) .sidebar-nav > div:last-child {
 }
 
 
-/* v1.10.95 - stable Quotations+ submenu, matching the supplied reference. */
+/* v1.10.98 - dedicated Quotations document register menu. */
 .nav-group[data-nav-group="quotations-plus"] > .nav-group-head > .nav-group-btn {
   color: #cbd5e1;
   font-weight: 650;
