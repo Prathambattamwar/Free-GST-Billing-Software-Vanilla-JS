@@ -1,20 +1,22 @@
-# GST Billing v1.12.5 — startup fix
+# GST Billing v1.12.6 — Dashboard syntax correction
 
-This release prevents optional CDN libraries from being part of the initial dashboard module graph.
+This release fixes the browser parser error reported at `Dashboard.js:2324` and prevents the same missing-parenthesis pattern from blocking the invoice editor or print preview.
 
 ## What changed
-- The Invoice Generator is loaded when the user opens an invoice editor, not during initial dashboard startup.
-- The invoice preview is loaded only when a print preview is actually opened.
-- The XLSX ZIP library is loaded only when the user imports or exports an `.xlsx` workbook.
-- The service-worker cache version was incremented so old application modules are not mixed with this release.
+- Added the missing closing parenthesis to the Dashboard component return tree.
+- Corrected the corresponding component return closures in `InvoiceGenerator.js` and `PrintPreviewModal.js`.
+- Updated the service-worker cache key to `1.12.6-dashboard-syntax-fix`.
+- No IndexedDB, localStorage, invoice, customer or business data is cleared or migrated.
 
 ## Deploy
 1. Extract the ZIP.
-2. Upload **all files and folders inside the extracted ZIP** to the root of the GitHub Pages repository (the same level as `index.html`). Do not upload the ZIP file itself or an extra enclosing folder.
-3. Commit and push the complete set of files.
-4. After GitHub Pages has deployed, open the app and use `Ctrl + Shift + R` once.
-
-This update does not clear IndexedDB, localStorage, invoices, customers or other business records.
+2. Upload all extracted contents to the **root** of the GitHub Pages repository. `index.html`, `src/`, `sw.js` and the other folders must be at the same level.
+3. Commit and push the complete update.
+4. Wait for GitHub Pages deployment to finish, then open the site and press `Ctrl + Shift + R`.
 
 ## Validation
-All local JavaScript files pass `node --check`. The static import graph from `src/main.js` was checked for missing relative files and external bare-package imports; none remain in the initial startup graph. CDN libraries remain available to be loaded on demand for the feature that needs them.
+- 171 JavaScript modules passed a Chromium-compatible syntax parse.
+- Node syntax checks passed for every JavaScript file.
+- Relative JavaScript import paths were verified.
+- PHP gateway lint and ZIP integrity were checked.
+- Live GitHub Pages browser deployment was not available for testing in this environment.

@@ -2321,7 +2321,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 h("div", { className: "flex gap-2 justify-end mt-4" },
                     h("button", { className: "btn btn-secondary", onClick: () => setEditPaymentModal(null) }, "Cancel"),
                     h("button", { className: "btn btn-primary", onClick: saveEditedPayment }, "Save changes"))))),
-        receiptTarget && (h(ReceiptModal, { target: receiptTarget, onClose: () => setReceiptTarget(null) }))));
+        receiptTarget && (h(ReceiptModal, { target: receiptTarget, onClose: () => setReceiptTarget(null) })))));
 }
 // v1.10.77 (#84) - low stock as one line under a "Low stock" heading, like a
 // news ticker. v1.10.78 - it only moves when the list is wider than its strip

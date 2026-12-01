@@ -2,6 +2,10 @@
 
 Static HTML, CSS and Vanilla JavaScript application. No React, npm, Node.js backend, Express or Google sign-in is required.
 
+## Current release (v1.12.6)
+
+The latest patch fixes browser syntax errors in Dashboard, Invoice Generator and Print Preview. It also updates the service-worker cache key. It does not clear locally stored invoices or customers. See [DEPLOYMENT_STARTUP_FIX.md](DEPLOYMENT_STARTUP_FIX.md) for deployment instructions.
+
 ## Interface refresh (v1.12.2)
 
 The shared interface uses a compact accounting layout: restrained navy actions, a consistent sticky page header, compact controls, underline tabs, KPI strips, table export menus, and streamlined document-editor actions. The UI remains pure HTML, CSS and Vanilla JavaScript; no framework or build step was added. A4 invoice templates and print-media CSS are retained.

@@ -4719,5 +4719,5 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 h("div", { style: { display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' } },
                     h("button", { className: "btn btn-secondary", onClick: leaveActions.cancel }, "Keep editing"),
                     h("button", { className: "btn btn-secondary", style: { color: '#dc2626', borderColor: '#fca5a5' }, onClick: leaveActions.discardAndExit }, "Discard & leave"),
-                    h("button", { className: "btn btn-primary", onClick: leaveActions.saveAndExit }, "Save & leave")))))));
+                    h("button", { className: "btn btn-primary", onClick: leaveActions.saveAndExit }, "Save & leave"))))))));
 }

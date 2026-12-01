@@ -171,5 +171,5 @@ export default function PrintPreviewModal({ isOpen, onClose, onPrint, onDownload
                         " Sending\u2026")
                     : h(Fragment, null,
                         h(Printer, { size: 15 }),
-                        " Print"))))));
+                        " Print")))))));
 }

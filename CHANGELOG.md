@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.12.6 — Browser syntax correction
+- Fixed missing closing parentheses in the Dashboard, Invoice Generator and Print Preview component return trees. Chromium was rejecting these files with `SyntaxError: Unexpected token ';'`, which prevented the app module from starting.
+- Incremented the service-worker cache key to `1.12.6-dashboard-syntax-fix` so GitHub Pages clients fetch the corrected modules.
+- Verified all 171 JavaScript modules with a Chromium-compatible parser; no syntax errors remain.
+- Preserved IndexedDB, localStorage and business records; no data-clearing migration was added.
+
 ## v1.12.3 — Startup recovery fix
 - Replaced the 5-second automatic boot retry with a 30-second startup window to avoid false failures on cold GitHub Pages loads.
 - Added diagnostics for missing modules, IndexedDB startup and blocked browser resources.
