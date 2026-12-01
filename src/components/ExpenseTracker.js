@@ -441,7 +441,7 @@ export default function ExpenseTracker() {
                             h(SortTh, { col: "payment", label: "Payment", sort: sort, onSort: toggleSort }),
                             h("th", { className: "col-center" }, "Actions"))),
                     h("tbody", null, shown.map(exp => (h("tr", { key: exp.id },
-                        h("td", { className: "text-muted" }, exp.date ? new Date(exp.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
+                        h("td", { className: "text-muted" }, exp.date ? new Date(exp.date).toLocaleDateString('en-IN') : ''),
                         h("td", { className: "font-medium" }, exp.description),
                         h("td", null,
                             h("span", { className: "type-badge" }, exp.category)),

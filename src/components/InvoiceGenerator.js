@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, memo, h, Fragment } from '../vanilla/dom.js';
-import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, MessageCircle, Check, AlertTriangle, Loader, Truck, Printer, Eye, EyeOff, QrCode, Cloud } from '../vanilla/icons.js';
+import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode, Cloud } from '../vanilla/icons.js';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { saveBill, deleteBill, applyStockChanges, getNextInvoiceNumber, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType } from '../store.js';
@@ -21,7 +21,6 @@ import DOMPurify from 'dompurify';
 import InvoicePreview from './InvoicePreview.js';
 import { suggestGstRate, autoFillRate, rateText } from '../utils/hsnRates.js';
 import HelpButton from './HelpButton.js';
-import ActionsMenu from './ActionsMenu.js';
 import { getClientCredit, planCreditApplication } from '../utils/clientCredit.js';
 import ClientModal from './ClientModal.js';
 import { EInvoiceEditorModal } from './EInvoiceModal.js';
@@ -197,7 +196,7 @@ const GOODS_ONLY_DETAILS = ['vehicleNo', 'deliveryNote', 'deliveryNoteDate', 'di
 const stripLutOptions = (o) => { LUT_OPTION_KEYS.forEach((k) => { delete o[k]; }); return o; };
 const lutOptionsOf = (o) => Object.fromEntries(LUT_OPTION_KEYS.filter((k) => k in (o || {})).map((k) => [k, o[k]]));
 const ACCENT_PRESETS = [
-    { color: '#1e3a8a', label: 'Navy' },
+    { color: '#1e40af', label: 'Blue' },
     { color: '#7c3aed', label: 'Purple' },
     { color: '#0f766e', label: 'Teal' },
     { color: '#be123c', label: 'Red' },
@@ -685,22 +684,6 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         ro.observe(el);
         return () => ro.disconnect();
     }, [previewCollapsed]);
-    const lastFitPaneWidth = useRef(0);
-    useEffect(() => {
-        if (previewCollapsed || !previewNatural.w) return undefined;
-        const pane = previewPaneRef.current;
-        if (!pane || typeof ResizeObserver === 'undefined') return undefined;
-        const fit = () => {
-            const width = pane.clientWidth;
-            if (width < 120 || Math.abs(width - lastFitPaneWidth.current) < 8) return;
-            lastFitPaneWidth.current = width;
-            handleFitToWidth();
-        };
-        fit();
-        const observer = new ResizeObserver(fit);
-        observer.observe(pane);
-        return () => observer.disconnect();
-    }, [previewCollapsed, previewNatural.w, handleFitToWidth]);
     const draftInitialized = useRef(!!draft);
     // v1.10.77 - only a brand-new blank invoice gets the first saved Terms
     // template filled in. It used to happen to every form once the templates
@@ -3697,13 +3680,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             }, profile: profile, bills: allBillsForCredit, saved: showEinvoice.saved, onSaveIrn: saveEinvoice, onClose: () => setShowEinvoice(false)
         })),
         h("div", { className: "generator-toolbar" },
-            h("div", { className: "generator-toolbar-start" },
-                h("div", { className: "generator-toolbar-left" },
-                h("button", { className: "btn btn-ghost editor-back", onClick: handleBack, title: "Back to document list" },
-                    h(ArrowLeft, { size: 16 }),
-                    h("span", null, typeConfig?.label || 'Documents'),
-                    h("span", { className: "breadcrumb-separator" }, "/"),
-                    h("strong", null, details.invoiceNumber || "New document")),
+            h("div", { className: "flex gap-2 items-center" },
+                h("button", { className: "btn btn-secondary", onClick: handleBack },
+                    h(ArrowLeft, { size: 18 }),
+                    " Back"),
                 h(HelpButton, { title: `${typeConfig?.label || 'Invoice'} Editor — how to use`, doc: "invoices" }),
                 (() => {
                     const saving = autoSaveStatus === 'saving';
@@ -3759,38 +3739,84 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                         })),
                         label));
                 })(),
-                h(HelpButton, { title: "Saving as you go", doc: "invoices#autosave", size: 16 }))),
+                h(HelpButton, { title: "Saving as you go", doc: "invoices#autosave", size: 16 })),
             h("div", { className: "flex gap-2 generator-actions" },
-                h(ActionsMenu, { className: "btn btn-secondary editor-more-menu", icon: Settings, text: "More", label: "More document actions", disabled: saving, items: [
-                    { label: "Print", icon: Printer, onClick: directPrint, title: isThermalPaper() ? 'Send directly to your thermal printer' : 'Open browser print dialog' },
-                    { label: whatsAppPdfReady ? "Share PDF on WhatsApp" : "Share on WhatsApp", icon: MessageCircle, onClick: shareWhatsApp },
-                    { label: "Google Drive", icon: Cloud, onClick: uploadInvoiceToGoogleDrive, hidden: isOfflineMode(), title: "Upload the document PDF to Google Drive" },
-                    { label: "E-Way Bill", icon: Truck, onClick: exportEWayBill, hidden: !(ewayOn && (invoiceType === 'tax-invoice' || invoiceType === 'delivery-challan')) },
-                    { label: "E-Invoice", icon: QrCode, onClick: () => setShowEinvoice({ saved: !!savedId.current }), hidden: !(einvoiceOn && (invoiceType === 'tax-invoice' || invoiceType === 'credit-note')) },
-                    { label: showOptions ? "Hide customization" : "Customize", icon: Settings, onClick: () => {
+                h("button", {
+                    className: "btn btn-primary", onClick: async () => {
+                        // v1.10.58 (#47) — refuse a blank invoice. Saving reserves an
+                        // invoice number, so an empty save leaves a permanent gap in a
+                        // sequence GST expects to be gapless.
+                        const problem = validateForSave();
+                        if (problem) {
+                            toast(problem, 'warning');
+                            return;
+                        }
+                        try {
+                            setSaving(true);
+                            const no = await saveInvoiceToDB();
+                            if (!no)
+                                return;
+                            clearDraft();
+                            toast(`${INVOICE_TYPES[invoiceType]?.label || 'Document'} saved`, 'success');
+                            await refreshSavedPdf(no);
+                        }
+                        catch (err) {
+                            if (err?.status !== 409) { // 409 already handled by retry inside saveInvoiceToDB
+                                console.error('Save failed', err);
+                                toast('Save failed — try again', 'error');
+                            }
+                        }
+                        finally {
+                            setSaving(false);
+                        }
+                    }, disabled: saving, title: "Save the invoice without downloading (Ctrl+S)"
+                },
+                    h(Check, { size: 18 }),
+                    " ",
+                    saving ? 'Saving…' : 'Save'),
+                h("button", { className: "btn btn-secondary", onClick: generatePDF, disabled: saving, title: "Save + download the PDF" },
+                    h(Download, { size: 18 }),
+                    " ",
+                    saving ? 'Generating...' : 'Save & Download'),
+                h("button", {
+                    className: "btn btn-secondary", onClick: directPrint, disabled: saving, title: isThermalPaper()
+                        ? 'Send directly to your thermal printer'
+                        : 'Open browser print dialog (skip the PDF download)'
+                },
+                    h(Printer, { size: 18 }),
+                    " Print"),
+                h("button", { className: "btn btn-secondary", onClick: shareWhatsApp, disabled: saving, style: { background: '#25d366', color: '#fff', borderColor: '#25d366' } },
+                    h(MessageCircle, { size: 18 }),
+                    whatsAppPdfReady ? " Share PDF Now" : " WhatsApp"),
+                h("button", { className: "btn btn-secondary", onClick: uploadInvoiceToGoogleDrive, disabled: saving || isOfflineMode(), title: "Upload this invoice PDF to your Google Drive" },
+                    h(Cloud, { size: 18 }),
+                    saving ? " Uploading…" : " Google Drive"),
+                ewayOn && (invoiceType === 'tax-invoice' || invoiceType === 'delivery-challan') && (h("button", { className: "btn btn-secondary", onClick: exportEWayBill, disabled: saving, title: "Download E-Way Bill JSON for manual portal upload" },
+                    h(Truck, { size: 18 }),
+                    " E-Way Bill JSON")),
+                einvoiceOn && (invoiceType === 'tax-invoice' || invoiceType === 'credit-note') && (h("button", { className: "btn btn-secondary", onClick: () => setShowEinvoice({ saved: !!savedId.current }), disabled: saving, title: "Download the e-invoice JSON, or paste the IRN the portal gave" },
+                    h(QrCode, { size: 18 }),
+                    " E-invoice",
+                    einvoice?.irn ? ' ✓' : '')),
+                h("button", {
+                    className: "btn btn-secondary", type: "button", onClick: () => {
                         const open = !showOptions;
                         setShowOptions(open);
-                        if (open) setTimeout(() => document.getElementById('invoice-options-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-                    } },
-                ] }),
-                h("button", { className: "btn btn-ghost editor-save", onClick: async () => {
-                    const problem = validateForSave();
-                    if (problem) { toast(problem, 'warning'); return; }
-                    try {
-                        setSaving(true);
-                        const no = await saveInvoiceToDB();
-                        if (!no) return;
-                        clearDraft();
-                        toast(`${INVOICE_TYPES[invoiceType]?.label || 'Document'} saved`, 'success');
-                        await refreshSavedPdf(no);
-                    }
-                    catch (err) {
-                        if (err?.status !== 409) { console.error('Save failed', err); toast('Save failed — try again', 'error'); }
-                    }
-                    finally { setSaving(false); }
-                }, disabled: saving, title: "Save without downloading (Ctrl+S)" }, h(Check, { size: 16 }), saving ? 'Saving…' : 'Save'),
-                h("button", { className: "btn btn-primary editor-save-download", onClick: generatePDF, disabled: saving, title: "Save and download PDF" }, h(Download, { size: 16 }), saving ? 'Generating…' : 'Save & Download'),
-                h("button", { className: "icon-btn editor-preview-toggle", type: "button", onClick: () => setPreviewCollapsed(v => !v), title: previewCollapsed ? 'Show live preview' : 'Hide live preview', "aria-label": previewCollapsed ? 'Show live preview' : 'Hide live preview' }, previewCollapsed ? h(Eye, { size: 17 }) : h(EyeOff, { size: 17 }))),
+                        // v1.10.83 - the panel is in the Invoice Type card at the top;
+                        // from further down the page it opened out of sight ("it does
+                        // nothing"), so take the user to it.
+                        if (open)
+                            setTimeout(() => document.getElementById('invoice-options-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+                    }, title: showOptions ? 'Hide the layout and column options' : 'Choose columns, sections, paper size and PDF style'
+                },
+                    h(Settings, { size: 18 }),
+                    " ",
+                    showOptions ? 'Hide Options' : 'Customize'),
+                h("button", { className: "btn btn-secondary", type: "button", onClick: () => setPreviewCollapsed(v => !v), title: previewCollapsed ? 'Show the live preview' : 'Hide the preview and use the full width for entry' }, previewCollapsed ? h(Fragment, null,
+                    h(Eye, { size: 18 }),
+                    " Show Preview") : h(Fragment, null,
+                        h(EyeOff, { size: 18 }),
+                        " Hide Preview")))),
         h("div", { className: `split-view ${previewCollapsed ? 'split-view-focus' : ''}` },
             h("div", { className: "editor-pane" },
                 h("div", { className: "glass-panel p-6 mb-6" },
@@ -3814,9 +3840,9 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             "This document is for: ",
                             h(HelpButton, { title: "Goods, services or both", doc: "invoices#goods-services", size: 16 })),
                         [
-                            { id: 'goods', label: 'Goods', desc: 'Physical products — defaults to Nos / Kg / Pcs units' },
-                            { id: 'services', label: 'Services', desc: 'Time / work-based — defaults to Hrs and surfaces Session / Visit / Month units' },
-                            { id: 'mixed', label: 'Mixed', desc: 'Both — full unit list available, no filtering' },
+                            { id: 'goods', label: '📦 Goods', desc: 'Physical products — defaults to Nos / Kg / Pcs units' },
+                            { id: 'services', label: '⏱ Services', desc: 'Time / work-based — defaults to Hrs and surfaces Session / Visit / Month units' },
+                            { id: 'mixed', label: '🔀 Mixed', desc: 'Both — full unit list available, no filtering' },
                         ].map(opt => (h("button", {
                             key: opt.id, type: "button", className: `type-chip ${(invoiceOptions.invoiceMode || 'goods') === opt.id ? 'type-chip-active' : ''}`,
                             // v1.10.83 - a service has no unit to print, unless the unit was set by hand.
@@ -4315,7 +4341,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                                     onChange: (e) => { setClient({ ...client, gstin: e.target.value.toUpperCase() }); setGstinHint(null); }, onBlur: handleClientGstinBlur, placeholder: "Optional", maxLength: 20
                                 }),
                                 gstinHint && (h("small", { style: { color: gstinHint.tone === 'warn' ? '#d97706' : '#16a34a', fontSize: '0.7rem', display: 'block', marginTop: '0.2rem' } },
-                                    gstinHint.tone === 'warn' ? h(AlertTriangle, { size: 13, style: { verticalAlign: 'middle' } }) : h(Check, { size: 13, style: { verticalAlign: 'middle' } }),
+                                    gstinHint.tone === 'warn' ? '⚠' : '✓',
                                     " ",
                                     gstinHint.message,
                                     h(HelpButton, { title: "What the GSTIN check tells you", doc: "invoices#gstin-check", size: 16 })))));
@@ -4640,7 +4666,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     : undefined
             },
                 h("div", {
-                    className: "preview-pane-label preview-controls", style: {
+                    className: "preview-pane-label", style: {
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                         padding: '0.55rem 0.85rem',
                         background: 'var(--card-bg)',
@@ -4652,7 +4678,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     }
                 },
                     h("span", { style: { display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                        h(Eye, { size: 14 }),
+                        h("span", { style: { fontSize: '0.85rem' } }, "\uD83D\uDC41"),
                         "Live preview",
                         h(HelpButton, { title: "The live preview", doc: "invoices#preview", size: 16 })),
                     h("span", { style: { display: 'flex', alignItems: 'center', gap: '0.35rem' } },
@@ -4719,5 +4745,5 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 h("div", { style: { display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' } },
                     h("button", { className: "btn btn-secondary", onClick: leaveActions.cancel }, "Keep editing"),
                     h("button", { className: "btn btn-secondary", style: { color: '#dc2626', borderColor: '#fca5a5' }, onClick: leaveActions.discardAndExit }, "Discard & leave"),
-                    h("button", { className: "btn btn-primary", onClick: leaveActions.saveAndExit }, "Save & leave"))))))));
+                    h("button", { className: "btn btn-primary", onClick: leaveActions.saveAndExit }, "Save & leave")))))));
 }

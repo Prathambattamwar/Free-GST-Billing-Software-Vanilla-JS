@@ -4,6 +4,7 @@
 // the usual one on npm is no longer maintained and has open security reports.
 // Old binary .xls files are not read; the screens ask for .xlsx or CSV.
 // Tested by scripts/xlsx-read-test.mjs.
+import { unzipSync, strFromU8 } from 'fflate';
 
 const decode = (s) => String(s)
   .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
@@ -26,8 +27,7 @@ export const excelSerialToIso = (n) => {
 };
 
 /** bytes (Uint8Array / ArrayBuffer) -> [{ name, rows: string[][] }], in workbook order. */
-export async function readXlsx(bytes) {
-  const { unzipSync, strFromU8 } = await import('fflate');
+export function readXlsx(bytes) {
   let files;
   try { files = unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); } catch {
     throw new Error('This is not an .xlsx file. In Excel, use File > Save As > Excel Workbook (.xlsx) or CSV, and choose that file.');

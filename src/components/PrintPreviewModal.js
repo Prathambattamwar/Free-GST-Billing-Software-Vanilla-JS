@@ -1,7 +1,7 @@
-import { h, Fragment, lazy, Suspense } from '../vanilla/dom.js';
+import { h, Fragment } from '../vanilla/dom.js';
 import { useCallback, useEffect, useRef, useState } from '../vanilla/dom.js';
 import { X, Printer, Download, Loader, ZoomIn, ZoomOut } from '../vanilla/icons.js';
-const InvoicePreview = lazy(() => import('./InvoicePreview.js'));
+import InvoicePreview from './InvoicePreview.js';
 import HelpButton from './HelpButton.js';
 import { getPaperSize } from '../utils.js';
 // v1.10.36 — Portal-based print preview modal.
@@ -143,8 +143,7 @@ export default function PrintPreviewModal({ isOpen, onClose, onPrint, onDownload
                         margin: '0 auto',
                         zoom: zoomPct / 100,
                     } },
-                    h(Suspense, { fallback: h('div', { style: { padding: '24px', color: 'var(--text-muted)', fontSize: '13px', textAlign: 'center' } }, 'Loading invoice preview…') },
-                        h(InvoicePreview, { previewOnly: true, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, options: invoiceOptions, cancelled: cancelled, einvoice: einvoice }))),
+                    h(InvoicePreview, { previewOnly: true, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, options: invoiceOptions, cancelled: cancelled, einvoice: einvoice }))),
             h("div", { style: {
                     padding: '0.85rem 1.25rem',
                     borderTop: '1px solid var(--border)',
@@ -171,5 +170,5 @@ export default function PrintPreviewModal({ isOpen, onClose, onPrint, onDownload
                         " Sending\u2026")
                     : h(Fragment, null,
                         h(Printer, { size: 15 }),
-                        " Print")))))));
+                        " Print"))))));
 }

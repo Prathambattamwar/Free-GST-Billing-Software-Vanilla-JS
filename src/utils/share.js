@@ -36,7 +36,7 @@ export function invoiceShareMessage(bill, profile) {
 
   let paymentLine;
   if (balance < -0.005) paymentLine = `Paid: ${fmt(paid)}  (Overpaid by ${fmt(-balance)})`;
-  else if (balance <= 0.005) paymentLine = `Paid: ${fmt(paid)}  FULLY PAID`;
+  else if (balance <= 0.005) paymentLine = `Paid: ${fmt(paid)}  ✅ FULLY PAID`;
   else if (paid > 0.005) paymentLine = `Paid: ${fmt(paid)}  ·  *Balance due: ${fmt(balance)}*`;
   else paymentLine = `*Amount due: ${fmt(balance)}*`;
 

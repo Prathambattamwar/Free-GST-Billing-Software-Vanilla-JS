@@ -18,14 +18,15 @@ import { notifyUpdate, canAskToNotify, askToNotify } from './utils/updateNotice.
 //
 // Now:
 //  - Dashboard stays eager — it's the default landing route.
-//  - InvoiceGenerator is loaded on first editor navigation so external
-//    PDF/preview libraries cannot block the dashboard's initial startup.
+//  - InvoiceGenerator stays eager — new-invoice is the primary action
+//    reachable from Ctrl+K / manifest shortcut / big blue button.
 //  - Every other view is React.lazy → own Vite chunk → fetched on
 //    first navigation only. Suspense fallback is a lightweight spinner.
 // Result: smaller initial JS payload; each heavy view chunk-caches
 // once fetched.
 import Dashboard from './components/Dashboard.js';
 import DocumentSectionView, { DOCUMENT_SECTION_IDS } from './components/DocumentSectionView.js';
+import InvoiceGenerator from './components/InvoiceGenerator.js';
 import ToastContainer, { toast } from './components/Toast.js';
 import UpdateOverlay from './components/UpdateOverlay.js';
 import { releaseNoteTitles } from './utils/changelog.js';
@@ -33,7 +34,6 @@ import ErrorBoundary from './components/ErrorBoundary.js';
 import ConfirmModalContainer, { promptAction } from './components/ConfirmModal.js';
 import WelcomeGuide from './components/WelcomeGuide.js';
 import { WhatsNewAfterUpdate, SEEN_KEY as WHATS_NEW_SEEN_KEY } from './components/WhatsNewSlides.js';
-const InvoiceGenerator = lazy(() => import('./components/InvoiceGenerator.js'));
 const SettingsView = lazy(() => import('./components/SettingsView.js'));
 // v1.10.86 - loaded on first Ctrl+K (it carries the How do I… list and the help index).
 const QuickSearch = lazy(() => import('./components/QuickSearch.js'));
@@ -498,14 +498,23 @@ function App() {
     // Quotations has its own workspace and must never fall back to the Invoices list.
     const [editorReturnView, setEditorReturnView] = useState('dashboard');
     const [editorInitialType, setEditorInitialType] = useState(null);
-    // v1.12.7 — keep the full navigation visible. The old auto-hide preference
-    // could leave the sidebar as an icon-only rail over the page content after
-    // the accounting UI refactor. Reset that display-only preference; business
-    // records and all other saved settings are untouched.
-    useEffect(() => {
-        try { localStorage.setItem('freegstbill_sidebarAutoHide', '0'); }
-        catch { /* storage can be unavailable in private browsing */ }
-    }, []);
+    // v1.10.77 (#84) - sidebar auto-hide (desktop): a slim strip of icons that
+    // opens over the page when pointed at, for more room on small screens.
+    const [sidebarAutoHide, setSidebarAutoHide] = useState(() => {
+        try {
+            return localStorage.getItem('freegstbill_sidebarAutoHide') === '1';
+        }
+        catch {
+            return false;
+        }
+    });
+    const toggleSidebarAutoHide = (on) => {
+        setSidebarAutoHide(on);
+        try {
+            localStorage.setItem('freegstbill_sidebarAutoHide', on ? '1' : '0');
+        }
+        catch { /* private mode */ }
+    };
     const openNewDocument = (type = 'tax-invoice', returnView = 'dashboard') => {
         setEditorKey((k) => k + 1);
         sessionStorage.removeItem('gst_invoiceDraft');
@@ -818,7 +827,7 @@ function App() {
     if (serverDown) {
         return h("main", { className: "server-down-overlay", role: "alert", style: { minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px' } },
             h("section", { className: "server-down-modal", style: { maxWidth: 560, width: '100%' } },
-                h(FileText, { size: 42, color: "#1e3a8a" }),
+                h(FileText, { size: 42, color: "#3b82f6" }),
                 h("h2", null, "Browser storage is unavailable"),
                 h("p", null, "GST Billing saves records in this browser profile. Check that site storage is enabled, close other GST Billing tabs, and reload the page."),
                 h("p", { className: "server-down-safe" }, "Your saved records are not intentionally deleted by this message. If the issue continues, export or restore a backup after storage becomes available."),
@@ -835,7 +844,7 @@ function App() {
             h(ToastContainer, null),
             h(ConfirmModalContainer, null)));
     }
-    return (h("div", { className: "app-layout" },
+    return (h("div", { className: `app-layout${sidebarAutoHide ? ' sidebar-autohide' : ''}` },
         h(WhatsNewAfterUpdate, { blocked: showWelcome }),
         h("div", { className: "mobile-topbar" },
             h("button", { type: "button", className: "mobile-topbar-btn", onClick: () => setNavOpen(true), "aria-label": anyDot ? `Open menu: ${anyDot.text}` : 'Open menu', title: anyDot?.text, "aria-expanded": navOpen },
@@ -854,7 +863,8 @@ function App() {
                 h("div", { className: "sidebar-brand-text" },
                     h("h2", { className: `sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`, title: ownBrand ? `${brand.businessName} - GST Billing` : undefined }, ownBrand ? brand.businessName : 'GST Billing'),
                     h("p", { className: "sidebar-subtitle" }, "by Optenix")),
-                ),
+                h("button", { type: "button", className: `sidebar-autohide-toggle${sidebarAutoHide ? ' on' : ''}`, "aria-pressed": sidebarAutoHide, "aria-label": "Auto-hide menu", title: sidebarAutoHide ? 'Keep this menu open' : 'Auto-hide this menu: icons only, it opens when you point at it', onClick: (e) => { e.stopPropagation(); toggleSidebarAutoHide(!sidebarAutoHide); } },
+                    h(Menu, { size: 18 }))),
             h("div", { className: "profile-switcher", ref: profileMenuRef, style: { position: 'relative' } },
                 h("div", { className: "profile-switcher-row" },
                     h("button", { className: "profile-switcher-btn", onClick: () => setShowProfileMenu(v => !v), title: shownProfiles.length > 1 || anyHidden ? 'Switch business, or edit its details' : 'Edit business details', "aria-haspopup": "menu", "aria-expanded": showProfileMenu },
@@ -927,8 +937,7 @@ function App() {
                         onOpenProducts: () => setCurrentView('inventory'), onOpenPurchases: () => setCurrentView('purchases'),
                         onOpenSettings: () => setCurrentView('settings'), activeProfile: profile,
                     }),
-                    currentView === 'new' && h(Suspense, { fallback: h(ViewLoading, null) },
-                        h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, hideDocumentType: DOCUMENT_SECTION_IDS.includes(editorReturnView), onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
+                    currentView === 'new' && (h(InvoiceGenerator, { key: editorKey, initialType: editorInitialType, hideDocumentType: DOCUMENT_SECTION_IDS.includes(editorReturnView), onBack: () => { setEditingBill(null); setEditorInitialType(null); setCurrentView(editorReturnView); }, profile: profile, editingBill: editingBill })),
                     h(Suspense, { fallback: h(ViewLoading, null) },
                         currentView === 'clients' && (h(ClientsView, { key: businessKey, onNew: handleNewInvoice, onNewFor: handleNewInvoiceFor, onRecordPayment: handleRecordPaymentFor, onEdit: handleEditInvoice, onDuplicate: handleDuplicateInvoice, onPrint: handlePrintInvoice })),
                         currentView === 'inventory' && (

@@ -973,9 +973,9 @@ export default function SettingsView({ onSaved }) {
                     h(HelpButton, { title: "Region Preference", doc: "settings#region", size: 16, style: { marginLeft: 6 } })),
                 h("p", { style: { fontSize: '0.85rem', color: '#64748b', marginBottom: '0.85rem' } }, "Choose how the app behaves. You can change this any time without losing data."),
                 h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' } }, [
-                    { id: 'india', label: 'India only', desc: 'GST flows, INR-first, GSTR-1/3B, E-Way Bill, UPI QR' },
-                    { id: 'international', label: 'International', desc: 'VAT/SST/TVA labels, multi-currency, no India-only flows' },
-                    { id: 'both', label: 'Both / Auto', desc: 'Show all countries — pick per invoice (default)' },
+                    { id: 'india', label: '🇮🇳 India only', desc: 'GST flows, INR-first, GSTR-1/3B, E-Way Bill, UPI QR' },
+                    { id: 'international', label: '🌍 International', desc: 'VAT/SST/TVA labels, multi-currency, no India-only flows' },
+                    { id: 'both', label: '🌐 Both / Auto', desc: 'Show all countries — pick per invoice (default)' },
                 ].map(opt => (h("button", { key: opt.id, type: "button", onClick: () => handleRegionChange(opt.id), className: `type-chip ${regionMode === opt.id ? 'type-chip-active' : ''}`, title: opt.desc, style: { flex: '1 1 200px', minWidth: '200px', textAlign: 'left', padding: '0.6rem 0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.2rem' } },
                     h("span", { style: { fontWeight: 600 } }, opt.label),
                     h("span", { style: { fontSize: '0.72rem', color: regionMode === opt.id ? 'inherit' : '#94a3b8', fontWeight: 400 } }, opt.desc)))))),
@@ -1668,7 +1668,7 @@ function BackupAndTrashPanel() {
                         h("div", { style: { fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } },
                             bill.clientName,
                             " \u00B7 deleted ",
-                            bill._trashedAt ? new Date(bill._trashedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '')),
+                            bill._trashedAt ? new Date(bill._trashedAt).toLocaleDateString('en-IN') : '')),
                     h("div", { style: { display: 'flex', gap: '0.25rem' } },
                         h("button", { className: "btn btn-secondary", style: { fontSize: '0.7rem', padding: '0.2rem 0.4rem' }, onClick: () => handleRestoreTrash(bill.id) }, "Restore"),
                         h("button", { className: "btn btn-secondary", style: { fontSize: '0.7rem', padding: '0.2rem 0.4rem', color: '#dc2626', borderColor: '#fca5a5' }, onClick: () => handlePurgeTrash(bill.id) }, "Delete forever"))))))))));

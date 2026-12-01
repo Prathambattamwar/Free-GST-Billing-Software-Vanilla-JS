@@ -430,7 +430,7 @@ export default function EWayBills({ profile: activeProfile = null }) {
     const customerCell = h('td', null,
       h('span', null, client),
       h('div', { className: 'ewb-cell-sub' }, billDate(bill)
-        ? new Date(`${String(billDate(bill)).slice(0, 10)}T12:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+        ? new Date(`${String(billDate(bill)).slice(0, 10)}T12:00:00`).toLocaleDateString('en-IN')
         : '—'));
     const amountCell = h('td', { className: 'ewb-amount' }, formatCurrency(totalOf(bill), bill.currency || 'INR'));
     const ewbCell = h('td', null, readyRow

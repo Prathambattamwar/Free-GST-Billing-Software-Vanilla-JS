@@ -10,7 +10,7 @@ export default function ClientPaymentHistory({ rows }) {
     const [open, setOpen] = useState(false);
     if (!rows.length)
         return null;
-    const date = (d) => (d ? parseLocalDate(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-');
+    const date = (d) => (d ? parseLocalDate(d).toLocaleDateString('en-IN') : '-');
     return (h("div", { style: { borderTop: '1px solid var(--border)' } },
         h("div", { style: { padding: '0.5rem 1.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' } },
             h("button", { type: "button", className: "btn-link", onClick: () => setOpen(!open), "aria-expanded": open, style: { background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' } },

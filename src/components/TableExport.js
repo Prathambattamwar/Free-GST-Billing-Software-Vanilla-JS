@@ -6,6 +6,7 @@ import { h, Fragment } from '../vanilla/dom.js';
 // "Save as PDF" in the print dialog).
 import { Download, FileSpreadsheet, Printer } from '../vanilla/icons.js';
 import { toCsvLine } from '../utils.js';
+import { buildXlsx } from '../utils/xlsx.js';
 import { toast } from './Toast.js';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const save = (blob, name) => {
@@ -32,17 +33,11 @@ export default function TableExport({ title, subtitle = '', headers, rows, filen
         save(new Blob([[headers, ...rows].map(toCsvLine).join('\n')], { type: 'text/csv;charset=utf-8;' }), `${name}.csv`);
         toast('CSV downloaded', 'success');
     };
-    const excel = async () => {
+    const excel = () => {
         if (guard())
             return;
-        try {
-            const { buildXlsx } = await import('../utils/xlsx.js');
-            save(new Blob([buildXlsx([headers, ...rows], title)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${name}.xlsx`);
-            toast('Excel file downloaded', 'success');
-        } catch (error) {
-            console.error('[GST Billing] Excel export failed to load', error);
-            toast('Excel export could not load. Check your internet connection and try again.', 'error');
-        }
+        save(new Blob([buildXlsx([headers, ...rows], title)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${name}.xlsx`);
+        toast('Excel file downloaded', 'success');
     };
     const print = () => {
         if (guard())
@@ -65,21 +60,14 @@ export default function TableExport({ title, subtitle = '', headers, rows, filen
         w.focus();
         w.print();
     };
-    const runAndClose = (action) => (event) => {
-        action();
-        const details = event.currentTarget.closest('details');
-        if (details) details.open = false;
-    };
-    return (h("details", { className: "table-export-menu", "aria-label": `${title} export options` },
-        h("summary", { className: "btn btn-secondary export-trigger", title: empty ? "No rows to export" : "Export this table", "aria-disabled": empty, onClick: (e) => { if (empty) e.preventDefault(); } },
+    return (h("span", { className: "table-export-actions", role: "group", "aria-label": `${title} export options` },
+        h("button", { type: "button", className: "btn btn-secondary", onClick: print, title: "Print, or Save as PDF" },
+            h(Printer, { size: 15 }),
+            " Print / PDF"),
+        h("button", { type: "button", className: "btn btn-secondary", onClick: excel, title: "Excel (.xlsx)" },
+            h(FileSpreadsheet, { size: 15 }),
+            " Excel"),
+        h("button", { type: "button", className: "btn btn-secondary", onClick: csv, title: "CSV" },
             h(Download, { size: 15 }),
-            " Export",
-            h("span", { className: "export-chevron", "aria-hidden": "true" }, "▾")),
-        h("div", { className: "table-export-dropdown", role: "menu" },
-            h("button", { type: "button", role: "menuitem", disabled: empty, onClick: runAndClose(print), title: "Print, or Save as PDF" },
-                h(Printer, { size: 15 }), " Print / PDF"),
-            h("button", { type: "button", role: "menuitem", disabled: empty, onClick: runAndClose(excel), title: "Excel (.xlsx)" },
-                h(FileSpreadsheet, { size: 15 }), " Excel workbook"),
-            h("button", { type: "button", role: "menuitem", disabled: empty, onClick: runAndClose(csv), title: "CSV" },
-                h(Download, { size: 15 }), " CSV file"))));
+            " CSV")));
 }

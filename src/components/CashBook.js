@@ -80,7 +80,10 @@ function EditEntryDialog({ entry, names, onSave, onDelete, onClose }) {
 // statement (money in and out of the bank, next to the cash).
 export default function CashBook({ onOpenView }) {
     const [tab, setTab] = useState('cash');
-    const tabs = (h("div", { className: "page-tabs cashbook-tabs", role: "tablist", "aria-label": "Cash or bank" }, [['cash', 'Cash', h(Banknote, { size: 15 })], ['bank', 'Bank matching', h(Landmark, { size: 15 })]].map(([id, label, icon]) => (h("button", { key: id, type: "button", role: "tab", className: `page-tab ${tab === id ? 'is-active' : ''}`, "aria-selected": tab === id, onClick: () => setTab(id) }, icon, label)))));
+    const tabs = (h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }, role: "group", "aria-label": "Cash or bank" }, [['cash', 'Cash', h(Banknote, { size: 16 })], ['bank', 'Bank matching', h(Landmark, { size: 16 })]].map(([id, label, icon]) => (h("button", { key: id, type: "button", className: `btn ${tab === id ? 'btn-primary' : 'btn-secondary'}`, "aria-pressed": tab === id, onClick: () => setTab(id) },
+        icon,
+        " ",
+        label)))));
     return tab === 'bank' ? h(BankMatching, { tabs: tabs }) : h(CashBookMain, { tabs: tabs, onOpenView: onOpenView });
 }
 function CashBookMain({ tabs, onOpenView }) {
@@ -196,8 +199,7 @@ function CashBookMain({ tabs, onOpenView }) {
     const muted = { color: 'var(--text-muted)', fontSize: '0.8rem' };
     const money = (type) => ({ textAlign: 'right', fontWeight: 600, color: type === 'in' ? 'var(--success)' : 'var(--danger)', whiteSpace: 'nowrap' });
     return (h("div", { className: "dashboard-container" },
-        h(PageHeader, { title: "Cash book", help: { title: 'Cash book', doc: 'cash-book' }, subtitle: "Cash in and out, with the cash in hand" }),
-        tabs,
+        h(PageHeader, { title: "Cash book", help: { title: 'Cash book', doc: 'cash-book' }, subtitle: "Cash in and out, with the cash in hand", extras: tabs }),
         h("div", { className: "stats-grid", style: { gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' } },
             h("div", { className: "stat-card" },
                 h("div", { className: "stat-icon stat-icon-blue" },
@@ -220,14 +222,14 @@ function CashBookMain({ tabs, onOpenView }) {
                         h("span", { style: { color: 'var(--danger)' } },
                             "Out ",
                             formatCurrency(t.out)))))))),
-        h("form", { className: "glass-panel p-4 mb-6 cash-entry-form", onSubmit: handleSave, "aria-label": "Cash entry" },
+        h("form", { className: "glass-panel p-4 mb-6", onSubmit: handleSave, "aria-label": "Cash entry" },
             h("div", { style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: '0.75rem' } },
                 h("h3", { className: "section-title", style: { margin: 0 } }, "New entry"),
                 h(HelpButton, { title: "Adding a cash entry", doc: "cash-book#add-entry", size: 16 })),
-            h("div", { className: "cash-entry-grid" },
+            h("div", { style: { display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' } },
                 h(EntryFields, { form: form, update: update, names: names, idPrefix: "cash", amountRef: amountRef }),
-                h("div", { className: "cash-entry-submit-wrap" },
-                    h("button", { type: "submit", className: "btn btn-primary cash-entry-submit", disabled: saving },
+                h("div", { style: { display: 'flex', gap: '0.5rem', flex: '1 1 140px' } },
+                    h("button", { type: "submit", className: "btn btn-primary", disabled: saving, style: { flex: 1, justifyContent: 'center' } },
                         h(Save, { size: 16 }),
                         " Save")))),
         editing && (h(EditEntryDialog, { key: editing.id, entry: editing, names: names, onSave: persist, onDelete: handleDelete, onClose: () => setEditing(null) })),

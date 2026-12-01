@@ -141,9 +141,9 @@ export default function WelcomeGuide({ onComplete }) {
                     h("div", { style: { marginTop: '0.9rem', padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', textAlign: 'left' } },
                         h("p", { style: { fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.6rem', color: 'var(--text-primary)' } }, "Where will you be invoicing from?"),
                         h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.5rem' } }, [
-                            { id: 'india', label: 'India', desc: 'GST, GSTR-1/3B, UPI' },
-                            { id: 'international', label: 'Outside India', desc: 'VAT/SST/MwSt' },
-                            { id: 'both', label: 'Both', desc: 'India + foreign clients' },
+                            { id: 'india', label: '🇮🇳 India', desc: 'GST, GSTR-1/3B, UPI' },
+                            { id: 'international', label: '🌍 Outside India', desc: 'VAT/SST/MwSt' },
+                            { id: 'both', label: '🌐 Both', desc: 'India + foreign clients' },
                         ].map(opt => (h("button", { key: opt.id, type: "button", onClick: () => {
                                 setRegion(opt.id);
                                 if (opt.id === 'india')

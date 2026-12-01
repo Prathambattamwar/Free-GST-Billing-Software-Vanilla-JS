@@ -146,7 +146,7 @@ export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
                     "Payment History ",
                     h(HelpButton, { title: "Payment history", doc: "purchases#payment-history", size: 14 })),
                 h("div", { className: "payment-history" }, payments.map((x, i) => (h("div", { key: x.id || i, className: "payment-row", style: { display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap', outline: editIdx === i ? '2px solid var(--primary)' : undefined } },
-                    h("span", { style: { minWidth: 90 } }, x.date ? new Date(`${x.date}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'),
+                    h("span", { style: { minWidth: 90 } }, x.date ? new Date(`${x.date}T00:00:00`).toLocaleDateString('en-IN') : '-'),
                     h("span", { className: "font-bold", style: { minWidth: 100 } }, formatCurrency(x.amount)),
                     h("span", { className: "text-muted", style: { minWidth: 80 } }, purchasePaymentModeName(x.mode)),
                     (x.reference || x.note) && h("span", { className: "text-muted", style: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } },

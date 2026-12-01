@@ -2,8 +2,8 @@
   "name": "GST Billing Software",
   "short_name": "GST Billing",
   "description": "GST billing and business management. Your records are stored locally in this browser profile.",
-  "theme_color": "#1e3a8a",
-  "background_color": "#f5f6f8",
+  "theme_color": "#1e40af",
+  "background_color": "#f8fafc",
   "display": "standalone",
   "display_override": [
     "window-controls-overlay",

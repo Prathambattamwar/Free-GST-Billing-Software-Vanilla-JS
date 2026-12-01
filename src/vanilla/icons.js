@@ -249,5 +249,4 @@ export const History = makeIcon('History');
 export const LockOpen = makeIcon('LockOpen');
 export const PackageCheck = makeIcon('PackageCheck');
 export const ScanBarcode = makeIcon('ScanBarcode');
-export const Scissors = makeIcon('Scissors');
 export const SlidersHorizontal = makeIcon('SlidersHorizontal');

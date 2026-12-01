@@ -128,16 +128,16 @@ export default function QuickSearch({ onClose, navItems, topIds, updateInfo, onN
     const records = useMemo(() => ({
         // v1.10.5 - an invoice opens for editing, as a Dashboard row click does.
         invoices: corpus.bills.map((b) => ({
-            name: b.invoiceNumber || '', label: `${b.invoiceNumber || 'INV-?'} — ${b.clientName || 'No client'}`,
-            hint: b.invoiceDate ? new Date(b.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '', run: () => onEditInvoice(b),
+            name: b.invoiceNumber || '', label: `📄 ${b.invoiceNumber || 'INV-?'} — ${b.clientName || 'No client'}`,
+            hint: b.invoiceDate ? new Date(b.invoiceDate).toLocaleDateString('en-IN') : '', run: () => onEditInvoice(b),
         })),
         clients: corpus.clients.map((c) => ({
-            name: c.name || '', label: `${c.name} — client${c.gstin ? ' · GSTIN: ' + c.gstin : ''}`,
+            name: c.name || '', label: `👤 ${c.name} — client${c.gstin ? ' · GSTIN: ' + c.gstin : ''}`,
             hint: c.phone || c.email || '', run: () => onView('clients'),
         })),
         // v1.10.83 - a product result opens Products, so none while it is hidden.
         products: navItems.some((i) => i.id === 'inventory') ? corpus.products.map((p) => ({
-            name: p.name || '', label: `${p.name} — product${p.hsn ? ' · HSN: ' + p.hsn : ''}`,
+            name: p.name || '', label: `📦 ${p.name} — product${p.hsn ? ' · HSN: ' + p.hsn : ''}`,
             hint: trackedStock(p) === null ? '' : trackedStock(p) + ' in stock', run: () => onView('inventory'),
         })) : [],
     }), [corpus, navItems, onEditInvoice, onView]);
@@ -145,7 +145,7 @@ export default function QuickSearch({ onClose, navItems, topIds, updateInfo, onN
         const q = query.trim().toLowerCase();
         const has = (a) => !q || a.label.toLowerCase().includes(q);
         const screens = actions.filter(has);
-        const settings = SETTINGS_JUMPS.map(([s, id]) => ({ label: `Settings → ${s}`, run: () => onSettings(id) })).filter(has);
+        const settings = SETTINGS_JUMPS.map(([s, id]) => ({ label: `⚙️ Settings → ${s}`, run: () => onSettings(id) })).filter(has);
         const howTo = matchHowTo(q).map((h) => ({
             label: h.q, sub: `Opens ${whereLabel(h.go)}`, how: true, run: () => takeMeThere(h.go),
         }));

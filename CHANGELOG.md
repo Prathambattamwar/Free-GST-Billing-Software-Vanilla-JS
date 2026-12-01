@@ -1,32 +1,4 @@
-## v1.12.7 — Restore the full sidebar navigation
-- Removed the persisted icon-only auto-hide mode from the main desktop shell.
-- Restored the labelled 228px sidebar and removed the old 64px content offset that could clip the left side of the dashboard.
-- The old `freegstbill_sidebarAutoHide` display preference is reset to `0`; invoice/customer records and other saved data are not touched.
-- Hid the obsolete sidebar auto-hide toggle so the menu cannot unexpectedly collapse again.
-- Bumped the service-worker cache key to `1.12.7-sidebar-restored`.
-
 # Changelog
-
-## v1.12.6 — Browser syntax correction
-- Fixed missing closing parentheses in the Dashboard, Invoice Generator and Print Preview component return trees. Chromium was rejecting these files with `SyntaxError: Unexpected token ';'`, which prevented the app module from starting.
-- Incremented the service-worker cache key to `1.12.6-dashboard-syntax-fix` so GitHub Pages clients fetch the corrected modules.
-- Verified all 171 JavaScript modules with a Chromium-compatible parser; no syntax errors remain.
-- Preserved IndexedDB, localStorage and business records; no data-clearing migration was added.
-
-## v1.12.3 — Startup recovery fix
-- Replaced the 5-second automatic boot retry with a 30-second startup window to avoid false failures on cold GitHub Pages loads.
-- Added diagnostics for missing modules, IndexedDB startup and blocked browser resources.
-- Added safe cached-file recovery that unregisters service workers and clears only the app cache; it does not delete IndexedDB business data.
-- Added main-module startup phase markers and aligned navy RGB theme tokens.
-
-
-## v1.12.2 — Compact accounting UI refresh
-
-- Refined the shared app shell, sidebar, sticky page header, compact controls and restrained navy palette.
-- Standardised underline tabs, KPI strips, export dropdowns, table toolbars, receipt spacing and Cash Book quick-add layout.
-- Streamlined document editor actions and added responsive fit-to-width live preview using ResizeObserver.
-- Preserved the Vanilla JS architecture, existing form bindings, E-Way Bill connector and print/PDF templates.
-
 
 ## v1.12.1 — Ship-to aware E-Way Bill payloads
 
@@ -134,16 +106,3 @@
 
 # GST Billing Software — Changelog
 
-
-
-## v1.12.4 — Startup module isolation
-- Lazily load the Invoice Generator behind the existing Suspense fallback instead of importing its PDF/CDN dependency graph during initial app startup.
-- Dashboard and local data startup no longer wait for PDF/HTML canvas libraries.
-- Updated service-worker cache version so browsers fetch the corrected module graph.
-
-
-## v1.12.5 — Defer optional CDN modules
-- Lazy-load the Invoice Generator and invoice preview so PDF and QR-code libraries cannot block initial dashboard startup.
-- Load the XLSX ZIP helper only when exporting or importing .xlsx files.
-- Preserve the same PDF, print, QR, and spreadsheet actions; these dependencies are loaded at the point of use.
-- Bump the service-worker cache version to prevent mixing old and new modules.
