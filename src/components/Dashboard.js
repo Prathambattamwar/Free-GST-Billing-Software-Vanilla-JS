@@ -1,6 +1,6 @@
 import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect, useMemo, useRef } from '../vanilla/dom.js';
-import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from '../vanilla/icons.js';
+import { FileText, FileSpreadsheet, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from '../vanilla/icons.js';
 import HelpButton from './HelpButton.js';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store.js';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils.js';
@@ -2109,13 +2109,18 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                                         h(IndianRupee, { size: 15 }))),
                                     status === 'cancelled' && (h("button", { className: "icon-btn icon-btn-blue", onClick: () => undoCancel(bill), title: "Undo cancel", "aria-label": `Undo cancel of ${bill.invoiceNumber}` },
                                         h(Undo2, { size: 15 }))),
-                                    !readOnly && ['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) && !bill.convertedTo && (h("button", { className: "icon-btn icon-btn-green", onClick: () => onConvert(bill), title: "Convert to Tax Invoice" },
-                                        h(FileText, { size: 15 }))),
+                                    !readOnly && ['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) && !bill.convertedTo && (h("button", {
+                                        className: "icon-btn icon-btn-green",
+                                        onClick: () => onConvert(bill),
+                                        title: bill.invoiceType === 'quotation' ? 'Convert to Pro Forma / Estimate' : 'Convert to Tax Invoice',
+                                        'aria-label': `${bill.invoiceType === 'quotation' ? 'Convert quotation to Pro Forma / Estimate' : 'Convert to Tax Invoice'} — ${bill.invoiceNumber}`
+                                    }, bill.invoiceType === 'quotation' ? h(FileSpreadsheet, { size: 15 }) : h(FileText, { size: 15 }))),
                                     orderOpen && order.leftToSend && (h("button", { className: "icon-btn icon-btn-blue", onClick: () => onConvert(dispatchDraft(bill, bills, 'delivery-challan')), title: "Make delivery challan (send some or all of what is left)", "aria-label": `Make delivery challan from ${bill.invoiceNumber}` },
                                         h(Truck, { size: 15 }))),
                                     orderOpen && order.leftToInvoice && (h("button", { className: "icon-btn icon-btn-green", onClick: () => onConvert(dispatchDraft(bill, bills, 'tax-invoice')), title: "Invoice the rest (everything not yet invoiced, with its challans)", "aria-label": `Invoice the rest of ${bill.invoiceNumber}` },
                                         h(FileText, { size: 15 }))),
                                     h(ActionsMenu, { label: `More actions for ${bill.invoiceNumber}`, items: [
+                                            { label: bill.invoiceType === 'quotation' ? 'Convert to Pro Forma / Estimate' : 'Convert to Tax Invoice', icon: bill.invoiceType === 'quotation' ? FileSpreadsheet : FileText, onClick: () => onConvert(bill), hidden: readOnly || !['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) || !!bill.convertedTo },
                                             { label: 'Duplicate', icon: Copy, onClick: () => onDuplicate(bill) },
                                             // v1.10.85 (#135) - the customer accepted the quotation: their order.
                                             { label: 'Make sales order', icon: ClipboardList, onClick: () => onConvert(bill, 'sales-order'),

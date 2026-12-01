@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.11.0 — Quotation → Pro Forma → Tax Invoice conversion flow
+
+### Document conversion
+- Added a **Convert to Pro Forma / Estimate** action to quotation records in the Quotations register.
+- Added a **Convert to Tax Invoice** action to Pro Forma / Estimate records in the Pro Forma register.
+- Conversions create a new document in the destination register with the source customer, items, quantities, prices, tax settings, terms and notes carried forward; the destination receives its own document number and date.
+- After the new document is saved successfully, the source record is marked as converted, its conversion action is removed, and the original is read-only to prevent duplicate conversion.
+- Delivery Challans retain their existing direct **Convert to Tax Invoice** action; explicit conversions such as Sales Order and dispatch workflows remain unchanged.
+- Updated the app version and service-worker cache key so GitHub Pages clients fetch the new actions and conversion routing.
+
 ## v1.10.99 — Move quotations, proformas and delivery challans out of Invoices
 
 ### Document workflow

@@ -573,14 +573,18 @@ function App() {
         setEditorReturnView(currentView);
         setCurrentView('new');
     };
-    // v1.10.85 (#135) - also quotation -> sales order, and a sales order's
-    // challan / invoice (prepared by utils/salesOrders.js dispatchDraft).
-    const handleConvertToInvoice = (bill, type = 'tax-invoice') => {
+    // v1.11.0 - document conversion follows the document lifecycle:
+    // Quotation -> Pro Forma / Estimate -> Tax Invoice. Delivery Challans
+    // retain their existing direct conversion to Tax Invoice, and callers
+    // such as Sales Orders may still pass an explicit target document type.
+    const handleConvertToInvoice = (bill, type = null) => {
+        const sourceType = bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice';
+        const targetType = type || (sourceType === 'quotation' ? 'proforma' : 'tax-invoice');
         setEditorKey((k) => k + 1);
         sessionStorage.removeItem('gst_invoiceDraft');
         const clone = JSON.parse(JSON.stringify(bill));
         clone._isDuplicate = true;
-        clone._convertToType = clone._convertToType || type;
+        clone._convertToType = clone._convertToType || targetType;
         setEditingBill(clone);
         setEditorInitialType(null);
         setEditorReturnView(currentView);
