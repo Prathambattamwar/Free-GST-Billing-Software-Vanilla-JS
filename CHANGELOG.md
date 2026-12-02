@@ -1,3 +1,9 @@
+## v1.12.17 — Purchase payment status save fix
+
+- Added a payment-only save endpoint for purchase bills, so changing Paid/Partly paid/Unpaid updates only payment history and status without rewriting the entire bill.
+- The endpoint validates payment data, preserves all other purchase fields, and allows payment updates when the accounting period is closed.
+- Improved failure reporting to show the actual validation/storage error and HTTP status instead of a generic message.
+
 
 ## v1.12.16 — Purchase payment status fix (2026-12-02)
 

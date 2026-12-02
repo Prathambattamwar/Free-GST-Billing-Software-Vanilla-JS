@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useRef, lazy, Suspense } from '../vanilla
 import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Eye, ClipboardList, IndianRupee, RotateCcw, FileText } from '../vanilla/icons.js';
 import HelpButton from './HelpButton.js';
 import PageHeader, { BarButton } from './PageHeader.js';
-import { getAllPurchases, savePurchase, deletePurchase, getAllProducts, saveProduct, getProfile, getEnabledModules, getAllPurchaseOrders, savePurchaseOrder, getNextPoNumber, getAllDebitNotes, saveDebitNote } from '../store.js';
+import { getAllPurchases, savePurchase, savePurchasePaymentState, deletePurchase, getAllProducts, saveProduct, getProfile, getEnabledModules, getAllPurchaseOrders, savePurchaseOrder, getNextPoNumber, getAllDebitNotes, saveDebitNote } from '../store.js';
 import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness, isInterstateSupply, localToday, roundQty, splitPurchaseTax, isModuleEnabled, businessKeyOf, getAllUnits, TDS_SECTIONS_2025, tdsSectionsFor, movedSection, sectionOptionLabel, sectionShort } from '../utils.js';
 import { purchaseTdsAmount } from '../utils/tdsTcs.js';
 import { purchaseTotals as calcPurchaseTotal, billFormFromPo, purchaseLineTax, lineDiscountFields, purchaseHasSerial, withBillDiscount } from '../utils/purchaseOrders.js';
@@ -1044,7 +1044,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
         }
         const next = paymentStatus === 'Paid' ? markPurchasePaid(purchase, localToday(), new Date(), mode) : markPurchaseUnpaid(purchase);
         try {
-            await savePurchase(next);
+            await savePurchasePaymentState(next);
             const now = purchaseStatus(next);
             toast(now === paymentStatus ? `Marked ${PURCHASE_STATUS_LABEL[now].toLowerCase()}`
                 : `Now ${PURCHASE_STATUS_LABEL[now].toLowerCase()}: payments you recorded stay. Delete them with the ₹ button.`, now === paymentStatus ? 'success' : 'info');
@@ -1053,8 +1053,11 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
         catch (error) {
             // Surface the API's actual reason (e.g. closed accounting period or
             // an over-payment) instead of hiding every failure behind one toast.
-            const message = String(error?.message || '').trim();
-            toast(message && !/^API error:\s*\d+$/i.test(message) ? message : 'Could not change the status. Please try again.', 'error', 8000);
+            const message = String(error?.message || error?.body?.error || '').trim();
+            console.error('[Purchases] Could not change payment status', { id: purchase?.id, status: paymentStatus, message, httpStatus: error?.status, body: error?.body });
+            toast(message && !/^API error:\s*\d+$/i.test(message)
+                ? `Could not change the status: ${message}`
+                : `Could not change the status (HTTP ${Number(error?.status) || 'unknown'}). Refresh Purchases and try again.`, 'error', 10000);
             loadPurchases();
         }
     };

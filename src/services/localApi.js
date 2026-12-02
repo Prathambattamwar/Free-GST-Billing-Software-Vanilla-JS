@@ -4,9 +4,9 @@
 
 import { templateTotals, clientYearToDate, businessKeyOf, numberSeriesFor, counterKeyFor, nextCounterValue, startFor, formatDocNumber, getFinancialYearLabel, parseLocalDate, INVOICE_TYPES } from '../utils.js';
 import { lockProblem, isLockDate } from '../utils/periodLock.js';
-import { validatePurchasePayments } from '../utils/purchasePayments.js';
+import { validatePurchasePayments, purchasePaid } from '../utils/purchasePayments.js';
 
-const APP_VERSION = '1.12.16';
+const APP_VERSION = '1.12.17';
 // Legacy database name is intentionally preserved so existing browser data remains available.
 const DB_NAME = 'free-gst-billing-local';
 const DB_VERSION = 1;
@@ -296,6 +296,33 @@ async function handleApi(url, init = {}) {
     purchases: 'purchases', 'purchase-orders': 'purchaseOrders', 'cash-book': 'cashBook', profiles: 'profiles',
     'debit-notes': 'debitNotes', 'stock-adjustments': 'stockAdjustments', 'bank-statements': 'bankStatements',
   };
+
+  // Payment-only purchase update. Changing a supplier payment must not rewrite
+  // the whole purchase bill: older bills may contain legacy/optional fields that
+  // are unrelated to payment status. This endpoint merges only the payment data
+  // into the existing record and intentionally remains allowed for a closed
+  // accounting period (payment entries do not change the booked purchase).
+  if (parts[0] === 'purchases' && parts[1] && parts[2] === 'payments' && method === 'POST') {
+    const existing = db.purchases.find((row) => String(row?.id) === String(parts[1]));
+    if (!existing) return errorResponse('This purchase bill could not be found. Refresh Purchases and try again.', 404);
+    const payments = Array.isArray(body?.payments) ? body.payments : null;
+    if (!payments) return errorResponse('Invalid payment history. Please reopen the bill and try again.', 400);
+    const candidate = { ...existing, payments };
+    const paymentProblem = validatePurchasePayments(candidate);
+    if (paymentProblem) return errorResponse(paymentProblem, 400);
+    const allowedStatuses = ['Paid', 'Partial', 'Unpaid'];
+    const requestedStatus = String(body?.paymentStatus || '');
+    if (!allowedStatuses.includes(requestedStatus)) return errorResponse('Invalid purchase payment status.', 400);
+    const next = {
+      ...existing,
+      payments: clone(payments),
+      paidAmount: purchasePaid(candidate),
+      paymentStatus: requestedStatus,
+    };
+    upsert('purchases', next, 'pur');
+    await persist();
+    return response({ success: true, id: existing.id, paymentStatus: next.paymentStatus, paidAmount: next.paidAmount });
+  }
 
   // Main application collections
   if (collectionMap[parts[0]]) {

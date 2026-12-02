@@ -4,7 +4,7 @@ import { h, Fragment } from '../vanilla/dom.js';
 // Dashboard. The maths is in utils/purchasePayments.js (unit-tested).
 import { useState } from '../vanilla/dom.js';
 import { Edit3, Trash2 } from '../vanilla/icons.js';
-import { savePurchase } from '../store.js';
+import { savePurchasePaymentState } from '../store.js';
 import { formatCurrency, localToday } from '../utils.js';
 import { PURCHASE_PAYMENT_MODES, PURCHASE_STATUS_LABEL, OVERPAY_SLACK, purchasePaymentModeName, purchaseTotal, purchaseOwed, purchasePaid, purchaseRcmTax, purchasePaymentDue, purchaseStatus, hasPurchasePayments, validatePurchasePayment, withPurchasePayments, newPurchasePaymentId, } from '../utils/purchasePayments.js';
 import HelpButton from './HelpButton.js';
@@ -28,13 +28,17 @@ export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
         const updated = withPurchasePayments(bill, nextPayments);
         setSaving(true);
         try {
-            await savePurchase(updated);
+            await savePurchasePaymentState(updated);
             setBill(updated);
             onChanged(updated);
             return updated;
         }
         catch (err) {
-            toast(err?.message && !/^API error/.test(err.message) ? err.message : 'Could not save the payment. Try again.', 'error');
+            const message = String(err?.message || err?.body?.error || '').trim();
+            console.error('[Purchases] Could not save supplier payment', { id: bill?.id, message, httpStatus: err?.status, body: err?.body });
+            toast(message && !/^API error/.test(message)
+                ? `Could not save the payment: ${message}`
+                : `Could not save the payment (HTTP ${Number(err?.status) || 'unknown'}). Refresh Purchases and try again.`, 'error', 10000);
             return null;
         }
         finally {

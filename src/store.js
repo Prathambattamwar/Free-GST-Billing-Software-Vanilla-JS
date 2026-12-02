@@ -508,6 +508,21 @@ export const savePurchase = async (purchase) => {
   return purchase;
 };
 
+// Save only the supplier-payment portion of an existing purchase. This avoids
+// resubmitting unrelated legacy bill fields when the user changes Paid/Unpaid
+// or records/edits a supplier payment.
+export const savePurchasePaymentState = async (purchase) => {
+  if (!purchase?.id) throw new Error('This purchase bill has no saved ID. Refresh Purchases and try again.');
+  const result = await apiFetch(`${API}/purchases/${encodeURIComponent(purchase.id)}/payments`, {
+    method: 'POST',
+    body: JSON.stringify({
+      payments: Array.isArray(purchase.payments) ? purchase.payments : [],
+      paymentStatus: purchase.paymentStatus || 'Unpaid',
+    }),
+  });
+  return { ...purchase, paidAmount: Number(result?.paidAmount) || 0, paymentStatus: result?.paymentStatus || purchase.paymentStatus };
+};
+
 export const deletePurchase = async (id) => {
   return apiFetch(`${API}/purchases/${encodeURIComponent(id)}`, { method: 'DELETE' });
 };
