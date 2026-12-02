@@ -1,4 +1,11 @@
 # Changelog
+
+## v1.12.9 — Startup guard fix
+- Fixed a false startup-failure screen that could appear when IndexedDB initialization took longer than the old 5-second guard timeout.
+- The application entry module now explicitly signals when its full JavaScript module graph has loaded.
+- Startup recovery now waits longer for slow GitHub Pages/CDN module loading and does not automatically reload while the app is initializing local browser data.
+- Added a specific slow-startup message that does not clear browser data.
+
 ## v1.12.8 — Prevent empty extra pages in WhatsApp/PDF sharing
 
 - Separate Terms pages are only rendered when Terms or Notes are enabled and contain printable text. This prevents hidden/disabled T&C settings from creating a blank page.

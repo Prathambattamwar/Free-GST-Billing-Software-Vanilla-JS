@@ -8,6 +8,13 @@ import { toast } from './components/Toast.js';
 import { logProblem } from './utils/problemLog.js';
 import { isChunkLoadError } from './utils/errorReport.js';
 
+// Tell the static startup guard that the full ESM graph loaded and the app
+// entry point is running. Database initialization may legitimately take
+// longer than a few seconds when existing browser data needs to be opened.
+window.__fgsbEntryStarted = true;
+window.__fgsbEntryStartedAt = Date.now();
+try { sessionStorage.removeItem('fgsb-boot-retry'); } catch { /* storage blocked */ }
+
 // Intercept legacy /api/* calls and store business data in this browser's IndexedDB.
 installLocalApi();
 // Static browser edition: register the hand-written service worker directly.
