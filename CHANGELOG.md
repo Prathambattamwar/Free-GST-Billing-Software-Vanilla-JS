@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.12.4 — Template selection and legacy controls stay in sync
+
+- Fixed the template priority: the selected Print & PDF gallery layout now applies to old and new invoices by default. Only a template explicitly selected in that invoice's Customize panel can override the gallery.
+- Removed the legacy migration that treated any historical `pdfStyle` string as a per-invoice override; older releases often copied the global style into saved invoices, which masked later gallery selections.
+- Synchronized the older **PDF template style** dropdown with the new Invoices gallery so either control changes the actual rendered layout.
+- Corrected the per-invoice template chips so **Use Settings template** visibly remains selected unless a per-invoice override is explicitly enabled.
+- Bumped the app and service-worker cache versions to force deployed clients to load the corrected renderer.
+
+## v1.12.3 — Template selection reaches the invoice renderer
+
+- Fixed missing header hooks: the Modern and Minimal invoice header renderers now expose template target classes, so the gallery's header/layout rules actually apply to the invoice body and generated PDFs.
+- Separated the Print & PDF gallery default from per-invoice style overrides. New invoices and restored drafts follow the currently selected gallery template; an explicitly selected per-invoice template still wins, and legacy saved invoices retain their historical override.
+- The same resolved template is now used for the visible preview, PDF paper orientation, Save & Download, WhatsApp and Drive flows.
+- Print-settings changes dispatch a same-tab update event, refreshing mounted invoice previews without requiring a reload.
+- Added a `data-document-template` attribute to sheet invoice previews for reliable template diagnostics and bumped the service-worker cache version.
+
 ## v1.12.2 — Single-copy invoice downloads and fit-to-page PDF layout
 
 - Save & Download, Saved Invoices archive PDFs, WhatsApp PDFs and Google Drive invoice PDFs now contain one canonical invoice copy. The Original / Duplicate / Triplicate option remains active for explicit printing and auto-printing.

@@ -336,6 +336,14 @@ export const PRINT_SETTINGS_EVENT = 'fgsb:print-settings';
 export function savePrintSettings(settings) {
   try {
     localStorage.setItem('gst_printSettings', JSON.stringify(settings));
+    // Same-tab localStorage writes do not emit the browser's `storage` event.
+    // Notify mounted invoice previews so a template selected in Settings is
+    // reflected immediately, without requiring a full reload or new invoice.
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      try {
+        window.dispatchEvent(new CustomEvent(PRINT_SETTINGS_EVENT, { detail: { settings } }));
+      } catch { window.dispatchEvent(new Event(PRINT_SETTINGS_EVENT)); }
+    }
     return true;
   } catch { return false; }
 }

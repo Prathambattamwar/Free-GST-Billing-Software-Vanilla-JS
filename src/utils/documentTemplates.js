@@ -53,7 +53,13 @@ export function getDocumentTemplate(templateId) {
 }
 
 export function getDocumentTemplateId(category, settings = {}, options = {}) {
-  const explicit = normalizeDocumentTemplateId(options?.pdfStyle);
+  // The Print & PDF gallery is the source of truth for all documents unless
+  // the user explicitly chooses a one-off style in that document's Customize
+  // panel. Legacy `pdfStyle` values from older releases were often copied from
+  // global defaults, so treating an unflagged value as an override prevented
+  // newly selected gallery templates from ever taking effect on old invoices.
+  const explicitAllowed = options?.pdfStyleOverrideEnabled === true;
+  const explicit = explicitAllowed ? normalizeDocumentTemplateId(options?.pdfStyle) : '';
   if (explicit) return explicit;
 
   const saved = normalizeDocumentTemplateId(settings?.documentTemplates?.[category]);

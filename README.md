@@ -25,10 +25,10 @@ The E-Way Bills register and PHP GSP gateway setup are documented in [SETUP_EWAY
 
 ## Document template gallery
 
-Open **Settings → Print & PDF → Document templates** to choose a design from the 15-template gallery. The gallery has separate **Invoices**, **Purchases** and **Quotations** tabs, and the preview updates when a template is selected.
+Open **Settings → Print & PDF → Document templates** to choose a design from the 15-template gallery. The gallery has separate **Invoices**, **Purchases** and **Quotations** tabs. The selected template updates the invoice preview and is used by the matching PDF generation path.
 
 - Invoice and quotation templates use the shared document preview and PDF renderer, so existing GST calculations and invoice totals are unchanged.
 - Purchase templates apply to supplier purchase-bill PDFs and purchase-order PDFs.
 - **Landscape Template** switches A4/A5 sheets to landscape while leaving thermal and custom paper sizes unchanged.
 - **MRP + Discount** adds the item's MRP column. **Elegant with Images** lets you attach an optional compressed photo to each invoice/quotation line item from the editor.
-- Existing invoice-specific print-style choices are retained; legacy styles are mapped to the closest gallery design. Business-type presets continue to update the invoice template.
+- An explicitly selected per-invoice style remains available as an override. Otherwise new invoices and restored drafts follow the template selected in Print & PDF. Older saved invoices keep their historical per-invoice style. Business-type presets continue to update the invoice template.

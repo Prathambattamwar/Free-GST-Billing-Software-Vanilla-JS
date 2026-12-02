@@ -7,7 +7,7 @@ import InvoicePreview from './InvoicePreview.js';
 import { getProfile, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getBusinessType } from '../store.js';
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings.js';
 import HelpButton from './HelpButton.js';
-import { DOCUMENT_TEMPLATE_CATEGORIES, DOCUMENT_TEMPLATES, getDocumentTemplateId } from '../utils/documentTemplates.js';
+import { DOCUMENT_TEMPLATE_CATEGORIES, DOCUMENT_TEMPLATES, getDocumentTemplateId, normalizeDocumentTemplateId } from '../utils/documentTemplates.js';
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
 // layout tweaks in one click. Users can still edit every individual
@@ -217,14 +217,23 @@ export default function PrintSettings() {
     };
     const selectedDocumentTemplate = getDocumentTemplateId(templateCategory, settings);
     const selectDocumentTemplate = (templateId) => {
+        const selected = DOCUMENT_TEMPLATES.find((item) => item.id === templateId);
         const documentTemplates = {
             ...DEFAULT_PRINT_SETTINGS.documentTemplates,
             ...(settings.documentTemplates || {}),
             [templateCategory]: templateId,
         };
-        set({ documentTemplates });
+        // The legacy PDF-template dropdown still exists lower in this panel.
+        // Keep its value aligned with the invoice gallery so both controls
+        // communicate the same active render style rather than appearing to
+        // disagree after a card is selected.
+        const patch = { documentTemplates };
+        if (templateCategory === 'invoice' && selected?.baseStyle) {
+            patch.pdfTemplate = selected.baseStyle;
+        }
+        set(patch);
         const label = DOCUMENT_TEMPLATE_CATEGORIES.find((item) => item.id === templateCategory)?.label || 'document';
-        toast(`${DOCUMENT_TEMPLATES.find((item) => item.id === templateId)?.name || 'Template'} applied to ${label.toLowerCase()}`, 'success');
+        toast(`${selected?.name || 'Template'} applied to ${label.toLowerCase()}`, 'success');
     };
     const previewInvoiceType = templateCategory === 'quotation' ? 'quotation' : 'tax-invoice';
     const previewTitleOptions = templateCategory === 'purchase' ? { customTitle: 'PURCHASE ORDER' } : {};
@@ -752,7 +761,7 @@ export default function PrintSettings() {
                                         }, style: { fontSize: '0.78rem' } }))),
                                 h(ToggleRow, { label: "Hide invoice header block", value: settings.letterheadHideHeader, onChange: v => set({ letterheadHideHeader: v }), hint: "When letterhead already has your business info, hide the generated header block to avoid duplication." })))),
                         h(SettingGroup, { title: "PDF template style (visual design)", doc: "print-settings#template" },
-                            h(SelectRow, { label: "Template", value: settings.pdfTemplate, onChange: v => set({ pdfTemplate: v }), options: [
+                            h(SelectRow, { label: "Template", value: settings.pdfTemplate, onChange: v => set({ pdfTemplate: v, documentTemplates: { ...DEFAULT_PRINT_SETTINGS.documentTemplates, ...(settings.documentTemplates || {}), invoice: normalizeDocumentTemplateId(v) || 'modern' } }), options: [
                                     ['modern', 'Modern (colorful header · default)'],
                                     ['classic', 'Classic (professional / conservative)'],
                                     ['minimal', 'Minimal (clean / whitespace)'],
@@ -760,7 +769,7 @@ export default function PrintSettings() {
                                     ['minimalist', 'Minimalist (grayscale + Inter)'],
                                     ['boxed', 'Boxed grid (ruled boxes, like a quotation pad)'],
                                     ['tally', 'Tally style (order boxes, HSN tax summary, declaration)'],
-                                ], hint: "Changes the header block and table styling of the A4/A5 PDF. Thermal receipts use their own compact template." })),
+                                ], hint: "Also updates the Invoices template gallery selection, so this older control and the gallery always stay in sync. Thermal receipts use their own compact template." })),
                         h(SettingGroup, { title: "Print darkness", doc: "print-settings#print-darkness" },
                             h(ToggleRow, { label: "Force darker text on printed PDF", value: settings.pdfDarkenOnPrint, onChange: v => set({ pdfDarkenOnPrint: v }), hint: "Fixes light-gray labels + addresses fading on paper printers. Applies automatically when generating the PDF (screen view is unchanged). Turn off if your printer already prints greys crisply." })),
                         h(SettingGroup, { title: "PDF font scale", doc: "print-settings#pdf-font-scale" },

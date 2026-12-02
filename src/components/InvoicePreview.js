@@ -5,7 +5,7 @@ import SignatureImages from './SignatureImages.js';
 import DOMPurify from 'dompurify';
 import { numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, htmlHasText, splitNumberedTerms, invoiceOptionOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils.js';
 import { getEnabledModules } from '../store.js';
-import { getPrintSettings, getLabel, formatCurrencyEx, formatDate } from '../utils/printSettings.js';
+import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, PRINT_SETTINGS_EVENT } from '../utils/printSettings.js';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout.js';
 import { exportDeclaration } from '../utils/lut.js';
 import { purposeCodeText } from '../utils/purposeCodes.js';
@@ -19,6 +19,16 @@ import { fitItemTable } from '../utils/invoiceFit.js';
 // duplicate id on the page — HTML-invalid + could confuse getElementById
 // lookups.
 const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, templateCategory: templateCategoryProp = '' }, ref) => {
+    const [, refreshPrintSettings] = useState(0);
+    useEffect(() => {
+        const refresh = () => refreshPrintSettings(value => value + 1);
+        window.addEventListener(PRINT_SETTINGS_EVENT, refresh);
+        window.addEventListener('storage', refresh);
+        return () => {
+            window.removeEventListener(PRINT_SETTINGS_EVENT, refresh);
+            window.removeEventListener('storage', refresh);
+        };
+    }, []);
     const invoiceRootRef = useRef(null);
     const assignInvoiceRootRef = useMemo(() => (node) => {
         invoiceRootRef.current = node;
@@ -326,14 +336,14 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     const orderDetails = filledOrderDetails(details || {});
     // Header renderers per style
     const renderModernHeader = () => (h(Fragment, null,
-        h("div", { style: { background: accent, padding: '1.5rem 2rem', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' } },
+        h("div", { className: "inv-template-header inv-header-modern", style: { background: accent, padding: '1.5rem 2rem', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 0 } },
             h("div", null,
                 showLogo && profile?.logo && (h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.5rem', display: 'block', filter: 'brightness(0) invert(1)' } })),
-                h("h1", { style: { fontSize: '1.4rem', fontWeight: 800, margin: 0, letterSpacing: '0.08em' } }, customTitle),
+                h("h1", { className: "inv-title", style: { fontSize: '1.4rem', fontWeight: 800, margin: 0, letterSpacing: '0.08em' } }, customTitle),
                 invoiceType === 'proforma' && (h("p", { style: { fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', fontStyle: 'italic', margin: '0.25rem 0 0' } }, "For estimation purposes only"))),
             h("div", { style: { textAlign: 'right' } },
-                showBusinessName && h("h2", { style: { fontSize: '1rem', fontWeight: 700, margin: '0 0 0.25rem' } }, profile?.businessName || 'Your Business'),
-                h("div", { style: { fontSize: '0.7rem', color: 'rgba(255,255,255,0.85)', lineHeight: 1.6 } },
+                showBusinessName && h("h2", { className: "inv-business-name", style: { fontSize: '1rem', fontWeight: 700, margin: '0 0 0.25rem' } }, profile?.businessName || 'Your Business'),
+                h("div", { className: "inv-business-details", style: { fontSize: '0.7rem', color: 'rgba(255,255,255,0.85)', lineHeight: 1.6 } },
                     showBusinessAddress && profile?.address && h("p", { style: { margin: 0 } }, profile.address),
                     showBusinessAddress && (profile?.city || profile?.pin) && h("p", { style: { margin: 0 } }, [profile.city, profile.pin].filter(Boolean).join(' - ')),
                     showState && profile?.state && h("p", { style: { margin: 0 } }, profile.state),
@@ -345,7 +355,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                     showBusinessPhone && profile?.phone && h("p", { style: { margin: 0 } },
                         "Ph: ",
                         profile.phone)))),
-        h("div", { style: { display: 'flex', justifyContent: 'space-between', padding: '0.75rem 2rem', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' } },
+        h("div", { className: "inv-template-meta", style: { display: 'flex', justifyContent: 'space-between', padding: '0.75rem 2rem', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' } },
             h("div", { style: { display: 'flex', gap: '1.5rem', fontSize: '0.78rem' } },
                 showInvoiceNumber && h("span", null,
                     h("strong", { style: { color: '#64748b' } }, "No."),
@@ -366,12 +376,12 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             invoiceType === 'credit-note' && details?.originalInvoiceRef && (h("span", { style: { fontSize: '0.75rem', color: '#64748b' } },
                 "Against: ",
                 h("strong", { style: { color: '#334155' } }, details.originalInvoiceRef))))));
-    const renderMinimalHeader = () => (h("div", { style: { padding: '2rem 2rem 1rem' } },
+    const renderMinimalHeader = () => (h("div", { className: "inv-template-header inv-header-minimal", style: { padding: '2rem 2rem 1rem', marginBottom: 0 } },
         h("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' } },
             h("div", null,
                 showLogo && profile?.logo && (h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.5rem', display: 'block' } })),
-                showBusinessName && h("h2", { style: { fontSize: '0.95rem', fontWeight: 700, color: '#1e293b', margin: 0 } }, profile?.businessName || 'Your Business'),
-                h("div", { style: { fontSize: '0.7rem', color: '#475569', lineHeight: 1.6, marginTop: '0.25rem' } },
+                showBusinessName && h("h2", { className: "inv-business-name", style: { fontSize: '0.95rem', fontWeight: 700, color: '#1e293b', margin: 0 } }, profile?.businessName || 'Your Business'),
+                h("div", { className: "inv-business-details", style: { fontSize: '0.7rem', color: '#475569', lineHeight: 1.6, marginTop: '0.25rem' } },
                     showBusinessAddress && profile?.address && h("p", { style: { margin: 0 } }, profile.address),
                     showBusinessAddress && (profile?.city || profile?.pin) && h("p", { style: { margin: 0 } }, [profile.city, profile.pin].filter(Boolean).join(' - ')),
                     showState && profile?.state && h("p", { style: { margin: 0 } }, profile.state),
@@ -384,7 +394,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         "Ph: ",
                         profile.phone))),
             h("div", { style: { textAlign: 'right' } },
-                h("h1", { style: { fontSize: '1.1rem', fontWeight: 700, color: accent, margin: '0 0 0.5rem', letterSpacing: '0.05em' } }, customTitle),
+                h("h1", { className: "inv-title", style: { fontSize: '1.1rem', fontWeight: 700, color: accent, margin: '0 0 0.5rem', letterSpacing: '0.05em' } }, customTitle),
                 h("div", { style: { fontSize: '0.78rem', color: '#64748b', lineHeight: 1.8 } },
                     showInvoiceNumber && h("p", { style: { margin: 0 } }, details?.invoiceNumber),
                     showInvoiceDate && h("p", { style: { margin: 0 } }, details?.invoiceDate ? fmtDate(details.invoiceDate) : ''),
@@ -401,7 +411,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         h("div", { style: { borderBottom: `1.5px solid ${accent}`, marginBottom: '0' } })));
     const renderClassicHeader = () => (h(Fragment, null,
         h("div", { style: { height: '6px', background: `linear-gradient(90deg, ${accent}, ${accent}cc, ${accent}88)` } }),
-        h("div", { className: "inv-header" },
+        h("div", { className: "inv-header inv-template-header inv-header-classic" },
             h("div", { className: "inv-header-left" },
                 showLogo && profile?.logo && (h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.75rem', display: 'block' } })),
                 h("h1", { className: "inv-title", style: { color: accent } }, customTitle),
@@ -994,7 +1004,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn,
         },
     } : null;
-    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-user-colors": _ps_final.userColorsEnabled ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
+    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-document-template": templateId, "data-user-colors": _ps_final.userColorsEnabled ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
         cancelled && (h("div", { "aria-hidden": "true", style: {
                 position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',

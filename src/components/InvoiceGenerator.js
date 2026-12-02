@@ -4,7 +4,7 @@ import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { saveBill, deleteBill, applyStockChanges, getNextInvoiceNumber, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType } from '../store.js';
 import { INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, printedSubtotal, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, amountDue, salesSign, SALES_INVOICE_TYPES } from '../utils.js';
-import { getPrintSettings, savePrintSettings } from '../utils/printSettings.js';
+import { getPrintSettings, savePrintSettings, PRINT_SETTINGS_EVENT } from '../utils/printSettings.js';
 import { getDocumentTemplateId, getDocumentPaperSize, DOCUMENT_TEMPLATES } from '../utils/documentTemplates.js';
 import { fitItemTable } from '../utils/invoiceFit.js';
 import { openWhatsAppShare } from '../utils/share.js';
@@ -175,6 +175,7 @@ const DEFAULT_OPTIONS = {
     // Empty means use the document-type template selected in Print & PDF Settings.
     // Older saved invoices retain their own explicit style override.
     pdfStyle: '',
+    pdfStyleOverrideEnabled: false,
     // v1.10.22 — invoice-level (whole-bill) discount. Treated as a cash
     // discount / trade allowance applied AFTER tax. Doesn't affect the
     // GSTR-1 taxable value (which per Section 15(3) requires pre-supply
@@ -201,7 +202,7 @@ const stripLutOptions = (o) => { LUT_OPTION_KEYS.forEach((k) => { delete o[k]; }
 // Template overrides belong to one invoice only. The gallery selection in
 // Print & PDF settings is the global default; never let an old per-invoice
 // choice leak into the next invoice through localStorage or server defaults.
-const stripDocumentTemplateOverride = (o) => { if (o && typeof o === 'object') delete o.pdfStyle; return o; };
+const stripDocumentTemplateOverride = (o) => { if (o && typeof o === 'object') { delete o.pdfStyle; delete o.pdfStyleOverrideEnabled; } return o; };
 const lutOptionsOf = (o) => Object.fromEntries(LUT_OPTION_KEYS.filter((k) => k in (o || {})).map((k) => [k, o[k]]));
 const ACCENT_PRESETS = [
     { color: '#1e40af', label: 'Blue' },
@@ -519,6 +520,16 @@ function fitSpacersToOnePage(container, pageWmm, pageHmm, ps) {
     return () => undo.reverse().forEach((f) => f());
 }
 export default function InvoiceGenerator({ onBack, profile: profileProp, editingBill, initialType = null, hideDocumentType = false }) {
+    const [, refreshPrintSettings] = useState(0);
+    useEffect(() => {
+        const refresh = () => refreshPrintSettings(value => value + 1);
+        window.addEventListener(PRINT_SETTINGS_EVENT, refresh);
+        window.addEventListener('storage', refresh);
+        return () => {
+            window.removeEventListener(PRINT_SETTINGS_EVENT, refresh);
+            window.removeEventListener('storage', refresh);
+        };
+    }, []);
     useEffect(() => {
         if (getGoogleDriveClientId()) prepareGoogleDriveConnect().catch((error) => console.warn('[Google Drive] Sign-in setup could not preload:', error?.message || error));
     }, []);
@@ -792,7 +803,15 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     const warnedLongNumber = useRef(false);
     const typeConfig = INVOICE_TYPES[invoiceType];
     const activeDocumentCategory = invoiceType === 'quotation' ? 'quotation' : 'invoice';
-    const activeDocumentTemplateId = getDocumentTemplateId(activeDocumentCategory, getPrintSettings(), invoiceOptions);
+    const invoicePreviewOptions = {
+        ...invoiceOptions,
+        // The gallery selection applies to every invoice by default. Only a
+        // positive flag set by the per-invoice Customize control may override it.
+        // Old saved pdfStyle strings are ignored because older releases copied
+        // the global style into each invoice, making gallery changes ineffective.
+        pdfStyleOverrideEnabled: invoiceOptions.pdfStyleOverrideEnabled === true,
+    };
+    const activeDocumentTemplateId = getDocumentTemplateId(activeDocumentCategory, getPrintSettings(), invoicePreviewOptions);
     const showGST = invoiceOptions.showGST;
     // Tax label and rate presets follow the seller's country, not the client's, since
     // the seller charges and remits the tax. Sellers without a country fall back to India.
@@ -1166,6 +1185,14 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 }
                 catch {
                     mergedOpts = { ...DEFAULT_OPTIONS, showRoundOff: false, ...d.invoiceOptions };
+                }
+                // Older saved invoices may contain an unflagged `pdfStyle`.
+                // Previous releases copied the global print style into each
+                // invoice, so this is not evidence of a one-off override. Keep
+                // the gallery as the source of truth unless the explicit flag
+                // was saved by the per-invoice Customize control.
+                if (d.invoiceOptions.pdfStyleOverrideEnabled === undefined) {
+                    mergedOpts.pdfStyleOverrideEnabled = false;
                 }
                 // Backfilling only happens if the bill genuinely has no snapshot.
                 // Check d.invoiceOptions directly (not mergedOpts) to sidestep any
@@ -2345,8 +2372,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         // Thermal formats use a tall single-column layout — the InvoicePreview
         // component branches on options.paperSize CSS class to render compact.
         const templateCategory = invoiceType === 'quotation' ? 'quotation' : 'invoice';
-        const templateId = getDocumentTemplateId(templateCategory, getPrintSettings(), invoiceOptions);
-        const paperKey = getDocumentPaperSize(templateCategory, templateId, invoiceOptions.paperSize);
+        const templateId = getDocumentTemplateId(templateCategory, getPrintSettings(), invoicePreviewOptions);
+        const paperKey = getDocumentPaperSize(templateCategory, templateId, invoicePreviewOptions.paperSize);
         const paperCfg = getPaperSize(paperKey, invoiceOptions);
         // jsPDF orientation defaults to 'portrait' if the paper config doesn't
         // specify it, so pre-v1.8.3 saved bills keep rendering portrait.
@@ -4082,7 +4109,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             h("label", { className: "form-label" },
                                 "PDF Style ",
                                 h(HelpButton, { title: "PDF Style", doc: "invoice-options#style", size: 16 })),
-                            h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' } }, [ { id: '', label: 'Use Settings template', desc: 'Use the template selected in Print & PDF Settings' }, ...DOCUMENT_TEMPLATES.map(t => ({ id: t.id, label: t.name, desc: t.vibe })) ].map(s => (h("button", { key: s.id || 'gallery', type: "button", className: (invoiceOptions.pdfStyle || '') === s.id ? 'type-chip type-chip-active' : 'type-chip', onClick: () => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id })), title: s.desc }, s.label))))),
+                            h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' } }, [ { id: '', label: 'Use Settings template', desc: 'Use the template selected in Print & PDF Settings' }, ...DOCUMENT_TEMPLATES.map(t => ({ id: t.id, label: t.name, desc: t.vibe })) ].map(s => (h("button", { key: s.id || 'gallery', type: "button", className: (s.id ? invoiceOptions.pdfStyleOverrideEnabled === true && invoiceOptions.pdfStyle === s.id : invoiceOptions.pdfStyleOverrideEnabled !== true) ? 'type-chip type-chip-active' : 'type-chip', onClick: () => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id, pdfStyleOverrideEnabled: !!s.id })), title: s.desc }, s.label))))),
                         h("div", { className: "form-group", style: { marginBottom: '0.75rem' } },
                             h("label", { className: "form-label" },
                                 "Accent Color ",
@@ -4814,8 +4841,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             transformOrigin: 'top left',
                         }
                     },
-                        h(InvoicePreview, { ref: printRef, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, options: invoiceOptions, cancelled: editingBill?.status === 'cancelled', einvoice: einvoice }))))),
-        h(PrintPreviewModal, { isOpen: showPrintPreview, onClose: () => setShowPrintPreview(false), onPrint: printFromPreview, onDownloadPdf: generatePDF, cancelled: editingBill?.status === 'cancelled', einvoice: einvoice, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, invoiceOptions: invoiceOptions }),
+                        h(InvoicePreview, { ref: printRef, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, options: invoicePreviewOptions, cancelled: editingBill?.status === 'cancelled', einvoice: einvoice }))))),
+        h(PrintPreviewModal, { isOpen: showPrintPreview, onClose: () => setShowPrintPreview(false), onPrint: printFromPreview, onDownloadPdf: generatePDF, cancelled: editingBill?.status === 'cancelled', einvoice: einvoice, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, invoiceOptions: invoicePreviewOptions }),
         leaveModal && (h("div", { className: "modal-overlay", onClick: leaveActions.cancel },
             h("div", { className: "modal-content", onClick: e => e.stopPropagation(), style: { maxWidth: '460px' } },
                 h("h3", { style: { marginTop: 0 } },
