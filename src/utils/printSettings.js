@@ -133,7 +133,8 @@ export const DEFAULT_PRINT_SETTINGS = {
   // paths exist: `corporate` → classic + CSS class variant,
   // `minimalist` → minimal + CSS class variant. See InvoicePreview.jsx
   // `pdfStyleRaw` mapping (audit L8 comment fix). --
-  pdfTemplate: 'modern',     // 'modern' | 'classic' | 'minimal' | 'corporate' | 'minimalist'
+  pdfTemplate: 'modern',     // Legacy invoice-level default; new documents use documentTemplates below.
+  documentTemplates: { invoice: 'modern', purchase: 'professional', quotation: 'elegant' },
 
   // -- Company letterhead --
   letterheadEnabled: false,
@@ -303,10 +304,19 @@ export const DEFAULT_PRINT_SETTINGS = {
 export function getPrintSettings() {
   try {
     const raw = localStorage.getItem('gst_printSettings');
-    if (!raw) return { ...DEFAULT_PRINT_SETTINGS };
-    return { ...DEFAULT_PRINT_SETTINGS, ...JSON.parse(raw) };
+    if (!raw) return { ...DEFAULT_PRINT_SETTINGS, documentTemplates: { ...DEFAULT_PRINT_SETTINGS.documentTemplates } };
+    const saved = JSON.parse(raw) || {};
+    const savedTemplates = saved.documentTemplates && typeof saved.documentTemplates === 'object'
+      ? saved.documentTemplates : {};
+    const documentTemplates = { ...DEFAULT_PRINT_SETTINGS.documentTemplates, ...savedTemplates };
+    // Migration: old releases stored only `pdfTemplate`. Keep that choice for
+    // invoices unless the user has already selected a gallery template.
+    if (!Object.prototype.hasOwnProperty.call(savedTemplates, 'invoice') && saved.pdfTemplate) {
+      documentTemplates.invoice = saved.pdfTemplate;
+    }
+    return { ...DEFAULT_PRINT_SETTINGS, ...saved, documentTemplates };
   } catch {
-    return { ...DEFAULT_PRINT_SETTINGS };
+    return { ...DEFAULT_PRINT_SETTINGS, documentTemplates: { ...DEFAULT_PRINT_SETTINGS.documentTemplates } };
   }
 }
 
@@ -553,7 +563,22 @@ export const BUSINESS_PRESETS = {
 export function applyBusinessPreset(currentSettings, presetKey) {
   const preset = BUSINESS_PRESETS[presetKey];
   if (!preset) return currentSettings;
-  return { ...currentSettings, ...preset.patch };
+  const next = { ...currentSettings, ...preset.patch };
+  // Business presets still declare the legacy `pdfTemplate` field. Keep the
+  // invoice gallery selection in sync so applying a preset continues to have
+  // the same visible effect after the per-document template gallery upgrade.
+  const presetTemplate = {
+    modern: 'modern', minimalist: 'elegant', minimal: 'elegant',
+    classic: 'classic', corporate: 'professional', boxed: 'evergreen', tally: 'legend',
+  }[preset.patch.pdfTemplate];
+  if (presetTemplate) {
+    next.documentTemplates = {
+      ...DEFAULT_PRINT_SETTINGS.documentTemplates,
+      ...(currentSettings.documentTemplates || {}),
+      invoice: presetTemplate,
+    };
+  }
+  return next;
 }
 
 // Sample invoice for the Test Print button — uses the user's real business

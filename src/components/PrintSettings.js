@@ -7,6 +7,7 @@ import InvoicePreview from './InvoicePreview.js';
 import { getProfile, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getBusinessType } from '../store.js';
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings.js';
 import HelpButton from './HelpButton.js';
+import { DOCUMENT_TEMPLATE_CATEGORIES, DOCUMENT_TEMPLATES, getDocumentTemplateId } from '../utils/documentTemplates.js';
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
 // layout tweaks in one click. Users can still edit every individual
@@ -201,6 +202,7 @@ export default function PrintSettings() {
     // change they're making. Sticky preview on the right stays in view as
     // they scroll settings on the left.
     const [previewMode, setPreviewMode] = useState('pdf'); // 'pdf' | 'thermal' | 'both'
+    const [templateCategory, setTemplateCategory] = useState('invoice');
     useEffect(() => { getProfile().then(setProfile).catch(() => { }); }, []);
     // v1.10.86 - Settings → Company → Business type sets the print style too.
     useEffect(() => {
@@ -213,6 +215,19 @@ export default function PrintSettings() {
         setSettings(next);
         savePrintSettings(next);
     };
+    const selectedDocumentTemplate = getDocumentTemplateId(templateCategory, settings);
+    const selectDocumentTemplate = (templateId) => {
+        const documentTemplates = {
+            ...DEFAULT_PRINT_SETTINGS.documentTemplates,
+            ...(settings.documentTemplates || {}),
+            [templateCategory]: templateId,
+        };
+        set({ documentTemplates });
+        const label = DOCUMENT_TEMPLATE_CATEGORIES.find((item) => item.id === templateCategory)?.label || 'document';
+        toast(`${DOCUMENT_TEMPLATES.find((item) => item.id === templateId)?.name || 'Template'} applied to ${label.toLowerCase()}`, 'success');
+    };
+    const previewInvoiceType = templateCategory === 'quotation' ? 'quotation' : 'tax-invoice';
+    const previewTitleOptions = templateCategory === 'purchase' ? { customTitle: 'PURCHASE ORDER' } : {};
     // v1.10.36 — Business-type awareness for "Recommended for" tags AND
     // for actually HIDING options that are irrelevant to the active
     // business type. Reported: "if I have selected freelance why it is
@@ -442,6 +457,12 @@ export default function PrintSettings() {
                     h("span", { style: { fontSize: '0.85rem' } }, "\u2139"),
                     HIDDEN_HINT,
                     h("button", { type: "button", className: "btn btn-secondary", style: { fontSize: '0.72rem', padding: '0.2rem 0.55rem', marginLeft: 'auto' }, onClick: () => set({ activeBusinessPresetId: '' }), title: "Clear business type to see every option regardless of relevance" }, "Show all options"))),
+                h(DocumentTemplateGallery, {
+                    category: templateCategory,
+                    selectedTemplateId: selectedDocumentTemplate,
+                    onCategoryChange: setTemplateCategory,
+                    onSelect: selectDocumentTemplate,
+                }),
                 h("div", { style: {
                         padding: '0.85rem 1rem',
                         background: 'linear-gradient(135deg, var(--bg-secondary), var(--card))',
@@ -870,13 +891,80 @@ export default function PrintSettings() {
                     } }, label)))),
                 h("div", { style: { overflow: 'auto', flex: 1, background: '#fff', padding: '0.75rem', borderRadius: 6, minHeight: 200 } }, previewMode === 'both' ? (h("div", { style: { display: 'flex', gap: '0.5rem', alignItems: 'flex-start', flexWrap: 'wrap' } },
                     h("div", { style: { zoom: 0.42, minWidth: 0 } },
-                        h(InvoicePreview, { profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: sample.invoiceType, options: { ...previewInvoiceOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] })),
+                        h(InvoicePreview, { profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] })),
                     h("div", { style: { zoom: 0.85, minWidth: 0 } },
-                        h(InvoicePreview, { profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: sample.invoiceType, options: { ...previewInvoiceOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))) : previewMode === 'pdf' ? (h("div", { style: { zoom: 0.5, minWidth: 0 } },
-                    h(InvoicePreview, { ref: previewRef, profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: sample.invoiceType, options: { ...previewInvoiceOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] }))) : (h("div", { style: { margin: '0 auto', width: 'fit-content' } },
-                    h(InvoicePreview, { ref: previewRef, profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: sample.invoiceType, options: { ...previewInvoiceOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))))),
+                        h(InvoicePreview, { profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))) : previewMode === 'pdf' ? (h("div", { style: { zoom: 0.5, minWidth: 0 } },
+                    h(InvoicePreview, { ref: previewRef, profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] }))) : (h("div", { style: { margin: '0 auto', width: 'fit-content' } },
+                    h(InvoicePreview, { ref: previewRef, profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))))),
         showTestPreview && null));
 }
+// ---- document template gallery ---------------------------------------------
+function DocumentTemplateGallery({ category, selectedTemplateId, onCategoryChange, onSelect }) {
+    return (h("section", { className: "document-template-gallery" },
+        h("div", { className: "document-template-gallery-heading" },
+            h("div", null,
+                h("h4", null, "Document templates"),
+                h("p", null, "Choose a design for invoices, purchase documents, or quotations. The live preview updates with your selection.")),
+            h("span", { className: "document-template-count" }, `${DOCUMENT_TEMPLATES.length} designs`)),
+        h("div", { className: "document-template-tabs", role: "tablist", "aria-label": "Document type" },
+            DOCUMENT_TEMPLATE_CATEGORIES.map((item) => h("button", {
+                key: item.id,
+                type: "button",
+                role: "tab",
+                "aria-selected": category === item.id,
+                className: `document-template-tab${category === item.id ? ' active' : ''}`,
+                onClick: () => onCategoryChange(item.id),
+            }, item.label))),
+        h("div", { className: "document-template-grid" },
+            DOCUMENT_TEMPLATES.map((template) => {
+                const active = selectedTemplateId === template.id;
+                return (h("button", {
+                    key: template.id,
+                    type: "button",
+                    className: `document-template-card${active ? ' selected' : ''}`,
+                    "aria-pressed": active,
+                    onClick: () => onSelect(template.id),
+                    style: { '--template-accent': template.accent, '--template-header': template.header, '--template-divider': template.divider },
+                },
+                    h("div", { className: "document-template-card-title" },
+                        h("span", null, template.name),
+                        active ? h("span", { className: "document-template-active-mark", title: "Selected" }, "✓") : null),
+                    h(TemplateThumbnail, { template }),
+                    h("div", { className: "document-template-card-footer" },
+                        h("span", null, template.vibe),
+                        active ? h("span", { className: "document-template-current" }, "Selected") : null)));
+            }))));
+}
+
+const TEMPLATE_THUMBNAIL_FILES = {
+    modern: 'modern.webp',
+    vintage: 'vintage.webp',
+    'mrp-discount': 'mrp-discount.webp',
+    elegant: 'elegant.webp',
+    'service-template': 'service-template.webp',
+    'landscape-template': 'landscape-template.webp',
+    evergreen: 'evergreen.webp',
+    'elegant-with-images': 'elegant-with-images.webp',
+    classic: 'classic.webp',
+    compact: 'compact.webp',
+    'bill-to-ship-to': 'bill-to-ship-to.webp',
+    legend: 'legend.webp',
+    'service-template-2': 'service-template-2.webp',
+    genz: 'genz.webp',
+    professional: 'professional.webp',
+};
+
+function TemplateThumbnail({ template }) {
+    const image = TEMPLATE_THUMBNAIL_FILES[template.id];
+    return (h("div", { className: `document-template-thumb thumb-${template.id}` },
+        image ? h("img", {
+            src: `./assets/document-templates/${image}`,
+            alt: `${template.name} invoice template preview`,
+            loading: 'lazy',
+            decoding: 'async',
+        }) : h("div", { className: "document-template-thumb-fallback" }, template.name)));
+}
+
 // ---- small building blocks -------------------------------------------------
 // `doc` is the docs section about this group (its ? button).
 function SettingGroup({ title, doc, children }) {

@@ -13,6 +13,7 @@ import ActionsMenu from './ActionsMenu.js';
 import BulkCsvImport from './BulkCsvImport.js';
 import UnassignedBanner from './UnassignedBanner.js';
 import { getPrintSettings } from '../utils/printSettings.js';
+import { getDocumentTemplate, getDocumentTemplateId } from '../utils/documentTemplates.js';
 import { toast } from './Toast.js';
 import { confirmAction, promptAction } from './ConfirmModal.js';
 import { useCostCentres } from './useCostCentres.js';
@@ -55,17 +56,18 @@ import { takeTwoBDraft, markBackToTwoB } from '../utils/gstr2bBill.js';
 import { productKey, findLineProduct, purchaseStockPlan, purchaseStockReversal, lineProductHint } from '../utils/purchaseStock.js';
 // v1.10.31 — UI-C3: Same accent-color helper as ClientsView so the
 // Purchase Bill PDF header rule + totals line pick up the user's brand.
-function getAccentRGB() {
+function getAccentRGB(printSettings = getPrintSettings()) {
     try {
-        const ps = getPrintSettings();
-        if (ps.userColorsEnabled && ps.pdfAccent) {
-            const hex = String(ps.pdfAccent).replace('#', '');
-            if (/^[0-9a-f]{6}$/i.test(hex)) {
-                return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
-            }
+        const template = getDocumentTemplate(getDocumentTemplateId('purchase', printSettings));
+        const source = printSettings.userColorsEnabled
+            ? (printSettings.pdfAccent || template.accent)
+            : template.accent;
+        const hex = String(source || '#1e40af').replace('#', '');
+        if (/^[0-9a-f]{6}$/i.test(hex)) {
+            return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
         }
     }
-    catch { /* ignore */ }
+    catch { /* fall through to the standard blue */ }
     return [30, 64, 175];
 }
 // v1.10.22 — Purchase-bill OCR modal. Lazy-loaded because tesseract.js is
@@ -595,13 +597,28 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
         try {
             const { jsPDF } = await import('jspdf');
             const t = calcPurchaseTotal(purchase.items, !!purchase.applyRoundOff);
-            const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-            const marginL = 15, marginR = 195;
+            const printSettings = getPrintSettings();
+            const templateId = getDocumentTemplateId('purchase', printSettings);
+            const isLandscape = templateId === 'landscape-template';
+            const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: isLandscape ? 'landscape' : 'portrait' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const marginL = 15, marginR = pageWidth - 15, contentW = marginR - marginL;
+            const accent = getAccentRGB(printSettings);
+            const descX = marginL + 8;
+            const hsnX = marginL + contentW * 0.45;
+            const qtyX = marginL + contentW * 0.59;
+            const rateX = marginL + contentW * 0.71;
+            const gstX = marginL + contentW * 0.82;
+            const amountX = marginR;
+            const descWidth = Math.max(34, hsnX - descX - 5);
             let y = 20;
             const fmt = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             doc.setFontSize(18);
             doc.setFont('helvetica', 'bold');
+            doc.setTextColor(...accent);
             doc.text('PURCHASE BILL', marginL, y);
+            doc.setTextColor(0);
             y += 8;
             doc.setFontSize(10);
             doc.setFont('helvetica', 'normal');
@@ -612,7 +629,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
             y += 5;
             doc.text(`Payment: ${PURCHASE_STATUS_LABEL[purchaseStatus(purchase)]}   ·   ${purchase.interstate ? 'Interstate (IGST)' : 'Intrastate (CGST+SGST)'}${purchase.reverseCharge ? '   ·   Reverse charge: Yes' : ''}`, marginL, y);
             y += 8;
-            doc.setDrawColor(...getAccentRGB());
+            doc.setDrawColor(...accent);
             doc.setLineWidth(0.5);
             doc.line(marginL, y, marginR, y);
             y += 8;
@@ -628,7 +645,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
             // v1.10.29 — supplier address (wraps at ~110mm so it doesn't collide
             // with anything on the right side of the header).
             if (purchase.supplierAddress) {
-                const wrapped = doc.splitTextToSize(purchase.supplierAddress, 110);
+                const wrapped = doc.splitTextToSize(purchase.supplierAddress, Math.min(150, contentW * 0.68));
                 wrapped.forEach(line => { doc.text(line, marginL, y); y += 5; });
             }
             if (purchase.supplierGstin) {
@@ -636,26 +653,31 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 y += 5;
             }
             y += 4;
-            // Items header
-            doc.setFontSize(9);
-            doc.setFont('helvetica', 'bold');
-            doc.text('#', marginL, y);
-            doc.text('Description', marginL + 8, y);
-            doc.text('HSN', marginL + 80, y);
-            doc.text('Qty', marginL + 100, y, { align: 'right' });
-            doc.text('Rate', marginL + 122, y, { align: 'right' });
-            doc.text('GST%', marginL + 140, y, { align: 'right' });
-            doc.text('Amount', marginR, y, { align: 'right' });
-            y += 2;
-            doc.setLineWidth(0.2);
-            doc.line(marginL, y, marginR, y);
-            y += 5;
-            doc.setFont('helvetica', 'normal');
+            // Items header: repeated on every PDF page so a continued table
+            // always retains its column labels.
+            const drawItemsHeader = () => {
+                doc.setFillColor(...accent);
+                doc.rect(marginL, y - 4.2, contentW, 7.5, 'F');
+                doc.setFontSize(8.5);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(255, 255, 255);
+                doc.text('#', marginL, y);
+                doc.text('Description', descX, y);
+                doc.text('HSN', hsnX, y);
+                doc.text('Qty', qtyX, y, { align: 'right' });
+                doc.text('Rate', rateX, y, { align: 'right' });
+                doc.text('GST%', gstX, y, { align: 'right' });
+                doc.text('Amount', amountX, y, { align: 'right' });
+                y += 2;
+                doc.setTextColor(0);
+                doc.setLineWidth(0.2);
+                doc.setDrawColor(...accent);
+                doc.line(marginL, y, marginR, y);
+                y += 5;
+                doc.setFont('helvetica', 'normal');
+            };
+            drawItemsHeader();
             (purchase.items || []).forEach((item, idx) => {
-                if (y > 265) {
-                    doc.addPage();
-                    y = 20;
-                }
                 // v1.10.85 (#171) - after its discount. v1.10.86 - before the bill discount (in the totals).
                 const lineTotal = purchaseLineTax({ ...item, quantity: Number(item.quantity) || 0, rate: Number(item.rate) || 0, billDiscShare: 0 }).amount;
                 const withTax = lineTotal * (1 + (Number(item.taxPercent) || 0) / 100);
@@ -665,83 +687,87 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 // wrap the description into as many lines as needed (70mm column
                 // width). The row height grows to fit the wrapped text so nothing
                 // clips into the next line.
-                const nameCol = 70; // mm — width of description column
+                const nameCol = descWidth; // width follows the selected A4 orientation
                 // v1.10.85 (#171, #160) - its discount and serial numbers under the name.
                 const nameLines = [String(item.name || '-'), lineNote(item)].filter(Boolean).flatMap((s) => doc.splitTextToSize(s, nameCol));
                 const rowH = Math.max(6, nameLines.length * 4.5);
                 // Page break if this row won't fit.
-                if (y + rowH > 275) {
+                if (y + rowH > pageHeight - 18) {
                     doc.addPage();
                     y = 20;
+                    drawItemsHeader();
                 }
                 doc.text(String(idx + 1), marginL, y);
                 // Description wraps top-aligned.
                 nameLines.forEach((line, lineIdx) => {
-                    doc.text(line, marginL + 8, y + lineIdx * 4.5);
+                    doc.text(line, descX, y + lineIdx * 4.5);
                 });
                 // Everything else aligns to the top of the row (so it lines up
                 // with the first line of the wrapped description).
-                doc.text(String(item.hsn || '-'), marginL + 80, y);
-                doc.text(String(item.quantity || 0), marginL + 100, y, { align: 'right' });
-                doc.text(fmt(item.rate), marginL + 122, y, { align: 'right' });
-                doc.text(String(item.taxPercent || 0) + '%', marginL + 140, y, { align: 'right' });
-                doc.text(fmt(withTax), marginR, y, { align: 'right' });
+                doc.text(String(item.hsn || '-'), hsnX, y);
+                doc.text(String(item.quantity || 0), qtyX, y, { align: 'right' });
+                doc.text(fmt(item.rate), rateX, y, { align: 'right' });
+                doc.text(String(item.taxPercent || 0) + '%', gstX, y, { align: 'right' });
+                doc.text(fmt(withTax), amountX, y, { align: 'right' });
                 y += rowH;
             });
+            // Keep the totals together rather than letting them collide with
+            // the page footer when a bill has a full page of line items.
+            if (y > pageHeight - 78) { doc.addPage(); y = 20; }
             // Totals
             y += 4;
-            doc.setDrawColor(...getAccentRGB());
+            doc.setDrawColor(...accent);
             doc.setLineWidth(0.4);
-            doc.line(marginL + 100, y, marginR, y);
+            doc.line(marginL + contentW * 0.62, y, marginR, y);
             y += 6;
             doc.setFontSize(9);
             doc.setFont('helvetica', 'normal');
             doc.setTextColor(80);
             if (t.billDiscount > 0.005) {
-                doc.text('Value of goods', marginL + 100, y);
+                doc.text('Value of goods', marginL + contentW * 0.62, y);
                 doc.text(fmt(t.taxable + t.billDiscount), marginR, y, { align: 'right' });
                 y += 5;
-                doc.text(billDiscLabel(purchase), marginL + 100, y);
+                doc.text(billDiscLabel(purchase), marginL + contentW * 0.62, y);
                 doc.text('-' + fmt(t.billDiscount), marginR, y, { align: 'right' });
                 y += 5;
             }
-            doc.text('Taxable', marginL + 100, y);
+            doc.text('Taxable', marginL + contentW * 0.62, y);
             doc.text(fmt(t.taxable), marginR, y, { align: 'right' });
             y += 5;
             // v1.10.74 - show the tax split instead of one combined line.
             if (purchase.interstate) {
-                doc.text('IGST', marginL + 100, y);
+                doc.text('IGST', marginL + contentW * 0.62, y);
                 doc.text(fmt(t.tax), marginR, y, { align: 'right' });
                 y += 5;
             }
             else {
                 const sp = splitPurchaseTax(t.tax, false);
-                doc.text('CGST', marginL + 100, y);
+                doc.text('CGST', marginL + contentW * 0.62, y);
                 doc.text(fmt(sp.cgst), marginR, y, { align: 'right' });
                 y += 5;
-                doc.text('SGST', marginL + 100, y);
+                doc.text('SGST', marginL + contentW * 0.62, y);
                 doc.text(fmt(sp.sgst), marginR, y, { align: 'right' });
                 y += 5;
             }
             if (t.cess > 0.005) {
-                doc.text('Cess', marginL + 100, y);
+                doc.text('Cess', marginL + contentW * 0.62, y);
                 doc.text(fmt(t.cess), marginR, y, { align: 'right' });
                 y += 5;
             }
             if (Math.abs(t.roundOff) > 0.005) {
-                doc.text('Round-off', marginL + 100, y);
+                doc.text('Round-off', marginL + contentW * 0.62, y);
                 doc.text((t.roundOff > 0 ? '+' : '') + fmt(t.roundOff), marginR, y, { align: 'right' });
                 y += 5;
             }
             y += 2;
             doc.setDrawColor(0);
             doc.setLineWidth(0.5);
-            doc.line(marginL + 100, y, marginR, y);
+            doc.line(marginL + contentW * 0.62, y, marginR, y);
             y += 6;
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
             doc.setTextColor(0);
-            doc.text('TOTAL', marginL + 100, y);
+            doc.text('TOTAL', marginL + contentW * 0.62, y);
             doc.text(fmt(t.finalTotal), marginR, y, { align: 'right' });
             if ((Number(purchase.tdsAmount) || 0) > 0 || purchase.reverseCharge) {
                 doc.setFont('helvetica', 'normal');
@@ -749,24 +775,24 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 y += 6;
                 // v1.10.86 - reverse charge: the GST is paid to the government by you.
                 if (purchase.reverseCharge) {
-                    doc.text('Less: GST you pay (reverse charge)', marginL + 100, y);
+                    doc.text('Less: GST you pay (reverse charge)', marginL + contentW * 0.62, y);
                     doc.text('-' + fmt(purchaseRcmTax(purchase)), marginR, y, { align: 'right' });
                     y += 5;
                 }
                 if ((Number(purchase.tdsAmount) || 0) > 0) {
-                    doc.text(`Less: TDS (${sectionShort(purchase.tdsSection) || 'TDS'})`, marginL + 100, y);
+                    doc.text(`Less: TDS (${sectionShort(purchase.tdsSection) || 'TDS'})`, marginL + contentW * 0.62, y);
                     doc.text('-' + fmt(purchase.tdsAmount), marginR, y, { align: 'right' });
                     y += 5;
                 }
                 doc.setFont('helvetica', 'bold');
-                doc.text('Paid to supplier', marginL + 100, y);
+                doc.text('Paid to supplier', marginL + contentW * 0.62, y);
                 doc.text(fmt(purchaseOwed(purchase)), marginR, y, { align: 'right' });
             }
             // v1.10.83 (#123) - payments made to the supplier, and what is left.
             const pays = purchase.payments || [];
             if (pays.length) {
                 y += 12;
-                if (y + 14 + pays.length * 5 > 280) {
+                if (y + 14 + pays.length * 5 > pageHeight - 12) {
                     doc.addPage();
                     y = 20;
                 }
@@ -781,7 +807,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(9);
                 for (const x of pays) {
-                    if (y > 280) {
+                    if (y > pageHeight - 12) {
                         doc.addPage();
                         y = 20;
                     }
@@ -799,25 +825,27 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 doc.setFont('helvetica', 'normal');
                 doc.setTextColor(0);
                 if (pays.length) {
-                    doc.text('Paid', marginL + 100, y);
+                    doc.text('Paid', marginL + contentW * 0.62, y);
                     doc.text(fmt(purchasePaid(purchase)), marginR, y, { align: 'right' });
                     y += 5;
                 }
                 if (purchase._returned > 0) {
-                    doc.text('Returned (debit notes)', marginL + 100, y);
+                    doc.text('Returned (debit notes)', marginL + contentW * 0.62, y);
                     doc.text('-' + fmt(purchase._returned), marginR, y, { align: 'right' });
                     y += 5;
                 }
                 doc.setFont('helvetica', 'bold');
-                doc.text('Balance due', marginL + 100, y);
+                doc.text('Balance due', marginL + contentW * 0.62, y);
                 doc.text(fmt(purchaseBalance(purchase)), marginR, y, { align: 'right' });
             }
             if (purchase.note) {
-                y += 14;
+                y += 10;
+                const noteLines = doc.splitTextToSize('Note: ' + purchase.note, contentW);
+                if (y + noteLines.length * 4.5 > pageHeight - 10) { doc.addPage(); y = 20; }
                 doc.setFontSize(9);
                 doc.setFont('helvetica', 'italic');
                 doc.setTextColor(90);
-                doc.text('Note: ' + purchase.note, marginL, y);
+                noteLines.forEach(line => { doc.text(line, marginL, y); y += 4.5; });
             }
             const safeInv = String(purchase.invoiceNumber || 'purchase').replace(/[^A-Za-z0-9._-]/g, '_');
             const filename = `Purchase-${safeInv}-${purchase.date || 'undated'}.pdf`;

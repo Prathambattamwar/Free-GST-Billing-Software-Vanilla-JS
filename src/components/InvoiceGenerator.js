@@ -5,6 +5,7 @@ import html2canvas from 'html2canvas';
 import { saveBill, deleteBill, applyStockChanges, getNextInvoiceNumber, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType } from '../store.js';
 import { INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, printedSubtotal, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, amountDue, salesSign, SALES_INVOICE_TYPES } from '../utils.js';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings.js';
+import { getDocumentTemplateId, getDocumentPaperSize } from '../utils/documentTemplates.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { getGoogleDriveClientId, prepareGoogleDriveConnect, connectGoogleDrive, uploadInvoicePdfToGoogleDrive } from '../utils/googleDrive.js';
 import { isOfflineMode } from '../utils/offlineMode.js';
@@ -170,7 +171,9 @@ const DEFAULT_OPTIONS = {
     selectedAccountId: null, // null ⇒ resolve via last-used / default / first-active at render time
     showAccountLabel: false, // when true, prints "Pay via: <account label>" above the bank block
     accentColor: '',
-    pdfStyle: 'classic',
+    // Empty means use the document-type template selected in Print & PDF Settings.
+    // Older saved invoices retain their own explicit style override.
+    pdfStyle: '',
     // v1.10.22 — invoice-level (whole-bill) discount. Treated as a cash
     // discount / trade allowance applied AFTER tax. Doesn't affect the
     // GSTR-1 taxable value (which per Section 15(3) requires pre-supply
@@ -306,7 +309,7 @@ function SuggestingInput({ item, suggestions, onFieldChange, onSelectProduct, on
                 p.hsn && p.rate ? ' · ' : '',
                 p.rate ? formatCurrency(p.rate, currency || 'INR') : ''))))))));
 }
-const LineItem = memo(function LineItem({ item, invoiceOptions, showGST, taxLabel, units, countryTaxRates, filterUnitsByMode, invoiceMode, currency, profileCountry, suggestions, onFieldChange, onSelectProduct, onSetProductSearch, onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg, isLastRow, onAddRow, isOnlyRow, }) {
+const LineItem = memo(function LineItem({ item, invoiceOptions, showGST, taxLabel, units, countryTaxRates, filterUnitsByMode, invoiceMode, currency, profileCountry, suggestions, onFieldChange, onSelectProduct, onSetProductSearch, onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg, isLastRow, onAddRow, isOnlyRow, showItemImageControl = false, }) {
     // v1.10.37 — Keyboard shortcut: Enter on any input inside the LAST
     // row adds a new row. Muscle-memory for POS users — reported: "if
     // user hits Enter on last item field the natural expectation is a
@@ -328,7 +331,40 @@ const LineItem = memo(function LineItem({ item, invoiceOptions, showGST, taxLabe
     return (h("div", { className: "line-item-row", "data-item-id": item.id, onKeyDown: handleRowKeyDown },
         h("div", { className: "line-item-field", style: { flex: 2.5, minWidth: 220, position: 'relative' } },
             h("label", { className: "form-label" }, "Item"),
-            h(SuggestingInput, { item: item, suggestions: suggestions, onFieldChange: onFieldChange, onSelectProduct: onSelectProduct, onSetProductSearch: onSetProductSearch, currency: currency })),
+            h(SuggestingInput, { item: item, suggestions: suggestions, onFieldChange: onFieldChange, onSelectProduct: onSelectProduct, onSetProductSearch: onSetProductSearch, currency: currency }),
+            showItemImageControl && h("div", { className: "line-item-image-control" },
+                h("label", { className: "line-item-image-upload" },
+                    h("input", { type: "file", accept: "image/*", className: "line-item-image-input", onChange: (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        if (!file.type?.startsWith('image/')) { toast('Choose an image file.', 'warning'); return; }
+                        if (file.size > 8 * 1024 * 1024) { toast('Item photos must be 8 MB or smaller.', 'warning'); return; }
+                        const reader = new FileReader();
+                        reader.onerror = () => toast('Could not read that image.', 'error');
+                        reader.onload = () => {
+                            const image = new Image();
+                            image.onerror = () => toast('That image could not be opened.', 'error');
+                            image.onload = () => {
+                                const scale = Math.min(1, 640 / Math.max(image.width, image.height));
+                                const canvas = document.createElement('canvas');
+                                canvas.width = Math.max(1, Math.round(image.width * scale));
+                                canvas.height = Math.max(1, Math.round(image.height * scale));
+                                const context = canvas.getContext('2d');
+                                if (!context) { toast('Image processing is not available in this browser.', 'error'); return; }
+                                context.fillStyle = '#ffffff';
+                                context.fillRect(0, 0, canvas.width, canvas.height);
+                                context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                                onFieldChange(item.id, 'image', canvas.toDataURL('image/jpeg', 0.78));
+                                toast('Item photo added.', 'success');
+                            };
+                            image.src = String(reader.result || '');
+                        };
+                        reader.readAsDataURL(file);
+                    } }),
+                    item.image ? 'Change photo' : '+ Add photo'),
+                item.image && h("img", { className: "line-item-image-preview", src: item.image, alt: "Selected item photo" }),
+                item.image && h("button", { type: "button", className: "line-item-image-remove", onClick: () => onFieldChange(item.id, 'image', ''), title: "Remove item photo" }, "Remove"))),
         invoiceOptions.showHSN && (h("div", { className: "line-item-field", style: { flex: 1, position: 'relative' } },
             h("label", { className: "form-label" }, invoiceMode === 'services' ? 'SAC' : 'HSN/SAC'),
             h("input", {
@@ -755,6 +791,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     const peekSeq = useRef(0);
     const warnedLongNumber = useRef(false);
     const typeConfig = INVOICE_TYPES[invoiceType];
+    const activeDocumentCategory = invoiceType === 'quotation' ? 'quotation' : 'invoice';
+    const activeDocumentTemplateId = getDocumentTemplateId(activeDocumentCategory, getPrintSettings(), invoiceOptions);
     const showGST = invoiceOptions.showGST;
     // Tax label and rate presets follow the seller's country, not the client's, since
     // the seller charges and remits the tax. Sellers without a country fall back to India.
@@ -1471,6 +1509,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             rate: salePrice,
             unit: product.unit || item.unit || 'Nos',
             taxPercent: product.taxPercent ?? defaultTaxRate,
+            mrp: Number(product.mrp) > 0 ? Number(product.mrp) : (item.mrp || 0),
+            image: product.image || product.imageUrl || item.image || '',
             productId: product.id,
             isCharge: false, // a product picked on the delivery line makes it a product line
         } : item));
@@ -2301,7 +2341,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         // jsPDF's built-in format; thermal 80mm/58mm use custom [width, height].
         // Thermal formats use a tall single-column layout — the InvoicePreview
         // component branches on options.paperSize CSS class to render compact.
-        const paperCfg = getPaperSize(invoiceOptions.paperSize, invoiceOptions);
+        const templateCategory = invoiceType === 'quotation' ? 'quotation' : 'invoice';
+        const templateId = getDocumentTemplateId(templateCategory, getPrintSettings(), invoiceOptions);
+        const paperKey = getDocumentPaperSize(templateCategory, templateId, invoiceOptions.paperSize);
+        const paperCfg = getPaperSize(paperKey, invoiceOptions);
         // jsPDF orientation defaults to 'portrait' if the paper config doesn't
         // specify it, so pre-v1.8.3 saved bills keep rendering portrait.
         // Note: `let pdf` (not const) so the thermal path can replace it with
@@ -4003,7 +4046,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             h("label", { className: "form-label" },
                                 "PDF Style ",
                                 h(HelpButton, { title: "PDF Style", doc: "invoice-options#style", size: 16 })),
-                            h("div", { style: { display: 'flex', gap: '0.5rem' } }, PDF_STYLES.map(s => (h("button", { key: s.id, type: "button", className: `type-chip ${(invoiceOptions.pdfStyle || 'classic') === s.id ? 'type-chip-active' : ''}`, onClick: () => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id })), title: s.desc }, s.label))))),
+                            h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' } }, [ { id: '', label: 'Template gallery', desc: 'Use the selected Invoices / Quotations template from Print & PDF Settings' }, ...PDF_STYLES ].map(s => (h("button", { key: s.id || 'gallery', type: "button", className: (invoiceOptions.pdfStyle || '') === s.id ? 'type-chip type-chip-active' : 'type-chip', onClick: () => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id })), title: s.desc }, s.label))))),
                         h("div", { className: "form-group", style: { marginBottom: '0.75rem' } },
                             h("label", { className: "form-label" },
                                 "Accent Color ",
@@ -4051,6 +4094,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                                     // v1.10.83 - off by itself in Services mode (see the mode chips).
                                     ['showItemUnit', 'Unit (Hrs, Nos...) next to Qty'],
                                     ['showRateColumn', 'Rate column'],
+                                    ['showMRP', 'MRP column'],
                                     ['showDiscount', 'Discount column'],
                                     ['showGST', 'Tax % column (GST/VAT/etc.)'],
                                     ['showCess', 'GST Cess % column (India — tobacco/auto/coal)'],
@@ -4517,7 +4561,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             h("input", { type: "checkbox", checked: taxInclusive, onChange: e => setTaxInclusive(e.target.checked), style: { width: 16, height: 16, accentColor: 'var(--primary)', cursor: 'pointer' } }),
                             h("span", { style: { fontWeight: 500 } }, "Prices include tax"),
                             h(HelpButton, { title: "Prices that already include GST", doc: "invoices#tax-inclusive", size: 16 })))),
-                    items.map((item, idx) => (h(LineItem, { key: item.id, item: item, invoiceOptions: invoiceOptions, taxInclusive: taxInclusive, showGST: showGST, taxLabel: taxLabel, units: units, countryTaxRates: countryTaxRates, filterUnitsByMode: filterUnitsByMode, invoiceMode: invoiceOptions.invoiceMode, currency: invoiceOptions.currency, profileCountry: profile?.country, suggestions: getProductSuggestions(item.id), onFieldChange: handleItemChange, onSelectProduct: selectProduct, onSetProductSearch: setProductSearch, onAddCustomUnit: handleAddCustomUnit, onRemoveCustomUnit: handleRemoveCustomUnit, onRemove: removeItem, clampNonNeg: clampNonNeg, isLastRow: idx === items.length - 1, isOnlyRow: items.length === 1, onAddRow: addItem }))),
+                    items.map((item, idx) => (h(LineItem, { key: item.id, item: item, invoiceOptions: invoiceOptions, taxInclusive: taxInclusive, showGST: showGST, taxLabel: taxLabel, units: units, countryTaxRates: countryTaxRates, filterUnitsByMode: filterUnitsByMode, invoiceMode: invoiceOptions.invoiceMode, currency: invoiceOptions.currency, profileCountry: profile?.country, suggestions: getProductSuggestions(item.id), onFieldChange: handleItemChange, onSelectProduct: selectProduct, onSetProductSearch: setProductSearch, onAddCustomUnit: handleAddCustomUnit, onRemoveCustomUnit: handleRemoveCustomUnit, onRemove: removeItem, clampNonNeg: clampNonNeg, isLastRow: idx === items.length - 1, isOnlyRow: items.length === 1, onAddRow: addItem, showItemImageControl: activeDocumentTemplateId === 'elegant-with-images' }))),
                     h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' } },
                         h("button", { className: "btn btn-secondary mt-2", onClick: addItem },
                             h(Plus, { size: 18 }),

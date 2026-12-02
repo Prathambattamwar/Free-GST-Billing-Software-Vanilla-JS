@@ -9,6 +9,7 @@ import { getPrintSettings, getLabel, formatCurrencyEx, formatDate } from '../uti
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout.js';
 import { exportDeclaration } from '../utils/lut.js';
 import { purposeCodeText } from '../utils/purposeCodes.js';
+import { getDocumentTemplate, getDocumentTemplateId, getDocumentTemplateBaseStyle, getDocumentPaperSize } from '../utils/documentTemplates.js';
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
 // (needed by the @media print CSS rules in index.css:1258 for the
@@ -16,7 +17,7 @@ import { purposeCodeText } from '../utils/purposeCodes.js';
 // instance renders with previewOnly=true so it doesn't create a
 // duplicate id on the page — HTML-invalid + could confuse getElementById
 // lookups.
-const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null }, ref) => {
+const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, templateCategory: templateCategoryProp = '' }, ref) => {
     // v1.10.76 - the business profile can still be loading on the first render
     // (a page refresh while editing an invoice), and reading a bank field from
     // null blanked the whole app. Empty until it arrives.
@@ -239,23 +240,32 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         'bill-of-supply': '#0f766e',
         'credit-note': '#be123c',
     };
-    // v1.9.14 — When userColorsEnabled is on, pdfAccent MUST feed the
-    // header-block background too.
-    // v1.10.4 — reuses `_ps` from top of function (was a fresh
-    // getPrintSettings() call — one of 6 in this render).
-    const accent = options.accentColor
-        || (_ps.userColorsEnabled && _ps.pdfAccent)
-        || accentColors[invoiceType]
-        || accentColors['tax-invoice'];
-    // v1.9.1 — template style. Priority: per-invoice options.pdfStyle → app-wide
-    // printSettings.pdfTemplate → 'classic' fallback. Also accept the new
-    // "corporate" and "minimalist" values that map to existing render paths
-    // with slight tweaks (colour tint + spacing) applied via CSS class.
-    const pdfStyleRaw = options.pdfStyle || _ps.pdfTemplate || 'classic';
-    const pdfStyle = ['corporate', 'minimalist'].includes(pdfStyleRaw)
-        ? (pdfStyleRaw === 'corporate' ? 'classic' : 'minimal')
-        : pdfStyleRaw;
-    const pdfStyleVariant = pdfStyleRaw; // full value for CSS class targeting
+    // Invoice and quotation templates have separate defaults. A saved,
+    // explicit per-document PDF style still wins; blank/new documents use
+    // the gallery selection for their document category.
+    const templateCategory = templateCategoryProp || (invoiceType === 'quotation' ? 'quotation' : 'invoice');
+    const templateId = getDocumentTemplateId(templateCategory, _ps, options);
+    const template = getDocumentTemplate(templateId);
+    // The MRP template opts the MRP column in unless this document has an
+    // explicit preference saved by the user (including an intentional off).
+    const showMRP = options.showMRP !== undefined ? !!options.showMRP : templateId === 'mrp-discount';
+    const pdfStyleRaw = templateId;
+    const pdfStyle = getDocumentTemplateBaseStyle(templateId);
+    const pdfStyleVariant = templateId; // full gallery id is used by CSS.
+    const activePalette = _ps.userColorsEnabled ? {
+        accent: _ps.pdfAccent || template.accent,
+        primary: _ps.pdfPrimaryText || template.text,
+        muted: _ps.pdfMutedText || template.muted,
+        accentText: _ps.pdfAccentText || '#ffffff',
+        header: _ps.pdfHeaderBg || template.header,
+        divider: _ps.pdfDividerColor || template.divider,
+    } : {
+        accent: template.accent, primary: template.text, muted: template.muted,
+        accentText: '#ffffff', header: template.header, divider: template.divider,
+    };
+    // The document template's palette is the default; user-defined PDF
+    // colours and a one-off invoice accent remain higher-priority overrides.
+    const accent = options.accentColor || activePalette.accent || accentColors[invoiceType] || accentColors['tax-invoice'];
     // Check if any item has discount
     const hasAnyDiscount = showDiscount && items.some(item => (item.discount || 0) > 0);
     // v1.10.73 - one per-line calculation for every design, the item table and
@@ -419,8 +429,17 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         // and shipping fields are populated. Renders as a third column in
         // the parties row. When same-as-billing, we don't render it (bill-to
         // covers both).
-        const shipDifferent = details?.shipToSameAsBilling === false &&
-            (details?.shippingAddress || details?.shippingCity || details?.shippingState);
+        const shipDifferent = (details?.shipToSameAsBilling === false &&
+            (details?.shippingAddress || details?.shippingCity || details?.shippingState))
+            || templateId === 'bill-to-ship-to';
+        const shipAddress = details?.shipToSameAsBilling === false
+            ? (details?.shippingAddress || '') : (client?.address || '');
+        const shipCity = details?.shipToSameAsBilling === false
+            ? (details?.shippingCity || '') : (client?.city || '');
+        const shipPin = details?.shipToSameAsBilling === false
+            ? (details?.shippingPin || '') : (client?.pin || '');
+        const shipState = details?.shipToSameAsBilling === false
+            ? (details?.shippingState || '') : (client?.state || '');
         return (h("div", { className: "inv-parties", style: padStyle },
             h("div", { className: "inv-party" },
                 h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'billTo')),
@@ -442,9 +461,9 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                 h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'shipTo')),
                 h("p", { className: "inv-party-name" }, client?.name || 'Client Name'),
                 h("div", { className: "inv-party-details" },
-                    details.shippingAddress && h("p", null, details.shippingAddress),
-                    (details.shippingCity || details.shippingPin) && h("p", null, [details.shippingCity, details.shippingPin].filter(Boolean).join(' - ')),
-                    details.shippingState && h("p", null, details.shippingState)))),
+                    shipAddress && h("p", null, shipAddress),
+                    (shipCity || shipPin) && h("p", null, [shipCity, shipPin].filter(Boolean).join(' - ')),
+                    shipState && h("p", null, shipState)))),
             showPlaceOfSupply && (h("div", { className: "inv-party inv-party-right" },
                 h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'placeOfSupply')),
                 h("p", { className: "inv-party-name" }, placeOfSupplyText || '-'),
@@ -464,7 +483,8 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     // stayed at A4 sizes. On an 80mm roll, that meant the items were pushed
     // off the right edge. v1.8.2 branches on `kind === 'thermal'` and
     // renders a proper single-column receipt.
-    const paperCfg = getPaperSize(options.paperSize, options);
+    const effectivePaperSize = getDocumentPaperSize(templateCategory, templateId, options.paperSize);
+    const paperCfg = getPaperSize(effectivePaperSize, options);
     const isThermal = paperCfg.kind === 'thermal';
     const containerStyle = {
         width: `${paperCfg.widthMm}mm`,
@@ -877,26 +897,25 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         // v1.9.2 — CSS custom properties for user-controlled colours. Only
         // applied when userColorsEnabled = true (data attribute gates the CSS).
         // Each var falls back to a template default if the user doesn't set it.
-        ...(_ps_final.userColorsEnabled ? (() => {
-            const accent = _ps_final.pdfAccent || '#1e40af';
-            // v1.10.40 — Also compute an RGB channel string so CSS rules can
-            // build rgba(var(--pdf-accent-rgb), α) tints. Was using
-            // color-mix(in oklab, …) but html2canvas doesn't parse it and
-            // fails on Save & Download with "unsupported color function oklab".
-            const hex = accent.startsWith('#') ? accent.slice(1) : '';
+        // Always pass a complete palette to CSS: template defaults when
+        // custom colours are off, and the user's colour controls when on.
+        ...(() => {
+            const paletteAccent = activePalette.accent || '#1e40af';
+            // Keep RGB channels available to html2canvas-safe rgba() rules.
+            const hex = paletteAccent.startsWith('#') ? paletteAccent.slice(1) : '';
             const rgb = hex.length === 6
                 ? `${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}`
-                : '30, 64, 175'; // fallback to default blue
+                : '30, 64, 175';
             return {
-                '--pdf-primary-text': _ps_final.pdfPrimaryText || '#0f172a',
-                '--pdf-muted-text': _ps_final.pdfMutedText || '#334155',
-                '--pdf-accent': accent,
+                '--pdf-primary-text': activePalette.primary || '#0f172a',
+                '--pdf-muted-text': activePalette.muted || '#334155',
+                '--pdf-accent': paletteAccent,
                 '--pdf-accent-rgb': rgb,
-                '--pdf-accent-text': _ps_final.pdfAccentText || '#ffffff',
-                '--pdf-header-bg': _ps_final.pdfHeaderBg || '#f8fafc',
-                '--pdf-divider': _ps_final.pdfDividerColor || '#334155',
+                '--pdf-accent-text': activePalette.accentText || '#ffffff',
+                '--pdf-header-bg': activePalette.header || '#f8fafc',
+                '--pdf-divider': activePalette.divider || '#334155',
             };
-        })() : {}),
+        })(),
         // v1.9.14/1.10.9 — inline typography. pdfFontSizeCss already folds
         // in the pdfFontScale multiplier (see the compute above).
         ...(pdfFontFamilyCss ? { fontFamily: pdfFontFamilyCss } : {}),
@@ -924,7 +943,9 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     const shipToParty = details?.shipToSameAsBilling === false
         && (details?.shippingAddress || details?.shippingCity || details?.shippingState)
         ? { name: client?.name, address: details.shippingAddress, city: details.shippingCity, pin: details.shippingPin, state: details.shippingState }
-        : null;
+        : templateId === 'bill-to-ship-to'
+            ? { name: client?.name, address: client?.address, city: client?.city, pin: client?.pin, state: client?.state }
+            : null;
     const gridNotices = (h(Fragment, null,
         exportDecl && (h("div", { "data-pdf-page-boundary": "", style: { margin: '2px 0 6px', fontSize: '0.85em' } }, exportDecl)),
         options.reverseCharge && isIndia && showGST && (h("div", { "data-pdf-page-boundary": "", style: { margin: '2px 0 6px', fontSize: '0.92em' } },
@@ -1013,6 +1034,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         showHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
                         showItemQty && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, "Qty"),
                         showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Rate"),
+                        showMRP && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "MRP"),
                         hasAnyDiscount && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Disc."),
                         h("th", { className: "inv-th inv-th-center", colSpan: "2", style: { borderBottom: '1px solid #cbd5e1' } }, "IGST"),
                         h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Amount")),
@@ -1025,6 +1047,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         showHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
                         showItemQty && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, "Qty"),
                         showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Rate"),
+                        showMRP && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "MRP"),
                         hasAnyDiscount && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Disc."),
                         h("th", { className: "inv-th inv-th-center", colSpan: "2", style: { borderBottom: '1px solid #cbd5e1' } }, "CGST"),
                         h("th", { className: "inv-th inv-th-center", colSpan: "2", style: { borderBottom: '1px solid #cbd5e1' } }, totals.isIntraUT ? 'UTGST' : 'SGST'),
@@ -1042,6 +1065,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         showHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
                         showItemQty && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, "Qty"),
                         showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Rate"),
+                        showMRP && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "MRP"),
                         hasAnyDiscount && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Disc."),
                         h("th", { className: "inv-th inv-th-center", colSpan: "2", style: { borderBottom: '1px solid #cbd5e1' } }, taxLabel),
                         h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Amount")),
@@ -1053,6 +1077,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                     showHSN && h("th", { className: "inv-th inv-th-center" }, hsnHeader),
                     showItemQty && h("th", { className: "inv-th inv-th-center" }, "Qty"),
                     showRateColumn && h("th", { className: "inv-th inv-th-right" }, "Rate"),
+                    showMRP && h("th", { className: "inv-th inv-th-right" }, "MRP"),
                     hasAnyDiscount && h("th", { className: "inv-th inv-th-right" }, "Disc."),
                     h("th", { className: "inv-th inv-th-right" }, "Amount")))),
                 h("tbody", null, items.map((item, index) => {
@@ -1060,16 +1085,22 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                     const { discount, taxable: afterDiscount, tax: taxAmount, rate: taxRate } = lineCalc(item);
                     const halfRate = taxRate / 2;
                     const halfTax = taxAmount / 2;
+                    const itemImage = item.image || item.imageUrl || item.photo || '';
+                    const showItemImage = templateId === 'elegant-with-images' && typeof itemImage === 'string' && /^data:image\//i.test(itemImage);
                     return (h("tr", { key: item.id, className: index % 2 === 0 ? 'inv-tr-even' : '' },
                         h("td", { className: "inv-td inv-td-muted" }, index + 1),
                         h("td", { className: "inv-td inv-td-name" },
-                            item.name || '-',
-                            item.description && (h("div", { style: { fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap' } }, item.description))),
+                            h("div", { className: showItemImage ? 'inv-item-with-photo' : 'inv-item-text' },
+                                showItemImage && h("img", { className: "inv-item-photo", src: itemImage, alt: item.name || 'Item photo' }),
+                                h("div", { className: "inv-item-copy" },
+                                    item.name || '-',
+                                    item.description && (h("div", { style: { fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap' } }, item.description))))),
                         showHSN && h("td", { className: "inv-td inv-td-center inv-td-muted" }, item.hsn || '-'),
                         showItemQty && h("td", { className: "inv-td inv-td-center" },
                             item.quantity,
                             showItemUnit && item.unit ? ` ${item.unit}` : ''),
                         showRateColumn && h("td", { className: "inv-td inv-td-right" }, fmt(item.rate)),
+                        showMRP && h("td", { className: "inv-td inv-td-right inv-td-muted" }, Number(item.mrp) > 0 ? fmt(item.mrp) : '-'),
                         hasAnyDiscount && h("td", { className: "inv-td inv-td-right" }, discount > 0 ? fmt(discount) : '-'),
                         showGST && (isIndia && isInterstate ? (h(Fragment, null,
                             h("td", { className: "inv-td inv-td-center" },

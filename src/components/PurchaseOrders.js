@@ -8,6 +8,7 @@ import ActionsMenu from './ActionsMenu.js';
 import { formatCurrency, splitPurchaseTax, parseLocalDate, numberToWords } from '../utils.js';
 import { purchaseTotals, poStatus, PO_STATUS_LABELS, purchaseLineTax } from '../utils/purchaseOrders.js';
 import { getPrintSettings } from '../utils/printSettings.js';
+import { getDocumentTemplate, getDocumentTemplateId } from '../utils/documentTemplates.js';
 import { sendPdfOnWhatsApp } from '../utils/share.js';
 import { toast } from './Toast.js';
 import HelpButton from './HelpButton.js';
@@ -22,8 +23,9 @@ const fmt = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDig
 // v1.10.85 (#171) - after any line discount.
 const lineAmount = (it) => purchaseLineTax({ ...it, quantity: Number(it.quantity) || 0, rate: Number(it.rate) || 0 }).amount;
 // Same accent colour the purchase bill PDF uses.
-function accentRGB(ps) {
-    const hex = String(ps?.userColorsEnabled ? ps.pdfAccent || '' : '').replace('#', '');
+function accentRGB(ps, template) {
+    const source = ps?.userColorsEnabled ? (ps.pdfAccent || template?.accent) : template?.accent;
+    const hex = String(source || '#1e40af').replace('#', '');
     return /^[0-9a-f]{6}$/i.test(hex) ? [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)) : [30, 64, 175];
 }
 // The PO as an A4 PDF: your business at the top, the supplier, the items, the
@@ -31,14 +33,21 @@ function accentRGB(ps) {
 async function buildPoPdf(po, profile) {
     const { jsPDF } = await import('jspdf');
     const ps = getPrintSettings();
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-    const L = 15, R = 195;
+    const templateId = getDocumentTemplateId('purchase', ps);
+    const template = getDocumentTemplate(templateId);
+    const isLandscape = templateId === 'landscape-template';
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: isLandscape ? 'landscape' : 'portrait' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const L = 15, R = pageWidth - 15, contentW = R - L;
+    const accent = accentRGB(ps, template);
     const t = purchaseTotals(po.items);
     let y = 18;
     // Business (left) and the title with PO details (right).
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(18);
     doc.setTextColor(0);
+    doc.setTextColor(...accent);
     doc.text('PURCHASE ORDER', R, y, { align: 'right' });
     doc.setFontSize(14);
     const nameLines = doc.splitTextToSize(profile?.businessName || '', 105);
@@ -60,7 +69,7 @@ async function buildPoPdf(po, profile) {
     [['PO No', po.poNumber || '-'], ['PO date', showDate(po.date) || '-'], ...(po.expectedDate ? [['Expected by', showDate(po.expectedDate)]] : [])]
         .forEach(([k, v]) => { doc.setFont('helvetica', 'normal'); doc.text(`${k}:`, R - 45, ry); doc.setFont('helvetica', 'bold'); doc.text(String(v), R, ry, { align: 'right' }); ry += 5; });
     y = Math.max(ly, ry) + 3;
-    doc.setDrawColor(...accentRGB(ps));
+    doc.setDrawColor(...accent);
     doc.setLineWidth(0.5);
     doc.line(L, y, R, y);
     y += 7;
@@ -78,7 +87,7 @@ async function buildPoPdf(po, profile) {
     doc.setFontSize(9);
     doc.setTextColor(60);
     if (po.supplierAddress)
-        doc.splitTextToSize(po.supplierAddress, 120).forEach(line => { doc.text(line, L, y); y += 4.5; });
+        doc.splitTextToSize(po.supplierAddress, Math.min(150, contentW * 0.68)).forEach(line => { doc.text(line, L, y); y += 4.5; });
     if (po.supplierGstin) {
         doc.text(`GSTIN: ${po.supplierGstin}`, L, y);
         y += 4.5;
@@ -86,11 +95,18 @@ async function buildPoPdf(po, profile) {
     doc.text(po.interstate ? 'Inter-state supply (IGST)' : 'Within the state (CGST + SGST)', L, y);
     y += 8;
     // Items
-    const cols = { n: L, d: L + 7, h: L + 82, q: L + 112, u: L + 114, r: L + 145, g: L + 160 };
+    const cols = {
+        n: L, d: L + 7, h: L + contentW * 0.43,
+        q: L + contentW * 0.60, u: L + contentW * 0.63,
+        r: L + contentW * 0.78, g: L + contentW * 0.87,
+    };
+    const descriptionWidth = Math.max(35, cols.h - cols.d - 8);
     const head = () => {
+        doc.setFillColor(...accent);
+        doc.rect(L, y - 4.2, contentW, 7.5, 'F');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(0);
+        doc.setFontSize(8.5);
+        doc.setTextColor(255, 255, 255);
         doc.text('#', cols.n, y);
         doc.text('Description', cols.d, y);
         doc.text('HSN', cols.h, y);
@@ -101,16 +117,16 @@ async function buildPoPdf(po, profile) {
         doc.text('Amount', R, y, { align: 'right' });
         y += 2;
         doc.setLineWidth(0.2);
-        doc.setDrawColor(150);
+        doc.setDrawColor(...accent);
         doc.line(L, y, R, y);
         y += 5;
         doc.setFont('helvetica', 'normal');
     };
     head();
     (po.items || []).forEach((it, idx) => {
-        const name = doc.splitTextToSize(String(it.name || '-'), 72);
+        const name = doc.splitTextToSize(String(it.name || '-'), descriptionWidth);
         const rowH = Math.max(6, name.length * 4.5);
-        if (y + rowH > 270) {
+        if (y + rowH > pageHeight - 18) {
             doc.addPage();
             y = 20;
             head();
@@ -126,14 +142,14 @@ async function buildPoPdf(po, profile) {
         y += rowH;
     });
     // Totals
-    if (y > 230) {
+    if (y > pageHeight - 67) {
         doc.addPage();
         y = 20;
     }
     y += 2;
-    doc.setDrawColor(...accentRGB(ps));
+    doc.setDrawColor(...accent);
     doc.setLineWidth(0.4);
-    doc.line(L + 100, y, R, y);
+    doc.line(L + contentW * 0.62, y, R, y);
     y += 6;
     doc.setFontSize(9);
     doc.setTextColor(60);
@@ -141,15 +157,15 @@ async function buildPoPdf(po, profile) {
     const rows = [['Taxable value', t.taxable],
         ...(po.interstate ? [['IGST', split.igst]] : [['CGST', split.cgst], ['SGST', split.sgst]]),
         ...(t.cess > 0.005 ? [['Cess', t.cess]] : [])];
-    rows.forEach(([k, v]) => { doc.text(k, L + 100, y); doc.text(fmt(v), R, y, { align: 'right' }); y += 5; });
+    rows.forEach(([k, v]) => { doc.text(k, L + contentW * 0.62, y); doc.text(fmt(v), R, y, { align: 'right' }); y += 5; });
     doc.setDrawColor(0);
     doc.setLineWidth(0.5);
-    doc.line(L + 100, y - 2, R, y - 2);
+    doc.line(L + contentW * 0.62, y - 2, R, y - 2);
     y += 4;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
     doc.setTextColor(0);
-    doc.text('TOTAL (INR)', L + 100, y);
+    doc.text('TOTAL (INR)', L + contentW * 0.62, y);
     doc.text(fmt(t.finalTotal), R, y, { align: 'right' });
     y += 6;
     doc.setFont('helvetica', 'italic');
@@ -160,7 +176,7 @@ async function buildPoPdf(po, profile) {
     // Terms
     if (po.note) {
         const lines = doc.splitTextToSize(po.note, R - L);
-        if (y + 6 + lines.length * 4.5 > 255) {
+        if (y + 6 + lines.length * 4.5 > pageHeight - 35) {
             doc.addPage();
             y = 20;
         }
@@ -174,11 +190,11 @@ async function buildPoPdf(po, profile) {
         lines.forEach(line => { doc.text(line, L, y); y += 4.5; });
     }
     // Signature, bottom right.
-    if (y > 250) {
+    if (y > pageHeight - 48) {
         doc.addPage();
         y = 20;
     }
-    const sy = Math.max(y + 8, 252);
+    const sy = Math.max(y + 8, pageHeight - 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(0);
