@@ -2835,6 +2835,30 @@ a:focus-visible {
 .invoice-preview-container[data-table-fit="2"] :is(.inv-table.grid-items, .inv-hsn-summary) td { font-size: 0.8em !important; }
 .invoice-preview-container[data-table-fit="2"] .inv-table .inv-th { font-size: 0.55rem !important; }
 
+/* Final safety level for invoices with every GST / retail column enabled.
+   Fix the table to the available paper width and allow descriptions / headings
+   to wrap instead of letting the browser push the right edge off the PDF. */
+.invoice-preview-container[data-table-fit="3"] .inv-table,
+.invoice-preview-container[data-table-fit="3"] .inv-hsn-summary,
+.invoice-preview-container[data-table-fit="3"] .grid-inv table.grid-items {
+  table-layout: fixed !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.invoice-preview-container[data-table-fit="3"] :is(.inv-table, .inv-hsn-summary, .grid-inv table.grid-items) { width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; }
+.invoice-preview-container[data-table-fit="3"] :is(.inv-table, .inv-hsn-summary, .grid-inv table.grid-items) :is(th, td) {
+  padding: 2px 2px !important;
+  font-size: 0.52rem !important;
+  line-height: 1.18 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+.invoice-preview-container[data-table-fit="3"] .inv-td-name { min-width: 0 !important; white-space: normal !important; }
+.invoice-preview-container[data-table-fit="3"] .inv-th { white-space: normal !important; }
+
 .inv-tr-even td { background: #fafbfc; }
 
 .inv-gst-pill {

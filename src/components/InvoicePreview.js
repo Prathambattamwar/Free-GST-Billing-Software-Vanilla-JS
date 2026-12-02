@@ -1,5 +1,5 @@
 import { h, Fragment } from '../vanilla/dom.js';
-import BrowserDOM, { useState, useEffect, useMemo } from '../vanilla/dom.js';
+import BrowserDOM, { useState, useEffect, useMemo, useRef } from '../vanilla/dom.js';
 import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages.js';
 import DOMPurify from 'dompurify';
@@ -10,6 +10,7 @@ import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout.js';
 import { exportDeclaration } from '../utils/lut.js';
 import { purposeCodeText } from '../utils/purposeCodes.js';
 import { getDocumentTemplate, getDocumentTemplateId, getDocumentTemplateBaseStyle, getDocumentPaperSize } from '../utils/documentTemplates.js';
+import { fitItemTable } from '../utils/invoiceFit.js';
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
 // (needed by the @media print CSS rules in index.css:1258 for the
@@ -18,6 +19,12 @@ import { getDocumentTemplate, getDocumentTemplateId, getDocumentTemplateBaseStyl
 // duplicate id on the page — HTML-invalid + could confuse getElementById
 // lookups.
 const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, templateCategory: templateCategoryProp = '' }, ref) => {
+    const invoiceRootRef = useRef(null);
+    const assignInvoiceRootRef = useMemo(() => (node) => {
+        invoiceRootRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref && typeof ref === 'object') ref.current = node;
+    }, [ref]);
     // v1.10.76 - the business profile can still be loading on the first render
     // (a page refresh while editing an invoice), and reading a bank field from
     // null blanked the whole app. Empty until it arrives.
@@ -245,6 +252,14 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     // the gallery selection for their document category.
     const templateCategory = templateCategoryProp || (invoiceType === 'quotation' ? 'quotation' : 'invoice');
     const templateId = getDocumentTemplateId(templateCategory, _ps, options);
+    useEffect(() => {
+        const root = invoiceRootRef.current;
+        if (!root) return;
+        fitItemTable(root);
+        const raf = typeof requestAnimationFrame === 'function'
+            ? requestAnimationFrame(() => fitItemTable(root)) : null;
+        return () => { if (raf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); };
+    }, [items, options.showHSN, options.showItemQty, options.showItemUnit, options.showRateColumn, options.showMRP, options.showDiscount, options.showGST, options.showCess, templateId, options.paperSize]);
     const template = getDocumentTemplate(templateId);
     // The MRP template opts the MRP column in unless this document has an
     // explicit preference saved by the user (including an intentional off).
@@ -636,7 +651,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             WebkitFontSmoothing: 'antialiased',
             MozOsxFontSmoothing: 'grayscale',
         };
-        return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} paper-thermal`, ref: ref, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: rootStyle },
+        return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} paper-thermal`, ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: rootStyle },
             h("div", { style: { padding: '8px 4px 6px', textAlign: headerAlign, ...dashLine, color: '#000' } },
                 showLogo && profile?.logo && (
                 /* v1.10.36 — Reverted the v1.10.33 formula
@@ -979,7 +994,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn,
         },
     } : null;
-    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-user-colors": _ps_final.userColorsEnabled ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: ref, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
+    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-user-colors": _ps_final.userColorsEnabled ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
         cancelled && (h("div", { "aria-hidden": "true", style: {
                 position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',

@@ -5,7 +5,8 @@ import html2canvas from 'html2canvas';
 import { saveBill, deleteBill, applyStockChanges, getNextInvoiceNumber, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType } from '../store.js';
 import { INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, printedSubtotal, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, amountDue, salesSign, SALES_INVOICE_TYPES } from '../utils.js';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings.js';
-import { getDocumentTemplateId, getDocumentPaperSize } from '../utils/documentTemplates.js';
+import { getDocumentTemplateId, getDocumentPaperSize, DOCUMENT_TEMPLATES } from '../utils/documentTemplates.js';
+import { fitItemTable } from '../utils/invoiceFit.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { getGoogleDriveClientId, prepareGoogleDriveConnect, connectGoogleDrive, uploadInvoicePdfToGoogleDrive } from '../utils/googleDrive.js';
 import { isOfflineMode } from '../utils/offlineMode.js';
@@ -197,6 +198,10 @@ const LUT_OPTION_KEYS = ['isLUT', 'lutArn', 'lutFy', 'lutManual', 'tdsRecorded']
 // v1.10.83 - order-detail boxes that only goods use (hidden on a services invoice).
 const GOODS_ONLY_DETAILS = ['vehicleNo', 'deliveryNote', 'deliveryNoteDate', 'dispatchDocNo', 'dispatchedThrough', 'destination', 'deliveryTerms'];
 const stripLutOptions = (o) => { LUT_OPTION_KEYS.forEach((k) => { delete o[k]; }); return o; };
+// Template overrides belong to one invoice only. The gallery selection in
+// Print & PDF settings is the global default; never let an old per-invoice
+// choice leak into the next invoice through localStorage or server defaults.
+const stripDocumentTemplateOverride = (o) => { if (o && typeof o === 'object') delete o.pdfStyle; return o; };
 const lutOptionsOf = (o) => Object.fromEntries(LUT_OPTION_KEYS.filter((k) => k in (o || {})).map((k) => [k, o[k]]));
 const ACCENT_PRESETS = [
     { color: '#1e40af', label: 'Blue' },
@@ -218,13 +223,7 @@ const OPTION_GROUP_HELP = {
     'Compliance flags (India)': 'invoices#reverse-charge',
     'Footer': 'invoice-options#show-footer',
 };
-const PDF_STYLES = [
-    { id: 'classic', label: 'Classic', desc: 'Clean with top accent bar' },
-    { id: 'modern', label: 'Modern', desc: 'Bold header with color block' },
-    { id: 'minimal', label: 'Minimal', desc: 'Simple, borderless layout' },
-    { id: 'boxed', label: 'Boxed grid', desc: 'Every section in ruled boxes, item table filled to a fixed height' },
-    { id: 'tally', label: 'Tally style', desc: 'The Tally layout: order and dispatch boxes, HSN tax summary, declaration' },
-];
+
 // v1.10.7 — audit H14. Extracted from the inline `items.map(...)` block
 // in InvoiceGenerator. Kept as a focused row component so only the row whose
 // `item` reference changed re-renders on any keystroke.
@@ -676,6 +675,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             // opening Invoice B doesn't pick up Invoice A's snapshot.
             delete persisted.paymentAccountSnapshot;
             stripLutOptions(persisted);
+            stripDocumentTemplateOverride(persisted);
             // Persisted options are the user's defaults, draft can override for in-progress work
             return { ...DEFAULT_OPTIONS, ...persisted, ...(draft?.invoiceOptions || {}) };
         }
@@ -851,6 +851,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         // v1.10.19 backfill entirely.
         const { paymentAccountSnapshot: _snap, ...persistable } = invoiceOptions;
         stripLutOptions(persistable);
+        stripDocumentTemplateOverride(persistable);
         localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(persistable));
         if (hasInitialized.current) {
             clearTimeout(optionsPersistTimer.current);
@@ -871,6 +872,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 // have posted it). Preserves the current bill's snapshot in `prev`.
                 delete serverOpts.paymentAccountSnapshot;
                 stripLutOptions(serverOpts);
+                stripDocumentTemplateOverride(serverOpts);
                 // v1.10.77 - a restored draft keeps its own choices (design, columns
                 // ...); the saved defaults only fill what it does not set. They used
                 // to replace the draft's options a moment after a page refresh.
@@ -883,6 +885,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                         const nextOpts = { ...merged, paymentAccountSnapshot: prev.paymentAccountSnapshot, ...lutOptionsOf(prev) };
                         const { paymentAccountSnapshot: _skip, ...toPersist } = nextOpts;
                         stripLutOptions(toPersist);
+                        stripDocumentTemplateOverride(toPersist);
                         localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(toPersist));
                         return nextOpts;
                     }
@@ -2360,6 +2363,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         });
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfPageHeight = pdf.internal.pageSize.getHeight();
+        // Apply the same column-fit rules as the on-screen preview before measuring
+        // or rasterising the invoice. Wide GST tables were otherwise wider than
+        // the sheet and were cropped at the left/right edges in every PDF channel.
+        fitItemTable(printRef.current);
         const extraPages = printRef.current.querySelectorAll('[data-pdf-page]');
         // v1.9.1 — quality-driven render scale + JPEG quality:
         //   draft   → scale 2, JPEG 0.85 → ~50% smaller PDF, email-friendly
@@ -2432,7 +2439,9 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             }
             return parts.join(String.fromCharCode(10));
         };
-        const captureOptions = (el) => ({
+        const captureOptions = (el) => {
+            const captureWidth = Math.max(1, el.clientWidth || el.offsetWidth || el.scrollWidth || 1);
+            return ({
             scale: renderScale,
             // v1.10.3 — useCORS was `true` but every image source is a base64
             // data URL (profile.logo, generated QR). `useCORS: true` triggers
@@ -2447,9 +2456,15 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             // "Generating…" spinner. 15s is enough for real images + a
             // fallback for corrupt ones.
             imageTimeout: 15_000,
-            width: el.scrollWidth,
+            width: captureWidth,
+            // Keep desktop print CSS active even for narrow A5/custom paper.
+            // Using the paper width as the viewport accidentally triggered the
+            // app's mobile @media rules and changed/cropped invoice columns.
+            windowWidth: Math.max(1024, Number(window.innerWidth) || 0, captureWidth),
             height: el.scrollHeight,
+            windowHeight: Math.max(el.scrollHeight, 1),
         });
+        };
         // Hide extra pages, capture main invoice.
         // v1.10.8 — audit M21 real fix. Prior code stamped the same tall
         // canvas at successive negative-Y offsets. Any row straddling a
@@ -2525,7 +2540,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     // aspect ratio. jsPDF will scale to fit the page width; we set the
                     // HTML width to widthMm so glyphs land where CSS put them.
                     inv.style.width = `${paperCfg.widthMm}mm`;
-                    inv.style.overflow = 'visible';
+                    inv.style.maxWidth = `${paperCfg.widthMm}mm`;
+                    inv.style.boxSizing = 'border-box';
+                    inv.style.overflowY = 'visible';
+                    inv.style.overflowX = 'hidden';
                     inv.style.minHeight = 'unset';
                     inv.style.border = 'none';
                     inv.style.boxShadow = 'none';
@@ -2572,8 +2590,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         // proportionally smaller → more content fits per PDF page. This
         // matches how MS Word / LibreOffice "shrink to fit" works.
         const rawScale = Number(printSettings.pdfFontScale);
+        // Never let a digital PDF exceed the physical printable width. The old
+        // 101–140% setting multiplied the placed image width past the page and
+        // jsPDF clipped both sides (also affecting WhatsApp and Drive, which
+        // reuse this PDF builder). Users can enlarge text with the font-size
+        // setting; this control is now a safe fit/shrink scale only.
         const pdfScale = isFinite(rawScale) && rawScale > 0
-            ? Math.max(0.5, Math.min(1.4, rawScale))
+            ? Math.max(0.5, Math.min(1.0, rawScale))
             : 1.0;
         // v1.10.45 — Reserve vertical space for page-2+ header band and the
         // page-number footer band, so content never overlaps them.
@@ -2627,11 +2650,16 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             };
         }
         catch { /* test hook only */ }
-        // v1.10.77 (#88) - a page that is only slightly too tall (up to 6%) is
-        // shrunk to fit, instead of sending the footer to a page of its own: a
-        // 4px overflow used to move the terms, bank details and signature to page 2.
-        const fitsOnePage = scaledImgHeight <= contentHeightFull + 2
-            || (paperCfg.kind !== 'thermal' && scaledImgHeight <= contentHeightFull * 1.06);
+        // v1.10.84 - keep normal invoices together on one sheet when the
+        // complete document can be reduced to a readable size. The old 6%
+        // tolerance still pushed invoices with a slightly taller header,
+        // footer, or template spacing onto a second page. Fit up to 22% down;
+        // genuinely long invoices continue through the safe row-break path.
+        const onePageFitRatio = contentHeightFull / Math.max(1, scaledImgHeight);
+        const MIN_READABLE_ONE_PAGE_SCALE = 0.78;
+        const fitsOnePage = paperCfg.kind === 'thermal'
+            ? scaledImgHeight <= contentHeightFull + 2
+            : onePageFitRatio >= MIN_READABLE_ONE_PAGE_SCALE;
         if (window.__lastPdfLayout)
             window.__lastPdfLayout.onePage = fitsOnePage;
         if (fitsOnePage) {
@@ -2778,7 +2806,12 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         // GST Rule 48 for goods: 3 copies. For services: 2 copies.
         // v1.10.3 — Rebuilt to correctly duplicate multi-page invoices. See
         // pageRecipes comment above for background.
-        if (ps.multiCopyEnabled && ps.multiCopyCount > 1) {
+        // Multiple labelled copies are a physical-printing option. A downloaded
+        // PDF / Saved Invoices archive is the canonical digital invoice and must
+        // contain exactly one copy; otherwise one invoice unexpectedly becomes
+        // 2-3 PDF pages after business presets enable Original/Duplicate/Triplicate.
+        // `forPrint` remains true only for the explicit print flow.
+        if (forPrint && ps.multiCopyEnabled && ps.multiCopyCount > 1) {
             const labels = ps.multiCopyLabels || ['ORIGINAL', 'DUPLICATE', 'TRIPLICATE'];
             const originalPageCount = pageRecipes.length; // correct: 1 recipe per original page
             // Replay every original page for each additional copy.
@@ -3446,7 +3479,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             const ps = getPrintSettings();
             if (ps.autoPrintOnSave || invoiceOptions.clientAutoPrint) {
                 try {
-                    printViaIframe(pdfBlob);
+                    // Keep the downloaded/archive PDF to one canonical copy, but
+                    // honour Original/Duplicate/Triplicate when auto-printing.
+                    const printPdf = await withPreviewOnScreen(() => buildPDF({ forPrint: true }));
+                    printViaIframe(printPdf.output('blob'));
                 }
                 catch { /* non-fatal — user already has the PDF downloaded */ }
             }
@@ -4046,7 +4082,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             h("label", { className: "form-label" },
                                 "PDF Style ",
                                 h(HelpButton, { title: "PDF Style", doc: "invoice-options#style", size: 16 })),
-                            h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' } }, [ { id: '', label: 'Template gallery', desc: 'Use the selected Invoices / Quotations template from Print & PDF Settings' }, ...PDF_STYLES ].map(s => (h("button", { key: s.id || 'gallery', type: "button", className: (invoiceOptions.pdfStyle || '') === s.id ? 'type-chip type-chip-active' : 'type-chip', onClick: () => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id })), title: s.desc }, s.label))))),
+                            h("div", { style: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' } }, [ { id: '', label: 'Use Settings template', desc: 'Use the template selected in Print & PDF Settings' }, ...DOCUMENT_TEMPLATES.map(t => ({ id: t.id, label: t.name, desc: t.vibe })) ].map(s => (h("button", { key: s.id || 'gallery', type: "button", className: (invoiceOptions.pdfStyle || '') === s.id ? 'type-chip type-chip-active' : 'type-chip', onClick: () => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id })), title: s.desc }, s.label))))),
                         h("div", { className: "form-group", style: { marginBottom: '0.75rem' } },
                             h("label", { className: "form-label" },
                                 "Accent Color ",

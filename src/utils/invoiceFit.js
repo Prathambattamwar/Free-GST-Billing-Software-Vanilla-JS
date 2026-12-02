@@ -8,10 +8,10 @@
 // invoice small with a blank strip down the right. Now the table steps down
 // to tighter padding and a smaller figure size, only as far as it has to.
 
-export const TABLE_FIT_LEVELS = 2;
-// The item name column is never squeezed narrower than this (CSS px) while
-// a tighter level is still available.
-export const MIN_NAME_WIDTH = 160;
+export const TABLE_FIT_LEVELS = 3;
+// Keep enough room for useful descriptions while still allowing a fully
+// fixed-layout fallback for GST tables with many tax columns.
+export const MIN_NAME_WIDTH = 104;
 
 // measure(level) -> { table, room, name } in CSS px, after applying `level`
 // (0 = as designed). Returns the first level at which the table fits.
@@ -40,27 +40,22 @@ function tableRoom(table) {
 export function fitItemTable(root) {
   if (!root || typeof getComputedStyle === 'undefined') return 0;
   // The item table, and the HSN tax summary of the grid designs.
-  const tables = [...root.querySelectorAll('table.inv-table, table.inv-hsn-summary')];
+  const tables = [...root.querySelectorAll('table.inv-table, table.inv-hsn-summary, .grid-inv table.grid-items')];
   if (!tables.length) { root.removeAttribute('data-table-fit'); return 0; }
   const level = pickTableFitLevel((lvl) => {
     if (lvl) root.setAttribute('data-table-fit', String(lvl)); else root.removeAttribute('data-table-fit');
     const name = tables[0].querySelector('tbody .inv-td-name');
     // The table that overflows the most decides.
-    const over = tables.map((t) => ({ table: t.offsetWidth, room: tableRoom(t) })).sort((a, b) => (b.table - b.room) - (a.table - a.room))[0];
+    const over = tables.map((t) => ({ table: Math.max(t.offsetWidth || 0, t.scrollWidth || 0), room: tableRoom(t) })).sort((a, b) => (b.table - b.room) - (a.table - a.room))[0];
     return { ...over, name: name ? name.offsetWidth : Infinity };
   });
   if (level) root.setAttribute('data-table-fit', String(level)); else root.removeAttribute('data-table-fit');
   return level;
 }
 
-// PDF font scale above 100% used to enlarge the page picture past the paper
-// (140% cut 20% off each side). Above 100% the invoice is now laid out on a
-// narrower sheet (paper width / scale) and that picture fills the paper
-// width, so the text is larger and nothing leaves the page. At or below 100%
-// it is placed smaller and centred, as before.
+// PDF placement must never exceed the paper width. Values above 100% are
+// capped by the exporter; this helper normalises older saved preferences.
 export function pdfScalePlan(paperWidthMm, scale) {
-  const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  return s > 1
-    ? { layoutWidthMm: paperWidthMm / s, placeScale: 1 }
-    : { layoutWidthMm: paperWidthMm, placeScale: s };
+  const s = Number.isFinite(scale) && scale > 0 ? Math.min(1, Math.max(0.5, scale)) : 1;
+  return { layoutWidthMm: paperWidthMm, placeScale: s };
 }

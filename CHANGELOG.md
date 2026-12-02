@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.12.2 — Single-copy invoice downloads and fit-to-page PDF layout
+
+- Save & Download, Saved Invoices archive PDFs, WhatsApp PDFs and Google Drive invoice PDFs now contain one canonical invoice copy. The Original / Duplicate / Triplicate option remains active for explicit printing and auto-printing.
+- Improved sheet-PDF fit-to-page handling: normal invoices that need up to a 22% proportional reduction are fitted so all invoice content remains on one page instead of unexpectedly spilling onto a second page.
+- Longer invoices still use safe row-aware page breaks, keeping item rows, totals, footer blocks and signatures together rather than clipping them.
+- Bumped the app version and service-worker cache so deployed browser clients load the corrected PDF renderer.
+
 ## v1.12.1 — Ship-to aware E-Way Bill payloads
 
 - Live GSP generation and manual NIC JSON export now use the invoice's separate Ship To address, city/place, PIN and state whenever Bill To and Ship To differ.
@@ -106,3 +113,11 @@
 
 # GST Billing Software — Changelog
 
+
+
+## 2026-12-02 — Template selection and full-width PDF export follow-up
+
+- Kept per-invoice template overrides out of local/server global display preferences, so the Settings gallery selection applies to new invoices while saved invoices retain their own template.
+- Applied table-fit fallback to grid-layout item tables and HSN summaries, and made the final fit level explicitly constrain each table to the paper content width.
+- Kept PDF shrink scale at or below 100% and corrected the Print Settings helper text. This prevents the common over-100% export setting from pushing invoice edges outside the PDF page.
+- InvoiceGenerator and Saved Invoices PDF renderer continue to use the same template resolver and paper-size geometry for download, WhatsApp and Google Drive.
