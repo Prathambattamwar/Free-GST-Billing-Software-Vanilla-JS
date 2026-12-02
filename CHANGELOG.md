@@ -177,3 +177,10 @@
 - Applied table-fit fallback to grid-layout item tables and HSN summaries, and made the final fit level explicitly constrain each table to the paper content width.
 - Kept PDF shrink scale at or below 100% and corrected the Print Settings helper text. This prevents the common over-100% export setting from pushing invoice edges outside the PDF page.
 - InvoiceGenerator and Saved Invoices PDF renderer continue to use the same template resolver and paper-size geometry for download, WhatsApp and Google Drive.
+
+## v1.12.10 — Startup diagnostics and deployment guard
+
+- Replaced the generic startup failure screen with explicit local-file and CDN dependency diagnostics.
+- Removed automatic service-worker unregister/cache deletion from startup failure handling.
+- Added the startup guard to the service-worker shell and bumped the cache version.
+- Preserved IndexedDB and all browser-stored invoices.

@@ -1,108 +1,157 @@
+/* GST Billing startup diagnostics for static hosting / GitHub Pages.
+ * v1.12.10 — never deletes browser data or unregisters service workers.
+ * It reports the actual entry/resource URL when the ESM app cannot start.
+ */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;
 
-  var KEY = 'fgsb-boot-retry';
-  var failedScript = '';
-  var policyFailure = '';
+  var BUILD = '1.12.10-startup-diagnostics';
+  var failedResource = '';
   var failureReason = '';
+  var shown = false;
 
-  function showFailure() {
-    if (window.__fgsbBooted) return;
+  function escapeText(value) {
+    return String(value == null ? '' : value);
+  }
+
+  function renderScreen(title, message, details) {
+    if (shown || window.__fgsbBooted) return;
     var root = document.getElementById('root');
     if (!root) return;
-    var details = [failedScript, policyFailure, failureReason].filter(Boolean).join('\n');
+    shown = true;
+
     root.innerHTML = '' +
       '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#f0f2f5;color:#111827;font-family:system-ui,sans-serif">' +
-        '<section style="max-width:620px;padding:30px;border:1px solid #fecaca;border-radius:16px;background:#fff;box-shadow:0 12px 36px rgba(15,23,42,.08)">' +
-          '<h1 style="margin:0 0 10px;font-size:23px">GST Billing could not load</h1>' +
-          '<p style="line-height:1.65;color:#475569">A required application module did not finish loading. Check the details below, confirm that all project files are deployed at the repository root, and verify your internet connection for browser libraries.</p>' +
-          (details ? '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;color:#475569"></pre>' : '') +
-          '<button id="fgsb-retry" style="margin-top:8px;padding:11px 18px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">Reload application</button>' +
+        '<section style="width:min(100%,680px);padding:30px;border:1px solid #fecaca;border-radius:16px;background:#fff;box-shadow:0 12px 36px rgba(15,23,42,.08)">' +
+          '<div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:10px">GST Billing · Build ' + BUILD + '</div>' +
+          '<h1 style="margin:0 0 10px;font-size:23px">' + title + '</h1>' +
+          '<p id="fgsb-startup-message" style="line-height:1.65;color:#475569;margin:0 0 14px"></p>' +
+          '<div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin:12px 0">' +
+            '<div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:6px">Startup diagnostics</div>' +
+            '<pre id="fgsb-startup-details" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:12px;line-height:1.55;color:#475569">Checking application files…</pre>' +
+          '</div>' +
+          '<p style="font-size:13px;line-height:1.6;color:#64748b">Your saved invoices and browser data have not been cleared. Do not clear site data or IndexedDB.</p>' +
+          '<button id="fgsb-startup-retry" style="margin-top:8px;padding:11px 18px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">Reload application</button>' +
         '</section>' +
       '</main>';
-    var pre = root.querySelector('pre');
-    if (pre) pre.textContent = details;
-    var btn = document.getElementById('fgsb-retry');
-    if (btn) btn.addEventListener('click', function () { location.reload(); });
+
+    var messageNode = document.getElementById('fgsb-startup-message');
+    if (messageNode) messageNode.textContent = message;
+    var detailsNode = document.getElementById('fgsb-startup-details');
+    if (detailsNode) detailsNode.textContent = details || 'No additional diagnostic details were captured.';
+    var retry = document.getElementById('fgsb-startup-retry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
   }
 
-  function showSlowStartup() {
-    if (window.__fgsbBooted) return;
-    var root = document.getElementById('root');
-    if (!root || document.getElementById('fgsb-slow-startup')) return;
-    root.innerHTML = '' +
-      '<main id="fgsb-slow-startup" role="status" style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#f0f2f5;color:#111827;font-family:system-ui,sans-serif">' +
-        '<section style="max-width:560px;padding:30px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;box-shadow:0 12px 36px rgba(15,23,42,.08);text-align:center">' +
-          '<h1 style="margin:0 0 10px;font-size:23px">GST Billing is still starting</h1>' +
-          '<p style="line-height:1.65;color:#475569">The application code has loaded and is waiting for your local browser data to initialize. Your saved data has not been cleared. Check that this site is allowed to use browser storage, or reload the application.</p>' +
-          '<button id="fgsb-slow-retry" style="margin-top:8px;padding:11px 18px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">Reload application</button>' +
-        '</section>' +
-      '</main>';
-    var btn = document.getElementById('fgsb-slow-retry');
-    if (btn) btn.addEventListener('click', function () { location.reload(); });
-  }
-
-  function retryOnce() {
-    if (window.__fgsbBooted) return;
+  function importMapUrls() {
+    var node = document.querySelector('script[type="importmap"]');
+    if (!node) return { error: 'No browser import map was found in index.html.', urls: [] };
     try {
-      if (sessionStorage.getItem(KEY)) {
-        if (!failureReason && !failedScript && !policyFailure) {
-          failureReason = 'The main application module did not start after the automatic cache-recovery attempt.';
-        }
-        showFailure();
-        return;
-      }
-      sessionStorage.setItem(KEY, '1');
-    } catch (_) { showFailure(); return; }
+      var parsed = JSON.parse(node.textContent || '{}');
+      var imports = parsed.imports || {};
+      var keys = ['dompurify', 'fflate', 'html2canvas', 'jspdf', 'pdf-lib', 'qrcode', 'tesseract.js'];
+      return {
+        error: '',
+        urls: keys.filter(function (key) { return imports[key]; }).map(function (key) {
+          return { name: key, url: new URL(imports[key], document.baseURI).href };
+        })
+      };
+    } catch (error) {
+      return { error: 'Import map JSON could not be parsed: ' + escapeText(error && error.message), urls: [] };
+    }
+  }
 
-    var appPath = new URL('.', location.href).pathname;
-    var jobs = [];
-    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-      jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
-        return Promise.all(regs.filter(function (reg) {
-          try { return new URL(reg.scope).pathname === appPath; } catch (_) { return false; }
-        }).map(function (reg) { return reg.unregister(); }));
-      }));
+  async function probe(label, url) {
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 7000) : null;
+    try {
+      var response = await fetch(url, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'same-origin',
+        mode: 'cors',
+        signal: controller ? controller.signal : undefined
+      });
+      if (response.body && response.body.cancel) response.body.cancel().catch(function () {});
+      return (response.ok ? 'OK ' : 'HTTP ' + response.status + ' ') + label + ' → ' + url;
+    } catch (error) {
+      return 'FAILED ' + label + ' → ' + url + ' (' + escapeText(error && error.message || error) + ')';
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    if (window.caches && caches.keys) {
-      jobs.push(caches.keys().then(function (keys) {
-        return Promise.all(keys.filter(function (key) { return key.indexOf('fgsb-static-') === 0; }).map(function (key) { return caches.delete(key); }));
-      }));
-    }
-    Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+  }
+
+  async function diagnose() {
+    var lines = [
+      'Build: ' + BUILD,
+      'Page: ' + location.href,
+      'Base URL: ' + document.baseURI,
+      'Expected entry: ' + new URL('./src/main.js', document.baseURI).href,
+      'Online: ' + (navigator.onLine ? 'yes' : 'no')
+    ];
+    if (failedResource) lines.push('Failed resource event: ' + failedResource);
+    if (failureReason) lines.push('Reason: ' + failureReason);
+
+    var checks = [
+      { name: 'index.html', url: new URL('./index.html', document.baseURI).href },
+      { name: 'boot-guard.js', url: new URL('./boot-guard.js', document.baseURI).href },
+      { name: 'src/main.js', url: new URL('./src/main.js', document.baseURI).href },
+      { name: 'src/App.js', url: new URL('./src/App.js', document.baseURI).href },
+      { name: 'src/vanilla/dom.js', url: new URL('./src/vanilla/dom.js', document.baseURI).href },
+      { name: 'src/vanilla/client.js', url: new URL('./src/vanilla/client.js', document.baseURI).href },
+      { name: 'src/index.css', url: new URL('./src/index.css', document.baseURI).href }
+    ];
+    var map = importMapUrls();
+    if (map.error) lines.push('Import map: ' + map.error);
+    map.urls.forEach(function (item) { checks.push({ name: 'CDN module ' + item.name, url: item.url }); });
+
+    var results = await Promise.all(checks.map(function (item) { return probe(item.name, item.url); }));
+    lines.push('', 'File / CDN checks:');
+    results.forEach(function (line) { lines.push(line); });
+    lines.push('', 'If a local file returns HTTP 404, deploy the complete extracted ZIP contents to the GitHub repository root. If a CDN module says FAILED, check the network, DNS, firewall or content blocker.');
+    return lines.join('\n');
+  }
+
+  function showFailure(reason) {
+    if (shown || window.__fgsbBooted) return;
+    failureReason = reason || failureReason || 'The main application module did not start.';
+    renderScreen(
+      'GST Billing could not start',
+      'The application entry module or one of its required files failed to load. The checks below identify which files and browser libraries are reachable from this deployment.',
+      'Running startup checks…'
+    );
+    diagnose().then(function (details) {
+      var node = document.getElementById('fgsb-startup-details');
+      if (node) node.textContent = details;
+    }).catch(function (error) {
+      var node = document.getElementById('fgsb-startup-details');
+      if (node) node.textContent = 'Diagnostic check failed: ' + escapeText(error && error.message || error);
+    });
   }
 
   window.addEventListener('error', function (event) {
+    if (window.__fgsbBooted || shown) return;
     var target = event && event.target;
-    if (target && target.tagName === 'SCRIPT' && target.type === 'module') {
-      failedScript = target.src || 'Application JavaScript module';
-      retryOnce();
+    if (target && target.tagName === 'SCRIPT') {
+      failedResource = target.src || target.getAttribute('src') || 'A script resource';
+      if (target.type === 'module' || /\/src\//.test(failedResource)) {
+        setTimeout(function () { showFailure('The browser reported a module resource error.'); }, 250);
+      }
+    } else if (event && event.message && !event.filename) {
+      failureReason = event.message;
     }
   }, true);
 
   window.addEventListener('securitypolicyviolation', function (event) {
-    policyFailure = 'Browser security policy blocked ' + (event.blockedURI || 'an application resource') +
-      ' (' + (event.violatedDirective || 'CSP') + ').';
+    failureReason = 'Content Security Policy blocked ' + (event.blockedURI || 'a required resource') + ' (' + (event.violatedDirective || 'unknown directive') + ').';
   });
 
   window.addEventListener('load', function () {
-    // The app's entry module waits for IndexedDB before setting __fgsbBooted.
-    // Do not mistake a slow database/open operation for a missing JS file.
+    // The ESM entry point sets this after its static dependency graph has loaded.
     setTimeout(function () {
-      if (window.__fgsbBooted) return;
-      if (window.__fgsbEntryStarted) {
-        // The JS module graph loaded. Leave startup in control of main.js and
-        // show a storage-oriented message only after a generous grace period.
-        setTimeout(showSlowStartup, 40000);
-        return;
-      }
-      // Allow slow GitHub Pages/CDN module graphs to finish before recovery.
-      setTimeout(function () {
-        if (window.__fgsbBooted || window.__fgsbEntryStarted) return;
-        failureReason = 'The application entry module did not start within 20 seconds after the page load event.';
-        retryOnce();
-      }, 20000);
-    }, 0);
+      if (window.__fgsbBooted || window.__fgsbEntryStarted || shown) return;
+      showFailure(failureReason || 'src/main.js did not start. This usually means a module file, import-map CDN dependency, or GitHub Pages path did not load.');
+    }, 18000);
   });
 })();
