@@ -6153,3 +6153,867 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
 .invoice-preview-container.template-genz .inv-table thead th { background: var(--pdf-accent, #3157f6) !important; color: var(--pdf-accent-text, #fff) !important; }
 .invoice-preview-container.template-professional .inv-table thead th { background: var(--pdf-header-bg, #e9f4ec) !important; color: var(--pdf-accent, #205f3b) !important; border-bottom-color: var(--pdf-divider, #a9cfb5) !important; }
 .line-item-image-preview { width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 4px; object-fit: cover; }
+
+/* ========================================================================
+   Gallery templates — live document layouts (v1.12.5)
+   These selectors style the same InvoicePreview DOM used by live preview,
+   print and PDF capture. Each template has its own visual hierarchy; the
+   gallery thumbnails are reference examples, not static invoice output.
+   ======================================================================== */
+.invoice-preview-container[class*="template-"] {
+  background: #fff !important;
+  color: #172033;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.invoice-preview-container[class*="template-"] .inv-table {
+  border-collapse: collapse !important;
+}
+.invoice-preview-container[class*="template-"] .inv-table tbody tr:last-child td {
+  border-bottom-color: var(--pdf-divider, #d9e2ff);
+}
+.invoice-preview-container[class*="template-"] .inv-total-final {
+  border-radius: 0 !important;
+}
+
+/* MODERN — white Amazon-style header, crisp blue page frame and blue rules. */
+.invoice-preview-container.template-modern {
+  box-shadow: inset 0 0 0 2px #3157f6 !important;
+  padding-bottom: 2px;
+}
+.invoice-preview-container.template-modern .inv-header-modern {
+  min-height: 94px;
+  padding: 20px 26px 13px !important;
+  background: #fff !important;
+  border-bottom: 1px solid #cbd7ff;
+  color: #172033 !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern > div:first-child {
+  order: 2;
+  min-width: 30%;
+  text-align: right !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern > div:last-child {
+  order: 1;
+  flex: 1;
+  text-align: left !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern * {
+  color: #172033 !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern .inv-title {
+  color: #3157f6 !important;
+  font-size: 1.16rem !important;
+  letter-spacing: .045em !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern img {
+  filter: none !important;
+}
+.invoice-preview-container.template-modern .inv-template-meta {
+  margin: 0 18px;
+  padding: 9px 10px !important;
+  background: #f6f8ff !important;
+  border-bottom: 1px solid #dce4ff !important;
+  color: #172033;
+}
+.invoice-preview-container.template-modern .inv-parties {
+  margin: 12px 18px 10px !important;
+  padding: 10px 12px !important;
+  background: #fff !important;
+  border: 1px solid #dce4ff !important;
+  border-left: 3px solid #3157f6 !important;
+  border-radius: 0 !important;
+}
+.invoice-preview-container.template-modern .inv-table {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 10px !important;
+  border: 1px solid #dce4ff !important;
+}
+.invoice-preview-container.template-modern .inv-table thead th {
+  background: #edf2ff !important;
+  color: #233f9b !important;
+  border-bottom: 1px solid #aebfff !important;
+}
+.invoice-preview-container.template-modern .inv-total-modern {
+  background: #fff !important;
+  border-top: 2px solid #3157f6 !important;
+  border-bottom: 1px solid #dce4ff !important;
+}
+.invoice-preview-container.template-modern .inv-total-modern span:first-child,
+.invoice-preview-container.template-modern .inv-total-modern span:last-child {
+  color: #172033 !important;
+}
+.invoice-preview-container.template-modern .inv-footer {
+  border-top: 1px solid #dce4ff !important;
+}
+
+/* VINTAGE — cream paper, serif typography and a full ruled accounting table. */
+.invoice-preview-container.template-vintage {
+  font-family: Georgia, "Times New Roman", serif !important;
+  background: #fffefa !important;
+}
+.invoice-preview-container.template-vintage .inv-header-classic {
+  background: #fffefa !important;
+  padding: 18px 22px 14px !important;
+  border-bottom: 3px double #aaa69c !important;
+}
+.invoice-preview-container.template-vintage .inv-title {
+  color: #34332f !important;
+  font-family: Georgia, serif !important;
+  font-size: 1.22rem !important;
+  letter-spacing: .06em !important;
+}
+.invoice-preview-container.template-vintage .inv-meta-label,
+.invoice-preview-container.template-vintage .inv-section-label {
+  color: #625e54 !important;
+}
+.invoice-preview-container.template-vintage .inv-parties {
+  margin: 10px 18px !important;
+  background: #fbfaf5 !important;
+  border: 1px double #c8c5bc !important;
+  border-radius: 0 !important;
+}
+.invoice-preview-container.template-vintage .inv-table {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 10px !important;
+  border: 1px solid #aaa69c !important;
+}
+.invoice-preview-container.template-vintage .inv-table th,
+.invoice-preview-container.template-vintage .inv-table td {
+  border: 1px solid #d4d0c7 !important;
+}
+.invoice-preview-container.template-vintage .inv-table thead th {
+  background: #eeece5 !important;
+  color: #393832 !important;
+  font-family: Georgia, serif !important;
+  text-transform: uppercase;
+}
+.invoice-preview-container.template-vintage .inv-footer {
+  border-top: 3px double #aaa69c !important;
+}
+
+/* MRP + DISCOUNT — retail green, distinct pricing columns and discount column. */
+.invoice-preview-container.template-mrp-discount .inv-header-classic {
+  background: #f5fbf8 !important;
+  border-bottom: 1px solid #9acbb7 !important;
+  padding: 15px 22px 12px !important;
+}
+.invoice-preview-container.template-mrp-discount .inv-title,
+.invoice-preview-container.template-mrp-discount .inv-section-label {
+  color: #087653 !important;
+}
+.invoice-preview-container.template-mrp-discount .inv-table {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 10px !important;
+  border: 1px solid #b7d9ca !important;
+}
+.invoice-preview-container.template-mrp-discount .inv-table thead th {
+  background: #eaf6f0 !important;
+  color: #087653 !important;
+  border-bottom: 2px solid #008b63 !important;
+  white-space: normal !important;
+}
+.invoice-preview-container.template-mrp-discount .inv-table tbody td:nth-last-child(2),
+.invoice-preview-container.template-mrp-discount .inv-table tbody td:nth-last-child(3) {
+  color: #426b5b;
+}
+.invoice-preview-container.template-mrp-discount .inv-parties {
+  background: #f7fcf9 !important;
+  border: 1px solid #c9e3d6 !important;
+  border-radius: 3px !important;
+}
+.invoice-preview-container.template-mrp-discount .inv-total-final {
+  border-top-color: #008b63 !important;
+}
+
+/* ELEGANT — minimal monochrome header and solid black table band. */
+.invoice-preview-container.template-elegant .inv-header-minimal {
+  padding: 24px 30px 16px !important;
+  border-bottom: 1px solid #222 !important;
+}
+.invoice-preview-container.template-elegant .inv-title {
+  color: #111 !important;
+  font-size: 1.2rem !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+}
+.invoice-preview-container.template-elegant .inv-parties {
+  margin: 14px 30px 10px !important;
+  padding: 4px 0 10px !important;
+  background: #fff !important;
+  border: 0 !important;
+  border-bottom: 1px solid #d8d8d8 !important;
+}
+.invoice-preview-container.template-elegant .inv-table {
+  width: calc(100% - 60px) !important;
+  margin: 0 30px 12px !important;
+}
+.invoice-preview-container.template-elegant .inv-table thead th {
+  background: #171717 !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+.invoice-preview-container.template-elegant .inv-table tbody td {
+  border-bottom: 1px solid #e5e5e5 !important;
+}
+.invoice-preview-container.template-elegant .inv-footer {
+  margin: 0 30px !important;
+  border-top: 1px solid #cfcfcf !important;
+}
+
+/* SERVICE TEMPLATE — magenta brand line, service-led header and pink table. */
+.invoice-preview-container.template-service-template .inv-header-minimal {
+  padding: 18px 24px 13px !important;
+  border-top: 5px solid #df16aa !important;
+  border-bottom: 1px solid #f0b9e2 !important;
+  background: #fff !important;
+}
+.invoice-preview-container.template-service-template .inv-title,
+.invoice-preview-container.template-service-template .inv-section-label {
+  color: #c41191 !important;
+}
+.invoice-preview-container.template-service-template .inv-parties {
+  margin: 10px 24px !important;
+  padding: 10px 12px !important;
+  background: #fff7fd !important;
+  border: 1px solid #f0b9e2 !important;
+  border-radius: 2px !important;
+}
+.invoice-preview-container.template-service-template .inv-table {
+  width: calc(100% - 48px) !important;
+  margin: 0 24px 10px !important;
+}
+.invoice-preview-container.template-service-template .inv-table thead th {
+  background: #df16aa !important;
+  color: #fff !important;
+  border-color: #df16aa !important;
+}
+.invoice-preview-container.template-service-template .inv-total-final {
+  border-top-color: #df16aa !important;
+}
+
+/* LANDSCAPE — wide three-zone header, broad table and tighter vertical rhythm. */
+.invoice-preview-container.template-landscape-template .inv-header-classic {
+  padding: 12px 20px 10px !important;
+  background: #fff8f5 !important;
+  border-bottom: 2px solid #e45b36 !important;
+}
+.invoice-preview-container.template-landscape-template .inv-title {
+  font-size: 1.12rem !important;
+  color: #a43f24 !important;
+}
+.invoice-preview-container.template-landscape-template .inv-parties {
+  margin: 9px 16px !important;
+  padding: 8px 10px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  background: #fff !important;
+  border: 1px solid #e8b6a7 !important;
+}
+.invoice-preview-container.template-landscape-template .inv-table {
+  width: calc(100% - 32px) !important;
+  margin: 0 16px 8px !important;
+  table-layout: fixed !important;
+}
+.invoice-preview-container.template-landscape-template .inv-table th,
+.invoice-preview-container.template-landscape-template .inv-table td {
+  padding: 5px 6px !important;
+}
+.invoice-preview-container.template-landscape-template .inv-table thead th {
+  background: #fbe9e3 !important;
+  color: #8f3219 !important;
+  border-bottom: 1px solid #d99a87 !important;
+}
+.invoice-preview-container.template-landscape-template .inv-footer {
+  margin: 0 16px !important;
+  padding: 9px 0 !important;
+}
+
+/* EVERGREEN — dense blue boxed accounting sheet. */
+.invoice-preview-container.template-evergreen .grid-inv-boxed {
+  padding: 5mm 6mm !important;
+  font-size: .74rem !important;
+}
+.invoice-preview-container.template-evergreen .grid-inv-boxed > div {
+  border-color: #243c9d !important;
+}
+.invoice-preview-container.template-evergreen .grid-inv-boxed table td,
+.invoice-preview-container.template-evergreen .grid-inv-boxed table th {
+  border-color: #aab5e3 !important;
+}
+.invoice-preview-container.template-evergreen .grid-inv-boxed table.grid-items thead th {
+  background: #243c9d !important;
+  color: #fff !important;
+}
+
+/* ELEGANT WITH IMAGES — editorial black and white with stable product tiles. */
+.invoice-preview-container.template-elegant-with-images .inv-header-minimal {
+  padding: 22px 28px 14px !important;
+  border-bottom: 1px solid #222 !important;
+}
+.invoice-preview-container.template-elegant-with-images .inv-parties {
+  margin: 12px 28px 9px !important;
+  padding: 4px 0 9px !important;
+  background: #fff !important;
+  border: 0 !important;
+  border-bottom: 1px solid #dedede !important;
+}
+.invoice-preview-container.template-elegant-with-images .inv-table {
+  width: calc(100% - 56px) !important;
+  margin: 0 28px 10px !important;
+}
+.invoice-preview-container.template-elegant-with-images .inv-table thead th {
+  background: #171717 !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+.invoice-preview-container.template-elegant-with-images .inv-item-with-photo { min-height: 36px; }
+.invoice-preview-container.template-elegant-with-images .inv-item-photo,
+.invoice-preview-container.template-elegant-with-images .inv-item-photo-placeholder {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+
+/* CLASSIC — blue accounting header and strong ruled line-item grid. */
+.invoice-preview-container.template-classic .inv-header-classic {
+  padding: 15px 22px 12px !important;
+  background: #f7f9ff !important;
+  border-bottom: 2px solid #1e438d !important;
+}
+.invoice-preview-container.template-classic .inv-title { color: #1e438d !important; }
+.invoice-preview-container.template-classic .inv-parties {
+  background: #f8faff !important;
+  border: 1px solid #c5d0e2 !important;
+  border-radius: 2px !important;
+}
+.invoice-preview-container.template-classic .inv-table {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 10px !important;
+  border: 1px solid #c5d0e2 !important;
+}
+.invoice-preview-container.template-classic .inv-table thead th {
+  background: #1e438d !important;
+  color: #fff !important;
+}
+.invoice-preview-container.template-classic .inv-table td { border-bottom: 1px solid #dbe3f0 !important; }
+
+/* COMPACT — condensed metadata, short row heights and smaller gaps. */
+.invoice-preview-container.template-compact .inv-header-minimal {
+  padding: 12px 18px 8px !important;
+  border-bottom: 2px solid #df6338 !important;
+}
+.invoice-preview-container.template-compact .inv-title { font-size: 1rem !important; }
+.invoice-preview-container.template-compact .inv-parties {
+  margin: 7px 18px !important;
+  padding: 6px 8px !important;
+  background: #fffaf7 !important;
+  border: 1px solid #e5b5a4 !important;
+}
+.invoice-preview-container.template-compact .inv-table {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 7px !important;
+}
+.invoice-preview-container.template-compact .inv-table th,
+.invoice-preview-container.template-compact .inv-table td {
+  padding: 3px 4px !important;
+  font-size: .66rem !important;
+  line-height: 1.15 !important;
+}
+.invoice-preview-container.template-compact .inv-table thead th {
+  background: #fff0e9 !important;
+  color: #a43f24 !important;
+  border-bottom: 1px solid #df6338 !important;
+}
+.invoice-preview-container.template-compact .inv-footer {
+  padding: 8px 0 !important;
+}
+
+/* BILL TO / SHIP TO — two balanced panels with a dedicated delivery block. */
+.invoice-preview-container.template-bill-to-ship-to .inv-header-classic {
+  padding: 14px 22px 10px !important;
+  background: #fffdf5 !important;
+  border-bottom: 1px solid #e6d68b !important;
+}
+.invoice-preview-container.template-bill-to-ship-to .inv-parties {
+  margin: 10px 18px !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  background: #fff !important;
+  border: 0 !important;
+}
+.invoice-preview-container.template-bill-to-ship-to .inv-party {
+  padding: 10px 12px !important;
+  background: #fffdf3 !important;
+  border: 1px solid #e6d68b !important;
+  min-width: 0;
+}
+.invoice-preview-container.template-bill-to-ship-to .inv-party-right {
+  grid-column: 1 / -1;
+  padding: 0 2px !important;
+  text-align: left !important;
+}
+.invoice-preview-container.template-bill-to-ship-to .inv-table {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 10px !important;
+}
+.invoice-preview-container.template-bill-to-ship-to .inv-table thead th {
+  background: #f8f5df !important;
+  color: #6c5b12 !important;
+  border-bottom: 1px solid #d6c35a !important;
+}
+
+/* LEGEND — detailed ledger grid with strong cell boundaries. */
+.invoice-preview-container.template-legend .grid-inv-tally {
+  padding: 5mm 6mm !important;
+  background: #fff !important;
+  font-size: .72rem !important;
+}
+.invoice-preview-container.template-legend .grid-inv-tally > table,
+.invoice-preview-container.template-legend .grid-inv-tally > div {
+  border-color: #8997a5 !important;
+}
+.invoice-preview-container.template-legend .grid-inv-tally table td,
+.invoice-preview-container.template-legend .grid-inv-tally table th {
+  border-color: #aab4bf !important;
+}
+.invoice-preview-container.template-legend .grid-inv-tally .grid-items thead th {
+  background: #e8edf2 !important;
+  color: #26384e !important;
+}
+
+/* SERVICE TEMPLATE 2 — teal left rail, light cyan parties and service table. */
+.invoice-preview-container.template-service-template-2 .inv-header-minimal {
+  padding: 17px 22px 12px !important;
+  background: #f3fbfb !important;
+  border-left: 5px solid #238a8a !important;
+  border-bottom: 1px solid #b8d8d8 !important;
+}
+.invoice-preview-container.template-service-template-2 .inv-title,
+.invoice-preview-container.template-service-template-2 .inv-section-label { color: #176f6f !important; }
+.invoice-preview-container.template-service-template-2 .inv-parties {
+  margin: 10px 22px !important;
+  padding: 9px 11px !important;
+  background: #f7fcfc !important;
+  border: 1px solid #b8d8d8 !important;
+  border-radius: 2px !important;
+}
+.invoice-preview-container.template-service-template-2 .inv-table {
+  width: calc(100% - 44px) !important;
+  margin: 0 22px 10px !important;
+}
+.invoice-preview-container.template-service-template-2 .inv-table thead th {
+  background: #238a8a !important;
+  color: #fff !important;
+}
+
+/* GENZ — saturated blue hero, pale blue meta cards and product image tiles. */
+.invoice-preview-container.template-genz .inv-header-modern {
+  margin: 0 14px !important;
+  padding: 18px 20px !important;
+  border-radius: 0 0 10px 10px !important;
+  background: #3157f6 !important;
+}
+.invoice-preview-container.template-genz .inv-header-modern *,
+.invoice-preview-container.template-genz .inv-title,
+.invoice-preview-container.template-genz .inv-business-name { color: #fff !important; }
+.invoice-preview-container.template-genz .inv-header-modern img { filter: brightness(0) invert(1) !important; }
+.invoice-preview-container.template-genz .inv-template-meta {
+  margin: 0 14px !important;
+  padding: 8px 12px !important;
+  background: #f1f4ff !important;
+  border: 0 !important;
+  border-radius: 0 0 8px 8px !important;
+}
+.invoice-preview-container.template-genz .inv-parties {
+  margin: 10px 18px !important;
+  padding: 10px 12px !important;
+  background: #f4f6ff !important;
+  border: 1px solid #d7dfff !important;
+  border-radius: 8px !important;
+}
+.invoice-preview-container.template-genz .inv-table {
+  width: calc(100% - 36px) !important;
+  margin: 0 18px 10px !important;
+}
+.invoice-preview-container.template-genz .inv-table thead th {
+  background: #3157f6 !important;
+  color: #fff !important;
+}
+.invoice-preview-container.template-genz .inv-item-photo,
+.invoice-preview-container.template-genz .inv-item-photo-placeholder {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 5px;
+}
+.invoice-preview-container.template-genz .inv-item-photo-placeholder {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3157f6;
+}
+
+/* PROFESSIONAL — restrained green brand, pale header and disciplined totals. */
+.invoice-preview-container.template-professional .inv-header-minimal {
+  padding: 18px 24px 12px !important;
+  background: #f6fbf7 !important;
+  border-bottom: 2px solid #2d8b55 !important;
+}
+.invoice-preview-container.template-professional .inv-title,
+.invoice-preview-container.template-professional .inv-section-label { color: #205f3b !important; }
+.invoice-preview-container.template-professional .inv-parties {
+  margin: 10px 24px !important;
+  padding: 9px 12px !important;
+  background: #fbfefb !important;
+  border: 1px solid #c2ddcc !important;
+  border-radius: 3px !important;
+}
+.invoice-preview-container.template-professional .inv-table {
+  width: calc(100% - 48px) !important;
+  margin: 0 24px 10px !important;
+}
+.invoice-preview-container.template-professional .inv-table thead th {
+  background: #e9f4ec !important;
+  color: #205f3b !important;
+  border-bottom: 1px solid #a9cfb5 !important;
+}
+.invoice-preview-container.template-professional .inv-total-final {
+  border-top: 2px solid #2d8b55 !important;
+  background: #f6fbf7 !important;
+}
+
+/* Shared image-cell styling for templates that use product photography. */
+.invoice-preview-container .inv-item-with-photo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.invoice-preview-container .inv-item-copy { min-width: 0; flex: 1; }
+.invoice-preview-container .inv-item-photo-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid #dfe4ec;
+  border-radius: 3px;
+  background: #f5f6f8;
+  color: #7b8493;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+/* ========================================================================
+   v1.12.6 — closer structural match for the supplied live-preview designs.
+   The reference thumbnails contain example brands/data; this styles the
+   user's actual invoice data in the same layout families.
+   ======================================================================== */
+
+/* The classic-family reference sheets have seller identity/logo at left and
+   document title + metadata at right. The DOM now moves the logo with the
+   seller information so the structure matches those designs. */
+.invoice-preview-container.template-vintage .inv-header-classic,
+.invoice-preview-container.template-mrp-discount .inv-header-classic,
+.invoice-preview-container.template-landscape-template .inv-header-classic,
+.invoice-preview-container.template-classic .inv-header-classic,
+.invoice-preview-container.template-compact .inv-header-classic,
+.invoice-preview-container.template-bill-to-ship-to .inv-header-classic {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, .82fr) !important;
+  align-items: start !important;
+  column-gap: 16px !important;
+}
+.invoice-preview-container.template-vintage .inv-header-right,
+.invoice-preview-container.template-mrp-discount .inv-header-right,
+.invoice-preview-container.template-landscape-template .inv-header-right,
+.invoice-preview-container.template-classic .inv-header-right,
+.invoice-preview-container.template-compact .inv-header-right,
+.invoice-preview-container.template-bill-to-ship-to .inv-header-right {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  max-width: none !important;
+  text-align: left !important;
+}
+.invoice-preview-container.template-vintage .inv-header-left,
+.invoice-preview-container.template-mrp-discount .inv-header-left,
+.invoice-preview-container.template-landscape-template .inv-header-left,
+.invoice-preview-container.template-classic .inv-header-left,
+.invoice-preview-container.template-compact .inv-header-left,
+.invoice-preview-container.template-bill-to-ship-to .inv-header-left {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  min-width: 0 !important;
+  margin-left: auto !important;
+  text-align: right !important;
+}
+.invoice-preview-container.template-vintage .inv-header-left .inv-meta,
+.invoice-preview-container.template-mrp-discount .inv-header-left .inv-meta,
+.invoice-preview-container.template-landscape-template .inv-header-left .inv-meta,
+.invoice-preview-container.template-classic .inv-header-left .inv-meta,
+.invoice-preview-container.template-compact .inv-header-left .inv-meta,
+.invoice-preview-container.template-bill-to-ship-to .inv-header-left .inv-meta {
+  align-items: flex-end !important;
+}
+.invoice-preview-container.template-vintage .inv-header-left .inv-meta-row,
+.invoice-preview-container.template-mrp-discount .inv-header-left .inv-meta-row,
+.invoice-preview-container.template-landscape-template .inv-header-left .inv-meta-row,
+.invoice-preview-container.template-classic .inv-header-left .inv-meta-row,
+.invoice-preview-container.template-compact .inv-header-left .inv-meta-row,
+.invoice-preview-container.template-bill-to-ship-to .inv-header-left .inv-meta-row {
+  justify-content: flex-end !important;
+}
+.invoice-preview-container.template-vintage .inv-header-accent-bar {
+  height: 2px !important;
+  background: #aaa69c !important;
+}
+.invoice-preview-container.template-mrp-discount .inv-header-accent-bar { background: #008b63 !important; }
+.invoice-preview-container.template-landscape-template .inv-header-accent-bar { background: #e45b36 !important; }
+.invoice-preview-container.template-classic .inv-header-accent-bar { background: #1e438d !important; }
+.invoice-preview-container.template-compact .inv-header-accent-bar { height: 3px !important; background: #df6338 !important; }
+.invoice-preview-container.template-bill-to-ship-to .inv-header-accent-bar { height: 3px !important; background: #d6a900 !important; }
+
+/* Compact is a ruled document: use the classic header structure but keep all
+   header, party, item and footer spacing deliberately tight. */
+.invoice-preview-container.template-compact .inv-header-classic {
+  padding: 11px 16px 8px !important;
+  margin-bottom: 5px !important;
+  border-bottom: 1px solid #e5b5a4 !important;
+}
+.invoice-preview-container.template-compact .inv-header-left .inv-title { font-size: 1rem !important; margin-bottom: 4px !important; }
+.invoice-preview-container.template-compact .inv-header-right .inv-business-name { font-size: .82rem !important; margin-bottom: 2px !important; }
+.invoice-preview-container.template-compact .inv-header-right .inv-business-details { font-size: .62rem !important; line-height: 1.25 !important; }
+.invoice-preview-container.template-compact .inv-header-left .inv-meta-row { font-size: .62rem !important; gap: 5px !important; }
+.invoice-preview-container.template-compact .inv-table { border: 1px solid #777 !important; table-layout: fixed !important; }
+.invoice-preview-container.template-compact .inv-table th,
+.invoice-preview-container.template-compact .inv-table td { border: 1px solid #c8c8c8 !important; padding: 3px 4px !important; }
+.invoice-preview-container.template-compact .inv-parties { border: 1px solid #999 !important; background: #fff !important; }
+.invoice-preview-container.template-compact .inv-footer { border: 1px solid #999 !important; padding: 8px !important; }
+
+/* GenZ reference: solid brand banner, separate seller panel, three metadata
+   tiles, two-column customer panel and a clean rate/quantity item table. */
+.invoice-preview-container.template-genz .inv-header-genz {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  min-height: 76px !important;
+  padding: 14px 24px 12px !important;
+  margin: 0 14px !important;
+  border-radius: 0 !important;
+  background: #3157f6 !important;
+}
+.invoice-preview-container.template-genz .inv-genz-hero-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.invoice-preview-container.template-genz .inv-genz-hero-brand .inv-business-name { color: #fff !important; font-size: 1.45rem !important; line-height: 1.15 !important; }
+.invoice-preview-container.template-genz .inv-genz-hero-brand .inv-title { color: #fff !important; font-size: .78rem !important; letter-spacing: .14em !important; }
+.invoice-preview-container.template-genz .inv-genz-seller-panel {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) !important;
+  gap: 12px !important;
+  margin: 12px 20px 8px !important;
+  padding: 12px 15px !important;
+  background: #f4f4f6 !important;
+  border: 0 !important;
+  color: #252525 !important;
+  font-size: .73rem !important;
+  line-height: 1.45 !important;
+}
+.invoice-preview-container.template-genz .inv-genz-seller-panel p { margin: 0 0 2px !important; color: #303038 !important; }
+.invoice-preview-container.template-genz .inv-genz-seller-contact { text-align: right; }
+.invoice-preview-container.template-genz .inv-template-meta {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 20px 8px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.invoice-preview-container.template-genz .inv-template-meta > div {
+  display: contents !important;
+}
+.invoice-preview-container.template-genz .inv-template-meta > div > span {
+  display: block !important;
+  min-width: 0 !important;
+  padding: 8px 9px !important;
+  background: #f1f2f5 !important;
+  color: #252525 !important;
+  font-weight: 650 !important;
+  font-size: .7rem !important;
+}
+.invoice-preview-container.template-genz .inv-template-meta strong { color: #555 !important; }
+.invoice-preview-container.template-genz .inv-parties {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 0 20px 10px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.invoice-preview-container.template-genz .inv-party {
+  min-width: 0 !important;
+  padding: 10px 12px !important;
+  background: #f4f4f6 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.invoice-preview-container.template-genz .inv-party-right { text-align: left !important; }
+.invoice-preview-container.template-genz .inv-table {
+  width: calc(100% - 40px) !important;
+  margin: 0 20px 12px !important;
+  table-layout: fixed !important;
+}
+.invoice-preview-container.template-genz .inv-table thead th { background: #3157f6 !important; color: #fff !important; border: 0 !important; }
+.invoice-preview-container.template-genz .inv-item-with-photo-genz { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.invoice-preview-container.template-genz .inv-item-with-photo-genz .inv-item-photo,
+.invoice-preview-container.template-genz .inv-item-with-photo-genz .inv-item-photo-placeholder {
+  width: min(150px, 100%) !important;
+  height: 62px !important;
+  flex: 0 0 62px !important;
+  object-fit: cover !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+}
+.invoice-preview-container.template-genz .inv-item-with-photo-genz .inv-item-photo-placeholder { background: #e9edff !important; color: #3157f6 !important; }
+.invoice-preview-container.template-genz .inv-totals-section { border-top: 1px solid #9ca3af !important; padding-top: 8px !important; }
+.invoice-preview-container.template-genz .inv-total-modern { background: #3157f6 !important; color: #fff !important; border: 0 !important; border-radius: 0 !important; }
+.invoice-preview-container.template-genz .inv-total-modern span:first-child,
+.invoice-preview-container.template-genz .inv-total-modern span:last-child { color: #fff !important; }
+
+/* Make the selected design identity inspectable on every live preview/export. */
+.invoice-preview-container[data-template-renderer="invoice-preview-v3"] { isolation: isolate; }
+.invoice-preview-container.template-genz .inv-item-hsn { margin-top: 2px; color: #596172 !important; font-size: .62rem !important; font-weight: 500; }
+.invoice-preview-container.template-genz .inv-item-copy { display: block; min-width: 0; }
+.invoice-preview-container.template-genz .inv-table tbody td { border-bottom: 1px solid #cbd0da !important; }
+.invoice-preview-container.template-genz .inv-party-name { font-size: .85rem !important; margin-bottom: 3px !important; }
+.invoice-preview-container.template-genz .inv-section-label { color: #515766 !important; font-size: .62rem !important; margin-bottom: 5px !important; }
+.invoice-preview-container.template-genz .inv-footer { border-top: 1px solid #aab0bc !important; }
+
+/* v1.12.7 — Modern live preview now follows the supplied Modern reference:
+   seller identity left, invoice title/logo/metadata right, white page header. */
+.invoice-preview-container.template-modern .inv-header-modern-reference {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr) !important;
+  align-items: start !important;
+  gap: 18px !important;
+  padding: 21px 25px 14px !important;
+  margin: 0 18px 0 !important;
+  background: #fff !important;
+  color: #20242b !important;
+  border-bottom: 1px solid #d9dee7 !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern-reference * {
+  color: #20242b !important;
+  filter: none !important;
+}
+.invoice-preview-container.template-modern .inv-modern-seller {
+  min-width: 0 !important;
+  text-align: left !important;
+  font-size: .68rem !important;
+  line-height: 1.42 !important;
+}
+.invoice-preview-container.template-modern .inv-modern-seller .inv-business-name {
+  margin: 0 0 5px !important;
+  font-size: .86rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em !important;
+}
+.invoice-preview-container.template-modern .inv-modern-seller .inv-business-details p {
+  margin: 0 0 2px !important;
+  color: #505866 !important;
+}
+.invoice-preview-container.template-modern .inv-modern-document {
+  min-width: 0 !important;
+  text-align: right !important;
+}
+.invoice-preview-container.template-modern .inv-modern-document-brand {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+  margin: 0 0 8px !important;
+}
+.invoice-preview-container.template-modern .inv-modern-document-brand .inv-title {
+  margin: 0 !important;
+  color: #111827 !important;
+  font-size: 1.02rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: .025em !important;
+  white-space: nowrap !important;
+}
+.invoice-preview-container.template-modern .inv-modern-document-meta {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px 10px !important;
+  justify-items: end !important;
+  font-size: .65rem !important;
+  line-height: 1.3 !important;
+  color: #4b5563 !important;
+}
+.invoice-preview-container.template-modern .inv-modern-document-meta span {
+  display: flex !important;
+  gap: 5px !important;
+  justify-content: flex-end !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+}
+.invoice-preview-container.template-modern .inv-modern-document-meta strong {
+  color: #6b7280 !important;
+  font-weight: 650 !important;
+}
+.invoice-preview-container.template-modern .inv-parties {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 12px !important;
+  margin: 10px 25px 12px !important;
+  padding: 9px 11px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e1e6ee !important;
+  border-left: 0 !important;
+  border-radius: 0 !important;
+}
+.invoice-preview-container.template-modern .inv-party {
+  min-width: 0 !important;
+  padding: 2px 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.invoice-preview-container.template-modern .inv-party-right {
+  text-align: left !important;
+}
+.invoice-preview-container.template-modern .inv-table {
+  width: calc(100% - 50px) !important;
+  margin: 0 25px 12px !important;
+  border-top: 1px solid #aeb8c7 !important;
+  border-bottom: 1px solid #aeb8c7 !important;
+}
+.invoice-preview-container.template-modern .inv-table thead th {
+  background: #26364b !important;
+  color: #fff !important;
+  border: 0 !important;
+  font-size: .66rem !important;
+  letter-spacing: .01em !important;
+}
+.invoice-preview-container.template-modern .inv-table tbody td {
+  border-bottom: 1px solid #e3e7ed !important;
+}
+.invoice-preview-container.template-modern .inv-footer {
+  margin-left: 25px !important;
+  margin-right: 25px !important;
+}
+@media (max-width: 680px) {
+  .invoice-preview-container.template-modern .inv-header-modern-reference {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) !important;
+    gap: 9px !important;
+    padding: 14px 12px 10px !important;
+    margin: 0 8px !important;
+  }
+  .invoice-preview-container.template-modern .inv-modern-document-meta {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .invoice-preview-container.template-modern .inv-parties {
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+  }
+}

@@ -1,4 +1,30 @@
 # Changelog
+## v1.12.7 — Template-faithful live preview
+
+- Modern now uses a white split header with seller details left and logo/title/metadata right, matching the supplied Modern reference rather than the GenZ blue hero.
+- Settings live preview now varies its sample fixture by selected template: MRP + Discount alone shows percentage line discounts; product images appear only in GenZ and Elegant with Images.
+- Sample invoice totals are internally consistent when discounts are not active.
+- Cache version bumped so GitHub Pages deployments load the updated preview renderer and styles.
+
+
+## v1.12.6 — Template-specific live preview layouts
+- Refined classic-family templates to place the business logo and seller identity on the left with invoice title/metadata on the right, matching the provided reference sheets.
+- Changed Compact to a ruled, condensed classic layout rather than sharing the airy minimal header family.
+- Added a dedicated GenZ live-preview structure: blue brand banner, separate seller/contact panel, invoice metadata tiles, customer/billing panels, HSN inline within item details, and a clean rate/quantity table.
+- GenZ keeps GST calculations and totals intact while hiding the narrow per-line tax columns to match its reference layout.
+- MRP + Discount always shows the MRP and discount columns; preview sample data now demonstrates realistic MRP, discounts and matching totals.
+- Added sample product photos sourced from the supplied GenZ reference for the Settings preview only. Actual invoices continue to use the user's own item images and do not get sample photos.
+- Added template-specific DOM classes/data attributes for live preview, print and PDF output; refreshed app/service-worker version.
+
+
+## v1.12.5 — Live preview renders the selected template
+
+- Bound the Print & PDF live preview directly to the selected gallery template ID, instead of relying only on a second localStorage read. The main invoice editor preview now receives the same resolved template ID.
+- Added template-specific document styling for all 15 gallery layouts, including distinct header hierarchy, billing panels, table treatments, totals and footer spacing.
+- Made the Modern and genZ layouts visually distinct; genZ and Elegant with Images now show item image tiles (with an unobtrusive placeholder where no image is attached).
+- MRP + Discount now keeps its MRP and discount columns visible in the layout even when sample line items have no discount value.
+- The live preview header identifies the selected template by name and explains that gallery thumbnails are reference examples while the preview uses the current business data.
+- Bumped the app and service-worker cache versions so deployed clients load the latest preview renderer and styles.
 
 ## v1.12.4 — Template selection and legacy controls stay in sync
 

@@ -394,6 +394,28 @@ export default function PrintSettings() {
         thermalTagline: settings.showTagline ? settings.tagline : '',
     };
     const sample = buildSampleInvoice(profile);
+    // The preview fixture changes only where a design requires it: the retail
+    // MRP layout gets real line discounts, while product photos are reserved
+    // for the two gallery designs that show item imagery. Other templates get
+    // a clean no-discount/no-photo sample, just like their reference pages.
+    const isMrpPreview = selectedDocumentTemplate === 'mrp-discount';
+    const supportsPreviewPhotos = ['genz', 'elegant-with-images'].includes(selectedDocumentTemplate);
+    const previewSample = {
+        ...sample,
+        items: sample.items.map((item, index) => {
+            const { imageUrl, ...plainItem } = item;
+            return {
+                ...plainItem,
+                discount: isMrpPreview ? [5, 10, 0][index] || 0 : 0,
+                ...(isMrpPreview ? { discountType: 'percent' } : {}),
+                ...(supportsPreviewPhotos && imageUrl ? { imageUrl } : {}),
+            };
+        }),
+        totals: isMrpPreview ? {
+            ...sample.totals, totalDiscount: 35, taxableAmount: 915,
+            cgst: 75.6, sgst: 75.6, totalTaxAmount: 151.2, total: 1066.2,
+        } : sample.totals,
+    };
     return (h("div", { className: "glass-panel p-6 mb-6" },
         h("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' } },
             h("div", null,
@@ -885,7 +907,8 @@ export default function PrintSettings() {
                 h("div", { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
                     h("strong", { style: { fontSize: '0.9rem' } },
                         h(Info, { size: 14, style: { display: 'inline', verticalAlign: -2, marginRight: 5 } }),
-                        "Live preview ",
+                        "Live preview · ",
+                        h("span", { style: { color: "var(--primary)", fontWeight: 750 } }, DOCUMENT_TEMPLATES.find((item) => item.id === selectedDocumentTemplate)?.name || "Modern"),
                         h(HelpButton, { title: "Live preview", doc: "print-settings#preview", size: 16, style: { marginLeft: 6 } })),
                     h("span", { style: { fontSize: '0.72rem', color: 'var(--text-muted)' } }, "Updates as you type")),
                 h("div", { style: { display: 'flex', gap: '0.25rem', background: 'var(--card)', padding: '0.25rem', borderRadius: 6 } }, [
@@ -900,11 +923,11 @@ export default function PrintSettings() {
                     } }, label)))),
                 h("div", { style: { overflow: 'auto', flex: 1, background: '#fff', padding: '0.75rem', borderRadius: 6, minHeight: 200 } }, previewMode === 'both' ? (h("div", { style: { display: 'flex', gap: '0.5rem', alignItems: 'flex-start', flexWrap: 'wrap' } },
                     h("div", { style: { zoom: 0.42, minWidth: 0 } },
-                        h(InvoicePreview, { profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] })),
+                        h(InvoicePreview, { profile: previewSample.profile, client: previewSample.client, details: previewSample.details, items: previewSample.items, totals: previewSample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, documentTemplateId: selectedDocumentTemplate, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] })),
                     h("div", { style: { zoom: 0.85, minWidth: 0 } },
-                        h(InvoicePreview, { profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))) : previewMode === 'pdf' ? (h("div", { style: { zoom: 0.5, minWidth: 0 } },
-                    h(InvoicePreview, { ref: previewRef, profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] }))) : (h("div", { style: { margin: '0 auto', width: 'fit-content' } },
-                    h(InvoicePreview, { ref: previewRef, profile: sample.profile, client: sample.client, details: sample.details, items: sample.items, totals: sample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))))),
+                        h(InvoicePreview, { profile: previewSample.profile, client: previewSample.client, details: previewSample.details, items: previewSample.items, totals: previewSample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, documentTemplateId: selectedDocumentTemplate, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))) : previewMode === 'pdf' ? (h("div", { style: { zoom: 0.5, minWidth: 0 } },
+                    h(InvoicePreview, { ref: previewRef, profile: previewSample.profile, client: previewSample.client, details: previewSample.details, items: previewSample.items, totals: previewSample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, documentTemplateId: selectedDocumentTemplate, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'a4' }, customTerms: "", customNotes: "", extraSections: [] }))) : (h("div", { style: { margin: '0 auto', width: 'fit-content' } },
+                    h(InvoicePreview, { ref: previewRef, profile: previewSample.profile, client: previewSample.client, details: previewSample.details, items: previewSample.items, totals: previewSample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, documentTemplateId: selectedDocumentTemplate, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))))),
         showTestPreview && null));
 }
 // ---- document template gallery ---------------------------------------------
@@ -913,7 +936,7 @@ function DocumentTemplateGallery({ category, selectedTemplateId, onCategoryChang
         h("div", { className: "document-template-gallery-heading" },
             h("div", null,
                 h("h4", null, "Document templates"),
-                h("p", null, "Choose a design for invoices, purchase documents, or quotations. The live preview updates with your selection.")),
+                h("p", null, "The invoice on the right uses the selected layout with your business details and sample products. Reference images may show example brands and product photos.")),
             h("span", { className: "document-template-count" }, `${DOCUMENT_TEMPLATES.length} designs`)),
         h("div", { className: "document-template-tabs", role: "tablist", "aria-label": "Document type" },
             DOCUMENT_TEMPLATE_CATEGORIES.map((item) => h("button", {

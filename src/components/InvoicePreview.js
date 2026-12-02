@@ -9,7 +9,7 @@ import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, PRINT_SETTING
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout.js';
 import { exportDeclaration } from '../utils/lut.js';
 import { purposeCodeText } from '../utils/purposeCodes.js';
-import { getDocumentTemplate, getDocumentTemplateId, getDocumentTemplateBaseStyle, getDocumentPaperSize } from '../utils/documentTemplates.js';
+import { getDocumentTemplate, getDocumentTemplateId, getDocumentTemplateBaseStyle, getDocumentPaperSize, normalizeDocumentTemplateId } from '../utils/documentTemplates.js';
 import { fitItemTable } from '../utils/invoiceFit.js';
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
@@ -18,7 +18,7 @@ import { fitItemTable } from '../utils/invoiceFit.js';
 // instance renders with previewOnly=true so it doesn't create a
 // duplicate id on the page — HTML-invalid + could confuse getElementById
 // lookups.
-const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, templateCategory: templateCategoryProp = '' }, ref) => {
+const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, templateCategory: templateCategoryProp = '', documentTemplateId = '' }, ref) => {
     const [, refreshPrintSettings] = useState(0);
     useEffect(() => {
         const refresh = () => refreshPrintSettings(value => value + 1);
@@ -261,7 +261,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     // explicit per-document PDF style still wins; blank/new documents use
     // the gallery selection for their document category.
     const templateCategory = templateCategoryProp || (invoiceType === 'quotation' ? 'quotation' : 'invoice');
-    const templateId = getDocumentTemplateId(templateCategory, _ps, options);
+    const templateId = normalizeDocumentTemplateId(documentTemplateId) || getDocumentTemplateId(templateCategory, _ps, options);
     useEffect(() => {
         const root = invoiceRootRef.current;
         if (!root) return;
@@ -273,7 +273,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     const template = getDocumentTemplate(templateId);
     // The MRP template opts the MRP column in unless this document has an
     // explicit preference saved by the user (including an intentional off).
-    const showMRP = options.showMRP !== undefined ? !!options.showMRP : templateId === 'mrp-discount';
+    const showMRP = templateId === 'mrp-discount' || !!options.showMRP;
     const pdfStyleRaw = templateId;
     const pdfStyle = getDocumentTemplateBaseStyle(templateId);
     const pdfStyleVariant = templateId; // full gallery id is used by CSS.
@@ -292,7 +292,11 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     // colours and a one-off invoice accent remain higher-priority overrides.
     const accent = options.accentColor || activePalette.accent || accentColors[invoiceType] || accentColors['tax-invoice'];
     // Check if any item has discount
-    const hasAnyDiscount = showDiscount && items.some(item => (item.discount || 0) > 0);
+    const hasAnyDiscount = templateId === 'mrp-discount' || (templateId !== 'genz' && showDiscount && items.some(item => (item.discount || 0) > 0));
+    // GenZ uses a clean retail-style row table; GST remains calculated and is
+    // shown in totals/HSN summary, not as multiple narrow tax columns per item.
+    const showInlineTaxColumns = showGST && templateId !== 'genz';
+    const showTableHSN = showHSN && templateId !== 'genz';
     // v1.10.73 - one per-line calculation for every design, the item table and
     // the HSN/SAC summary, so they can never disagree with each other.
     // v1.10.29 - resolveLineDiscount respects discountType + discountBase, as
@@ -335,47 +339,55 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     const totalTax = Number(totals.totalTaxAmount) || ((totals.cgst || 0) + (totals.sgst || 0) + (totals.utgst || 0) + (totals.igst || 0) + (totals.cess || 0));
     const orderDetails = filledOrderDetails(details || {});
     // Header renderers per style
-    const renderModernHeader = () => (h(Fragment, null,
-        h("div", { className: "inv-template-header inv-header-modern", style: { background: accent, padding: '1.5rem 2rem', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 0 } },
-            h("div", null,
-                showLogo && profile?.logo && (h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.5rem', display: 'block', filter: 'brightness(0) invert(1)' } })),
-                h("h1", { className: "inv-title", style: { fontSize: '1.4rem', fontWeight: 800, margin: 0, letterSpacing: '0.08em' } }, customTitle),
-                invoiceType === 'proforma' && (h("p", { style: { fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', fontStyle: 'italic', margin: '0.25rem 0 0' } }, "For estimation purposes only"))),
-            h("div", { style: { textAlign: 'right' } },
-                showBusinessName && h("h2", { className: "inv-business-name", style: { fontSize: '1rem', fontWeight: 700, margin: '0 0 0.25rem' } }, profile?.businessName || 'Your Business'),
-                h("div", { className: "inv-business-details", style: { fontSize: '0.7rem', color: 'rgba(255,255,255,0.85)', lineHeight: 1.6 } },
-                    showBusinessAddress && profile?.address && h("p", { style: { margin: 0 } }, profile.address),
-                    showBusinessAddress && (profile?.city || profile?.pin) && h("p", { style: { margin: 0 } }, [profile.city, profile.pin].filter(Boolean).join(' - ')),
-                    showState && profile?.state && h("p", { style: { margin: 0 } }, profile.state),
-                    showGSTIN && profile?.gstin && h("p", { style: { margin: 0 } },
-                        getCountryConfig(profile?.country).taxIdLabel,
-                        ": ",
-                        profile.gstin),
-                    showBusinessEmail && profile?.email && h("p", { style: { margin: 0 } }, profile.email),
-                    showBusinessPhone && profile?.phone && h("p", { style: { margin: 0 } },
-                        "Ph: ",
-                        profile.phone)))),
-        h("div", { className: "inv-template-meta", style: { display: 'flex', justifyContent: 'space-between', padding: '0.75rem 2rem', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' } },
-            h("div", { style: { display: 'flex', gap: '1.5rem', fontSize: '0.78rem' } },
-                showInvoiceNumber && h("span", null,
-                    h("strong", { style: { color: '#64748b' } }, "No."),
-                    " ",
-                    details?.invoiceNumber),
-                showInvoiceDate && h("span", null,
-                    h("strong", { style: { color: '#64748b' } }, "Date"),
-                    " ",
-                    details?.invoiceDate ? fmtDate(details.invoiceDate) : ''),
-                showDueDate && details?.dueDate && h("span", null,
-                    h("strong", { style: { color: '#64748b' } }, "Due"),
-                    " ",
-                    fmtDate(details.dueDate)),
-                showReverseChargeLine && h("span", null,
-                    h("strong", { style: { color: '#64748b' } }, "Reverse Charge"),
-                    " ",
-                    reverseChargeText)),
-            invoiceType === 'credit-note' && details?.originalInvoiceRef && (h("span", { style: { fontSize: '0.75rem', color: '#64748b' } },
-                "Against: ",
-                h("strong", { style: { color: '#334155' } }, details.originalInvoiceRef))))));
+    const renderModernHeader = () => {
+        if (templateId === 'genz') {
+            return h(Fragment, null,
+                h("div", { className: "inv-template-header inv-header-modern inv-header-genz", style: { background: accent, padding: '1.5rem 2rem', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 0 } },
+                    h("div", { className: "inv-genz-hero-brand" },
+                        showLogo && profile?.logo && h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.35rem', display: 'block' } }),
+                        (!showLogo || !profile?.logo) && showBusinessName && h("h2", { className: "inv-business-name", style: { fontSize: '1.25rem', fontWeight: 800, margin: 0 } }, profile?.businessName || 'Your Business'),
+                        h("h1", { className: "inv-title", style: { fontSize: '1rem', fontWeight: 800, margin: '0.25rem 0 0', letterSpacing: '0.12em' } }, customTitle),
+                        invoiceType === 'proforma' && h("p", { style: { fontSize: '0.7rem', color: 'rgba(255,255,255,0.8)', fontStyle: 'italic', margin: '0.25rem 0 0' } }, "For estimation purposes only"))),
+                h("div", { className: "inv-genz-seller-panel" },
+                    h("div", { className: "inv-genz-seller-main" },
+                        showBusinessAddress && profile?.address && h("p", null, profile.address),
+                        showBusinessAddress && (profile?.city || profile?.pin) && h("p", null, [profile.city, profile.pin].filter(Boolean).join(' - ')),
+                        showState && profile?.state && h("p", null, profile.state)),
+                    h("div", { className: "inv-genz-seller-contact" },
+                        showBusinessName && showLogo && profile?.logo && h("p", null, h("strong", null, profile?.businessName || 'Your Business')),
+                        showGSTIN && profile?.gstin && h("p", null, h("strong", null, getCountryConfig(profile?.country).taxIdLabel, ": "), profile.gstin),
+                        showBusinessPhone && profile?.phone && h("p", null, h("strong", null, "Mobile: "), profile.phone),
+                        showBusinessEmail && profile?.email && h("p", null, h("strong", null, "Email: "), profile.email))),
+                h("div", { className: "inv-template-meta" },
+                    showInvoiceNumber && h("div", null, h("span", null, h("strong", null, "Invoice No. "), details?.invoiceNumber)),
+                    showInvoiceDate && h("div", null, h("span", null, h("strong", null, "Invoice Date "), details?.invoiceDate ? fmtDate(details.invoiceDate) : '')),
+                    showDueDate && details?.dueDate && h("div", null, h("span", null, h("strong", null, "Due Date "), fmtDate(details.dueDate))),
+                    showReverseChargeLine && h("div", null, h("span", null, h("strong", null, "Reverse Charge "), reverseChargeText))));
+        }
+        // Modern reference: seller identity on the left, document title/logo and
+        // compact invoice metadata on the right. The reference is white and
+        // typography-led; it is not a full-width blue hero like the GenZ design.
+        return h("div", { className: "inv-template-header inv-header-modern inv-header-modern-reference" },
+            h("div", { className: "inv-modern-seller" },
+                showBusinessName && h("h2", { className: "inv-business-name" }, profile?.businessName || 'Your Business'),
+                h("div", { className: "inv-business-details" },
+                    showBusinessAddress && profile?.address && h("p", null, profile.address),
+                    showBusinessAddress && (profile?.city || profile?.pin) && h("p", null, [profile.city, profile.pin].filter(Boolean).join(' - ')),
+                    showState && profile?.state && h("p", null, profile.state),
+                    showGSTIN && profile?.gstin && h("p", null, getCountryConfig(profile?.country).taxIdLabel, ": ", profile.gstin),
+                    showBusinessPhone && profile?.phone && h("p", null, "Ph: ", profile.phone),
+                    showBusinessEmail && profile?.email && h("p", null, profile.email))),
+            h("div", { className: "inv-modern-document" },
+                h("div", { className: "inv-modern-document-brand" },
+                    showLogo && profile?.logo && h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 42}px`, maxWidth: '150px', objectFit: 'contain' } }),
+                    h("h1", { className: "inv-title" }, customTitle)),
+                h("div", { className: "inv-modern-document-meta" },
+                    showInvoiceNumber && h("span", null, h("strong", null, "Invoice No."), details?.invoiceNumber),
+                    showInvoiceDate && h("span", null, h("strong", null, "Date"), details?.invoiceDate ? fmtDate(details.invoiceDate) : ''),
+                    showDueDate && details?.dueDate && h("span", null, h("strong", null, "Due"), fmtDate(details.dueDate)),
+                    showReverseChargeLine && h("span", null, h("strong", null, "Reverse Charge"), reverseChargeText),
+                    invoiceType === 'credit-note' && details?.originalInvoiceRef && h("span", null, h("strong", null, "Against"), details.originalInvoiceRef)))));
+    };
     const renderMinimalHeader = () => (h("div", { className: "inv-template-header inv-header-minimal", style: { padding: '2rem 2rem 1rem', marginBottom: 0 } },
         h("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' } },
             h("div", null,
@@ -409,11 +421,16 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         details.originalInvoiceRef)))),
         invoiceType === 'proforma' && (h("p", { style: { fontSize: '0.7rem', color: '#475569', fontStyle: 'italic', margin: '0 0 0.5rem' } }, "This is not a tax invoice. For estimation purposes only.")),
         h("div", { style: { borderBottom: `1.5px solid ${accent}`, marginBottom: '0' } })));
+    // Classic-family gallery designs place the supplier identity on the left and
+    // the invoice title/metadata on the right, matching the supplied reference
+    // sheets. Keep the business logo with the supplier block rather than with
+    // the document-title block.
+    const classicSellerLeft = ['vintage', 'mrp-discount', 'landscape-template', 'classic', 'compact', 'bill-to-ship-to'].includes(templateId);
     const renderClassicHeader = () => (h(Fragment, null,
-        h("div", { style: { height: '6px', background: `linear-gradient(90deg, ${accent}, ${accent}cc, ${accent}88)` } }),
+        h("div", { className: "inv-header-accent-bar", style: { height: '6px', background: `linear-gradient(90deg, ${accent}, ${accent}cc, ${accent}88)` } }),
         h("div", { className: "inv-header inv-template-header inv-header-classic" },
             h("div", { className: "inv-header-left" },
-                showLogo && profile?.logo && (h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.75rem', display: 'block' } })),
+                !classicSellerLeft && showLogo && profile?.logo && (h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.75rem', display: 'block' } })),
                 h("h1", { className: "inv-title", style: { color: accent } }, customTitle),
                 invoiceType === 'proforma' && (h("p", { style: { fontSize: '0.7rem', color: '#475569', fontStyle: 'italic', marginBottom: '0.75rem' } }, "This is not a tax invoice. For estimation purposes only.")),
                 invoiceType === 'credit-note' && details?.originalInvoiceRef && (h("p", { style: { fontSize: '0.75rem', color: '#475569', marginBottom: '0.75rem' } },
@@ -433,6 +450,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         h("span", { className: "inv-meta-label" }, "Reverse Charge"),
                         h("span", { className: "inv-meta-value" }, reverseChargeText))))),
             h("div", { className: "inv-header-right" },
+                classicSellerLeft && showLogo && profile?.logo && (h("img", { src: profile.logo, alt: "Logo", style: { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.5rem', display: 'block' } })),
                 showBusinessName && h("h2", { className: "inv-business-name" }, profile?.businessName || 'Your Business'),
                 h("div", { className: "inv-business-details" },
                     showBusinessAddress && profile?.address && h("p", null, profile.address),
@@ -448,6 +466,21 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         profile.phone))))));
     // Billing parties section (shared but styled per variant)
     const renderParties = () => {
+        if (templateId === 'genz') {
+            return h("div", { className: 'inv-parties inv-parties-genz' },
+                h("div", { className: 'inv-party inv-party-customer' },
+                    h("h4", { className: 'inv-section-label' }, 'CUSTOMER DETAILS'),
+                    h("p", { className: 'inv-party-name' }, client?.name || 'Client Name'),
+                    showClientPhone && client?.phone && h("p", { className: 'inv-party-details' }, 'Ph: ', client.phone),
+                    showClientEmail && client?.email && h("p", { className: 'inv-party-details' }, client.email),
+                    showGSTIN && client?.gstin && h("p", { className: 'inv-party-details' }, clientTaxIdLabel, ': ', h("strong", null, client.gstin))),
+                h("div", { className: 'inv-party inv-party-billing' },
+                    h("h4", { className: 'inv-section-label' }, 'BILLING ADDRESS'),
+                    showClientAddress && client?.address && h("p", { className: 'inv-party-details' }, client.address),
+                    showClientAddress && (client?.city || client?.pin) && h("p", { className: 'inv-party-details' }, [client.city, client.pin].filter(Boolean).join(' - ')),
+                    showState && client?.state && h("p", { className: 'inv-party-details' }, client.state),
+                    showPlaceOfSupply && h("p", { className: 'inv-party-details' }, 'Place of Supply: ', h("strong", null, placeOfSupplyText || '-'))));
+        }
         const padStyle = pdfStyle === 'modern' ? { padding: '1rem 2rem' } : pdfStyle === 'minimal' ? { padding: '0 2rem 1rem', border: 'none' } : {};
         // v1.10.11 — Ship To block. When the user unchecked "Ship to same as
         // bill-to" in the invoice form, `details.shipToSameAsBilling === false`
@@ -465,7 +498,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             ? (details?.shippingPin || '') : (client?.pin || '');
         const shipState = details?.shipToSameAsBilling === false
             ? (details?.shippingState || '') : (client?.state || '');
-        return (h("div", { className: "inv-parties", style: padStyle },
+        return (h("div", { className: `inv-parties inv-parties-${templateId}`, style: padStyle },
             h("div", { className: "inv-party" },
                 h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'billTo')),
                 h("p", { className: "inv-party-name" }, client?.name || 'Client Name'),
@@ -1004,7 +1037,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn,
         },
     } : null;
-    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-document-template": templateId, "data-user-colors": _ps_final.userColorsEnabled ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
+    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-document-template": templateId, "data-template-layout": templateId, "data-template-renderer": "invoice-preview-v3", "data-user-colors": _ps_final.userColorsEnabled ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
         cancelled && (h("div", { "aria-hidden": "true", style: {
                 position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1051,14 +1084,14 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                     f.label,
                     ": "),
                 h("strong", null, f.value)))))),
-            h("table", { className: "inv-table", style: { tableLayout: 'auto', ...(pdfStyle === 'modern' ? { margin: '0 2rem', width: 'calc(100% - 4rem)' } : pdfStyle === 'minimal' ? { margin: '0 2rem', width: 'calc(100% - 4rem)', borderTop: 'none' } : {}) } },
-                h("thead", null, showGST ? (isIndia && isInterstate ? (h(Fragment, null,
+            h("table", { className: `inv-table template-table-${templateId}`, style: { tableLayout: 'auto', ...(pdfStyle === 'modern' ? { margin: '0 2rem', width: 'calc(100% - 4rem)' } : pdfStyle === 'minimal' ? { margin: '0 2rem', width: 'calc(100% - 4rem)', borderTop: 'none' } : {}) } },
+                h("thead", null, showInlineTaxColumns ? (isIndia && isInterstate ? (h(Fragment, null,
                     h("tr", null,
                         h("th", { className: "inv-th", rowSpan: "2" }, "#"),
-                        h("th", { className: "inv-th", rowSpan: "2" }, "Description"),
-                        showHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
+                        h("th", { className: "inv-th", rowSpan: "2" }, templateId === 'genz' ? 'Item' : 'Description'),
+                        showTableHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
                         showItemQty && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, "Qty"),
-                        showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Rate"),
+                        showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, templateId === 'genz' ? 'Rate / Item' : 'Rate'),
                         showMRP && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "MRP"),
                         hasAnyDiscount && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Disc."),
                         h("th", { className: "inv-th inv-th-center", colSpan: "2", style: { borderBottom: '1px solid #cbd5e1' } }, "IGST"),
@@ -1068,10 +1101,10 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         h("th", { className: "inv-th inv-th-right" }, "Amt")))) : isIndia ? (h(Fragment, null,
                     h("tr", null,
                         h("th", { className: "inv-th", rowSpan: "2" }, "#"),
-                        h("th", { className: "inv-th", rowSpan: "2" }, "Description"),
-                        showHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
+                        h("th", { className: "inv-th", rowSpan: "2" }, templateId === 'genz' ? 'Item' : 'Description'),
+                        showTableHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
                         showItemQty && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, "Qty"),
-                        showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Rate"),
+                        showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, templateId === 'genz' ? 'Rate / Item' : 'Rate'),
                         showMRP && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "MRP"),
                         hasAnyDiscount && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Disc."),
                         h("th", { className: "inv-th inv-th-center", colSpan: "2", style: { borderBottom: '1px solid #cbd5e1' } }, "CGST"),
@@ -1086,10 +1119,10 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                 h(Fragment, null,
                     h("tr", null,
                         h("th", { className: "inv-th", rowSpan: "2" }, "#"),
-                        h("th", { className: "inv-th", rowSpan: "2" }, "Description"),
-                        showHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
+                        h("th", { className: "inv-th", rowSpan: "2" }, templateId === 'genz' ? 'Item' : 'Description'),
+                        showTableHSN && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, hsnHeader),
                         showItemQty && h("th", { className: "inv-th inv-th-center", rowSpan: "2" }, "Qty"),
-                        showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Rate"),
+                        showRateColumn && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, templateId === 'genz' ? 'Rate / Item' : 'Rate'),
                         showMRP && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "MRP"),
                         hasAnyDiscount && h("th", { className: "inv-th inv-th-right", rowSpan: "2" }, "Disc."),
                         h("th", { className: "inv-th inv-th-center", colSpan: "2", style: { borderBottom: '1px solid #cbd5e1' } }, taxLabel),
@@ -1098,12 +1131,12 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         h("th", { className: "inv-th inv-th-center" }, "%"),
                         h("th", { className: "inv-th inv-th-right" }, "Amt"))))) : (h("tr", null,
                     h("th", { className: "inv-th" }, "#"),
-                    h("th", { className: "inv-th" }, "Description"),
-                    showHSN && h("th", { className: "inv-th inv-th-center" }, hsnHeader),
+                    h("th", { className: "inv-th" }, templateId === 'genz' ? 'Item' : 'Description'),
+                    showTableHSN && h("th", { className: "inv-th inv-th-center" }, hsnHeader),
                     showItemQty && h("th", { className: "inv-th inv-th-center" }, "Qty"),
-                    showRateColumn && h("th", { className: "inv-th inv-th-right" }, "Rate"),
+                    showRateColumn && h("th", { className: "inv-th inv-th-right" }, templateId === 'genz' ? 'Rate / Item' : 'Rate'),
                     showMRP && h("th", { className: "inv-th inv-th-right" }, "MRP"),
-                    hasAnyDiscount && h("th", { className: "inv-th inv-th-right" }, "Disc."),
+                    hasAnyDiscount && h("th", { className: "inv-th inv-th-right" }, templateId === 'mrp-discount' ? "Disc. %" : "Disc."),
                     h("th", { className: "inv-th inv-th-right" }, "Amount")))),
                 h("tbody", null, items.map((item, index) => {
                     // Shared with the grid designs and the HSN summary (lineCalc).
@@ -1111,23 +1144,28 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                     const halfRate = taxRate / 2;
                     const halfTax = taxAmount / 2;
                     const itemImage = item.image || item.imageUrl || item.photo || '';
-                    const showItemImage = templateId === 'elegant-with-images' && typeof itemImage === 'string' && /^data:image\//i.test(itemImage);
+                    const supportsItemImages = templateId === 'elegant-with-images' || templateId === 'genz';
+                    const safeSampleImage = typeof itemImage === 'string' && /^\.\/assets\/template-samples\/[a-z0-9_-]+\.webp$/i.test(itemImage);
+                    const showItemImage = supportsItemImages && typeof itemImage === 'string' && (/^data:image\//i.test(itemImage) || safeSampleImage);
+                    const showItemImagePlaceholder = supportsItemImages && !showItemImage && options.showItemImagePlaceholder === true;
                     return (h("tr", { key: item.id, className: index % 2 === 0 ? 'inv-tr-even' : '' },
                         h("td", { className: "inv-td inv-td-muted" }, index + 1),
                         h("td", { className: "inv-td inv-td-name" },
-                            h("div", { className: showItemImage ? 'inv-item-with-photo' : 'inv-item-text' },
+                            h("div", { className: (showItemImage || showItemImagePlaceholder) ? `inv-item-with-photo${templateId === 'genz' ? ' inv-item-with-photo-genz' : ''}` : 'inv-item-text' },
                                 showItemImage && h("img", { className: "inv-item-photo", src: itemImage, alt: item.name || 'Item photo' }),
+                                showItemImagePlaceholder && h("span", { className: 'inv-item-photo-placeholder', 'aria-hidden': 'true' }, templateId === 'genz' ? 'ITEM' : 'IMG'),
                                 h("div", { className: "inv-item-copy" },
                                     item.name || '-',
-                                    item.description && (h("div", { style: { fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap' } }, item.description))))),
-                        showHSN && h("td", { className: "inv-td inv-td-center inv-td-muted" }, item.hsn || '-'),
+                                    item.description && (h("div", { style: { fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap' } }, item.description)),
+                                    templateId === 'genz' && showHSN && item.hsn && h("div", { className: 'inv-item-hsn' }, 'HSN: ', item.hsn)))),
+                        showTableHSN && h("td", { className: "inv-td inv-td-center inv-td-muted" }, item.hsn || '-'),
                         showItemQty && h("td", { className: "inv-td inv-td-center" },
                             item.quantity,
                             showItemUnit && item.unit ? ` ${item.unit}` : ''),
                         showRateColumn && h("td", { className: "inv-td inv-td-right" }, fmt(item.rate)),
                         showMRP && h("td", { className: "inv-td inv-td-right inv-td-muted" }, Number(item.mrp) > 0 ? fmt(item.mrp) : '-'),
-                        hasAnyDiscount && h("td", { className: "inv-td inv-td-right" }, discount > 0 ? fmt(discount) : '-'),
-                        showGST && (isIndia && isInterstate ? (h(Fragment, null,
+                        hasAnyDiscount && h("td", { className: "inv-td inv-td-right" }, discount > 0 ? (templateId === 'mrp-discount' && item.discountType === 'percent' ? `${Number(item.discount)}%` : fmt(discount)) : '-'),
+                        showInlineTaxColumns && (isIndia && isInterstate ? (h(Fragment, null,
                             h("td", { className: "inv-td inv-td-center" },
                                 taxRate,
                                 "%"),
@@ -1146,7 +1184,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                             h("td", { className: "inv-td inv-td-right" }, fmt(taxAmount))))),
                         h("td", { className: "inv-td inv-td-right inv-td-amount" }, fmt(afterDiscount))));
                 }))),
-            h("div", { className: "inv-totals-section", style: pdfStyle !== 'classic' ? { padding: '1rem 2rem' } : {} },
+            h("div", { className: `inv-totals-section inv-totals-${templateId}`, style: pdfStyle !== 'classic' ? { padding: '1rem 2rem' } : {} },
                 h("div", { className: "inv-words" },
                     showAmountWords && (h(Fragment, null,
                         h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'amountInWords')),
@@ -1234,7 +1272,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             invoiceType === 'composition' && (h("div", { style: { margin: '0 2rem 0.5rem', padding: '0.5rem 0.75rem', background: 'var(--info-bg)', border: '1px solid var(--info-border)', borderRadius: 4, fontSize: '0.78rem', color: 'var(--info-text)', fontStyle: 'italic' } },
                 "\"Composition taxable person, not eligible to collect tax on supplies.\" \u00A0",
                 h("span", { style: { fontStyle: 'normal', fontSize: '0.7rem' } }, "(Rule 46A, CGST Rules)"))),
-            h("div", { className: "inv-footer", style: pdfStyle !== 'classic' ? { padding: '1rem 2rem' } : {} },
+            h("div", { className: `inv-footer inv-footer-${templateId}`, style: pdfStyle !== 'classic' ? { padding: '1rem 2rem' } : {} },
                 h("div", { className: "inv-footer-left" },
                     showBankDetails && (account?.bankName || profile?.bankName) && (h("div", { className: "inv-footer-block" },
                         h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'bankDetails')),

@@ -18,7 +18,7 @@ export const DOCUMENT_TEMPLATES = [
   { id: 'evergreen', name: 'Evergreen', baseStyle: 'boxed', accent: '#243c9d', text: '#172033', muted: '#5b6479', header: '#f4f6ff', divider: '#aab5e3', vibe: 'Blue boxed accounting layout', tag: 'Boxed' },
   { id: 'elegant-with-images', name: 'Elegant with Images', baseStyle: 'minimal', accent: '#111111', text: '#171717', muted: '#686868', header: '#ffffff', divider: '#d6d6d6', vibe: 'Editorial layout with optional item photos', tag: 'Images' },
   { id: 'classic', name: 'Classic', baseStyle: 'classic', accent: '#1e438d', text: '#172033', muted: '#596579', header: '#f8faff', divider: '#bdcbe5', vibe: 'Blue traditional invoice', tag: 'Business' },
-  { id: 'compact', name: 'Compact', baseStyle: 'minimal', accent: '#df6338', text: '#202020', muted: '#686868', header: '#fffaf7', divider: '#e5b5a4', vibe: 'Dense rows, less whitespace', tag: 'Compact' },
+  { id: 'compact', name: 'Compact', baseStyle: 'classic', accent: '#df6338', text: '#202020', muted: '#686868', header: '#fffaf7', divider: '#e5b5a4', vibe: 'Dense rows, less whitespace', tag: 'Compact' },
   { id: 'bill-to-ship-to', name: 'Bill To - Ship To', baseStyle: 'classic', accent: '#d6a900', text: '#202020', muted: '#686868', header: '#fffdf0', divider: '#e6d68b', vibe: 'Prominent billing and delivery blocks', tag: 'Shipping' },
   { id: 'legend', name: 'Legend', baseStyle: 'tally', accent: '#1c334d', text: '#172033', muted: '#596579', header: '#f6f8fa', divider: '#8997a5', vibe: 'Detailed ruled ledger format', tag: 'Ledger' },
   { id: 'service-template-2', name: 'Service Template 2', baseStyle: 'minimal', accent: '#238a8a', text: '#182c30', muted: '#60777a', header: '#f3fbfb', divider: '#b8d8d8', vibe: 'Teal service invoice', tag: 'Services' },

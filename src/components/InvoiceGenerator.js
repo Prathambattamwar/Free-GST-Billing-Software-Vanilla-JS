@@ -4841,7 +4841,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                             transformOrigin: 'top left',
                         }
                     },
-                        h(InvoicePreview, { ref: printRef, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, options: invoicePreviewOptions, cancelled: editingBill?.status === 'cancelled', einvoice: einvoice }))))),
+                        h(InvoicePreview, { ref: printRef, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, options: invoicePreviewOptions, documentTemplateId: activeDocumentTemplateId, cancelled: editingBill?.status === 'cancelled', einvoice: einvoice }))))),
         h(PrintPreviewModal, { isOpen: showPrintPreview, onClose: () => setShowPrintPreview(false), onPrint: printFromPreview, onDownloadPdf: generatePDF, cancelled: editingBill?.status === 'cancelled', einvoice: einvoice, profile: profile, client: client, details: details, items: items, totals: totals, invoiceType: invoiceType, customTerms: customTerms, customNotes: customNotes, extraSections: extraSections, invoiceOptions: invoicePreviewOptions }),
         leaveModal && (h("div", { className: "modal-overlay", onClick: leaveActions.cancel },
             h("div", { className: "modal-content", onClick: e => e.stopPropagation(), style: { maxWidth: '460px' } },

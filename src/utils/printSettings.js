@@ -603,15 +603,15 @@ export const buildSampleInvoice = (profile) => ({
   client: { name: 'SAMPLE CUSTOMER', phone: '+91-9876543210', gstin: '', country: 'India' },
   details: { invoiceNumber: 'TEST/PRINT/0001', invoiceDate: new Date().toISOString().split('T')[0], placeOfSupply: '' },
   items: [
-    { name: 'Sample Product One', hsn: '4820', quantity: 2, unit: 'Pcs', rate: 100, taxPercent: 18, discount: 0, cessPercent: 0 },
-    { name: 'Sample Product Two', hsn: '9987', quantity: 1, unit: 'Nos', rate: 250, taxPercent: 12, discount: 0, cessPercent: 0 },
-    { name: 'Sample Service Item', hsn: '9983', quantity: 1, unit: 'Hrs', rate: 500, taxPercent: 18, discount: 0, cessPercent: 0 },
+    { name: 'Sample Product One', description: 'Product details and features appear here', hsn: '4820', quantity: 2, unit: 'Pcs', rate: 100, mrp: 125, taxPercent: 18, discount: 0, cessPercent: 0, imageUrl: './assets/template-samples/sample-watch-green.webp' },
+    { name: 'Sample Product Two', description: 'Model, specification and item details', hsn: '9987', quantity: 1, unit: 'Nos', rate: 250, mrp: 300, taxPercent: 12, discount: 0, cessPercent: 0, imageUrl: './assets/template-samples/sample-phone-colour.webp' },
+    { name: 'Sample Service Item', description: 'Professional service and support', hsn: '9983', quantity: 1, unit: 'Hrs', rate: 500, mrp: 600, taxPercent: 18, discount: 0, cessPercent: 0, imageUrl: './assets/template-samples/sample-phone-white.webp' },
   ],
   totals: {
     subtotal: 950, totalDiscount: 0, taxableAmount: 950,
-    cgst: 90, sgst: 90, igst: 0, cess: 0,
-    tcsAmount: 0, tdsAmount: 0, roundOff: 0,
-    total: 1130,
+    cgst: 78, sgst: 78, igst: 0, cess: 0,
+    tcsAmount: 0, tdsAmount: 0, roundOff: 0, totalTaxAmount: 156,
+    total: 1106,
   },
   invoiceType: 'tax-invoice',
 });
