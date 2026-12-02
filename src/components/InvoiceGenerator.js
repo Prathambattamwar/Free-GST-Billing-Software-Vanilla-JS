@@ -2394,7 +2394,26 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         // or rasterising the invoice. Wide GST tables were otherwise wider than
         // the sheet and were cropped at the left/right edges in every PDF channel.
         fitItemTable(printRef.current);
-        const extraPages = printRef.current.querySelectorAll('[data-pdf-page]');
+        // A separate-page marker is only a request to create a PDF page when
+        // it contains printable content. Legacy invoices can retain empty T&C
+        // markup (or whitespace-only rich-text sections); capturing those nodes
+        // unconditionally creates a blank extra page in Download/WhatsApp/Drive.
+        const extraPages = Array.from(printRef.current.querySelectorAll('[data-pdf-page]')).filter((pageEl) => {
+            if (!pageEl || pageEl.hidden) return false;
+            const pageStyle = getComputedStyle(pageEl);
+            if (pageStyle.display === 'none' || pageStyle.visibility === 'hidden') return false;
+            const text = String(pageEl.innerText || pageEl.textContent || '')
+                .replace(/[\s\u00a0\u200b\ufeff]+/g, '');
+            const hasText = text.length > 0;
+            const hasMedia = Array.from(pageEl.querySelectorAll('img, svg, canvas, video')).some((media) => {
+                if (media.hidden) return false;
+                const style = getComputedStyle(media);
+                if (style.display === 'none' || style.visibility === 'hidden') return false;
+                if (media.tagName === 'IMG') return !!(media.getAttribute('src') || media.getAttribute('srcset'));
+                return true;
+            });
+            return hasText || hasMedia;
+        });
         // v1.9.1 — quality-driven render scale + JPEG quality:
         //   draft   → scale 2, JPEG 0.85 → ~50% smaller PDF, email-friendly
         //   standard→ scale 3, JPEG 0.95 → default (existing behaviour)

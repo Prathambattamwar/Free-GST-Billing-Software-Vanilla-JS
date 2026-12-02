@@ -1,4 +1,11 @@
 # Changelog
+## v1.12.8 — Prevent empty extra pages in WhatsApp/PDF sharing
+
+- Separate Terms pages are only rendered when Terms or Notes are enabled and contain printable text. This prevents hidden/disabled T&C settings from creating a blank page.
+- Empty rich-text sections (for example, whitespace-only `<p><br></p>` placeholders) no longer create standalone PDF pages. Title-only and image/SVG-only sections remain supported.
+- The shared PDF exporter now filters legacy `[data-pdf-page]` nodes for actual visible text or media before appending pages, protecting Download, WhatsApp, Saved Invoices and Google Drive exports from blank trailing sheets.
+- Bumped the service-worker cache version so deployed clients fetch the fix.
+
 ## v1.12.7 — Template-faithful live preview
 
 - Modern now uses a white split header with seller details left and logo/title/metadata right, matching the supplied Modern reference rather than the GenZ blue hero.

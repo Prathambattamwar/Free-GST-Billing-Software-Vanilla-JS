@@ -1067,7 +1067,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         einv.ackDate))),
             irnQr && h("img", { src: irnQr, alt: "E-invoice QR code", style: { width: 120, height: 120, flexShrink: 0 } }))),
         isGrid && h(InvoiceGridLayout, { ctx: gridCtx }),
-        isGrid && _ps.termsSeparatePage && (htmlHasText(sanitizedTerms) || htmlHasText(sanitizedNotes)) && (h("div", { "data-pdf-page": "terms", style: { padding: '2rem', pageBreakBefore: 'always', breakBefore: 'page' } },
+        isGrid && _ps.termsSeparatePage && ((showTerms && htmlHasText(sanitizedTerms)) || (showNotes && htmlHasText(sanitizedNotes))) && (h("div", { "data-pdf-page": "terms", style: { padding: '2rem', pageBreakBefore: 'always', breakBefore: 'page' } },
             showTerms && htmlHasText(sanitizedTerms) && (h("div", { className: "inv-footer-block" },
                 h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'terms')),
                 h("div", { className: `inv-terms inv-rich ${termsClassMod}`, dangerouslySetInnerHTML: { __html: sanitizedTerms } }))),
@@ -1344,7 +1344,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                     showDeclaration && (h("div", { className: "inv-footer-block" },
                         h("h4", { className: "inv-section-label" }, "DECLARATION"),
                         h("p", { className: "inv-terms", style: { margin: 0 } }, declarationText)))),
-                _ps.termsSeparatePage && (customTerms || customNotes) && (h("div", { "data-pdf-page": "terms", style: { padding: '2rem', pageBreakBefore: 'always', breakBefore: 'page' } },
+                _ps.termsSeparatePage && ((showTerms && htmlHasText(sanitizedTerms)) || (showNotes && htmlHasText(sanitizedNotes))) && (h("div", { "data-pdf-page": "terms", style: { padding: '2rem', pageBreakBefore: 'always', breakBefore: 'page' } },
                     (() => {
                         const termsHtml = customTerms ? splitNumberedTerms(DOMPurify.sanitize(customTerms)) : '';
                         const hasTerms = htmlHasText(termsHtml);
@@ -1380,7 +1380,16 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         h("p", { className: "inv-sig-name" }, sigName)));
                 })()))),
         (() => {
-            const filtered = extraSections.filter(s => s.title || s.content);
+            // Empty rich-text placeholders such as `<p><br></p>` must not
+            // create a separate PDF sheet. Keep title-only sections and
+            // image/SVG-only sections, which are valid printable content.
+            const filtered = extraSections.filter((section) => {
+                const title = String(section?.title || '').trim();
+                const content = String(section?.content || '');
+                const hasText = htmlHasText(content);
+                const hasMedia = /<(?:img|svg|video|canvas)\b/i.test(content);
+                return !!(title || hasText || hasMedia);
+            });
             // v1.10.74 - dropped "Page N of M": M assumed a one-page invoice, so it
             // was wrong whenever the invoice itself ran longer.
             return filtered.map((section, idx) => (h("div", { key: section.id, className: "inv-extra-page", "data-pdf-page": idx + 2 },
