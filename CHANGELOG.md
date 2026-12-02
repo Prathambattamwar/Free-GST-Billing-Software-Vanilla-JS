@@ -1,4 +1,23 @@
+## v1.12.13 — neutral default; template themes are opt-in
+
+- Removed preselected gallery templates from the fresh defaults for Invoices, Purchases and Quotations. The neutral black-and-white layout is used until a user explicitly selects a template card.
+- Added an explicit **Default · Neutral** choice in the gallery so users can clear a previously selected theme at any time.
+- Added per-category explicit selection tracking. Existing installs migrate old auto-seeded Modern / Professional / Elegant defaults to neutral, while non-default previously chosen designs are retained.
+- Updated the legacy PDF template dropdown so **Default (neutral)** clears the gallery design and any explicit design choice applies only after selection.
+- Business-type presets no longer silently select a gallery theme. User-selected gallery designs remain intact when business presets are applied.
+- The live preview label and helper note now clearly show when no template theme is active. Invoice/PDF rendering uses a neutral white, charcoal and grey palette in that state.
+- Existing invoices, IndexedDB data and other local browser storage are not cleared.
+
 # Changelog
+
+## v1.12.12 — Modern neutral theme, gallery palette priority and template field guide
+
+- Removed the unwanted blue frame from the Modern template. Modern now matches the supplied white/neutral reference; the strong blue hero remains exclusive to genZ.
+- Made template-gallery selection use the selected template's own palette by default. Existing custom colour values are preserved, but the global custom-colour override is disabled when a gallery design is selected; users can explicitly re-enable it.
+- Updated the legacy PDF-template dropdown to follow the same palette behaviour.
+- Normalized template-specific title, table, party-panel, divider, and total colours to the selected template palette across all 15 designs, reducing theme mismatches caused by hard-coded CSS colours.
+- Added a collapsible content guide beneath the gallery describing core invoice data, recommended optional fields, and template-specific data needs (MRP/discount, Ship To address, item photos, and service details).
+- Bumped the app and service-worker cache version. No browser storage or saved invoice data is cleared.
 
 ## v1.12.11 — Fix invoice preview module parse error
 - Fixed an extra closing parenthesis in the Modern invoice header renderer in `src/components/InvoicePreview.js`. The syntax error prevented the browser from evaluating the statically imported invoice preview module, so `src/main.js` could not begin execution and the startup guard timed out.

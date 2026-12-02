@@ -9,7 +9,7 @@ export const DOCUMENT_TEMPLATE_CATEGORIES = [
 ];
 
 export const DOCUMENT_TEMPLATES = [
-  { id: 'modern', name: 'Modern', baseStyle: 'modern', accent: '#3157F6', text: '#172033', muted: '#64748b', header: '#f7f9ff', divider: '#d9e2ff', vibe: 'Crisp blue frame', tag: 'Clean' },
+  { id: 'modern', name: 'Modern', baseStyle: 'modern', accent: '#20242b', text: '#20242b', muted: '#626a73', header: '#ffffff', divider: '#d9dde3', vibe: 'Clean white layout with neutral rules', tag: 'Clean' },
   { id: 'vintage', name: 'Vintage', baseStyle: 'classic', accent: '#475569', text: '#252525', muted: '#666666', header: '#f8f7f3', divider: '#c8c5bc', vibe: 'Traditional ruled layout', tag: 'Traditional' },
   { id: 'mrp-discount', name: 'MRP + Discount', baseStyle: 'classic', accent: '#008b63', text: '#17231f', muted: '#61736c', header: '#f1faf6', divider: '#b7d9ca', vibe: 'Retail pricing with MRP', tag: 'Retail' },
   { id: 'elegant', name: 'Elegant', baseStyle: 'minimal', accent: '#111111', text: '#171717', muted: '#666666', header: '#ffffff', divider: '#d8d8d8', vibe: 'Minimal black and white', tag: 'Minimal' },
@@ -26,11 +26,9 @@ export const DOCUMENT_TEMPLATES = [
   { id: 'professional', name: 'Professional', baseStyle: 'minimal', accent: '#2d8b55', text: '#1a2b22', muted: '#60756a', header: '#f6fbf7', divider: '#c2ddcc', vibe: 'Quiet green professional layout', tag: 'Professional' },
 ];
 
-export const DEFAULT_DOCUMENT_TEMPLATES = {
-  invoice: 'modern',
-  purchase: 'professional',
-  quotation: 'elegant',
-};
+// No gallery design is preselected. The renderer falls back to a neutral
+// black/white layout until the user explicitly chooses a template.
+export const DEFAULT_DOCUMENT_TEMPLATES = {};
 
 const TEMPLATE_BY_ID = new Map(DOCUMENT_TEMPLATES.map((template) => [template.id, template]));
 const LEGACY_TEMPLATE_ALIASES = {
@@ -65,13 +63,14 @@ export function getDocumentTemplateId(category, settings = {}, options = {}) {
   const saved = normalizeDocumentTemplateId(settings?.documentTemplates?.[category]);
   if (saved) return saved;
 
-  // Keep the user's existing invoice style when upgrading from versions that
-  // only stored `pdfTemplate`; new selections are saved in documentTemplates.
+  // Preserve an explicitly saved legacy style (for example, a user who chose
+  // a design preset before the gallery existed). Fresh defaults leave this
+  // empty, so no gallery colour theme is active until the user chooses one.
   if (category === 'invoice') {
     const legacy = normalizeDocumentTemplateId(settings?.pdfTemplate);
     if (legacy) return legacy;
   }
-  return DEFAULT_DOCUMENT_TEMPLATES[category] || 'modern';
+  return DEFAULT_DOCUMENT_TEMPLATES[category] || '';
 }
 
 export function getDocumentTemplateBaseStyle(templateId) {

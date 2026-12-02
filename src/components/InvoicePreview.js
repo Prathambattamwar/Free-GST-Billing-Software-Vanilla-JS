@@ -277,17 +277,25 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     const pdfStyleRaw = templateId;
     const pdfStyle = getDocumentTemplateBaseStyle(templateId);
     const pdfStyleVariant = templateId; // full gallery id is used by CSS.
+    const neutralPalette = {
+        accent: '#333333',
+        primary: '#202020',
+        muted: '#666666',
+        accentText: '#ffffff',
+        header: '#ffffff',
+        divider: '#d9dde3',
+    };
     const activePalette = _ps.userColorsEnabled ? {
-        accent: _ps.pdfAccent || template.accent,
-        primary: _ps.pdfPrimaryText || template.text,
-        muted: _ps.pdfMutedText || template.muted,
+        accent: _ps.pdfAccent || (templateId ? template.accent : neutralPalette.accent),
+        primary: _ps.pdfPrimaryText || (templateId ? template.text : neutralPalette.primary),
+        muted: _ps.pdfMutedText || (templateId ? template.muted : neutralPalette.muted),
         accentText: _ps.pdfAccentText || '#ffffff',
-        header: _ps.pdfHeaderBg || template.header,
-        divider: _ps.pdfDividerColor || template.divider,
-    } : {
+        header: _ps.pdfHeaderBg || (templateId ? template.header : neutralPalette.header),
+        divider: _ps.pdfDividerColor || (templateId ? template.divider : neutralPalette.divider),
+    } : templateId ? {
         accent: template.accent, primary: template.text, muted: template.muted,
         accentText: '#ffffff', header: template.header, divider: template.divider,
-    };
+    } : neutralPalette;
     // The document template's palette is the default; user-defined PDF
     // colours and a one-off invoice accent remain higher-priority overrides.
     const accent = options.accentColor || activePalette.accent || accentColors[invoiceType] || accentColors['tax-invoice'];
@@ -1411,6 +1419,6 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                 fontSize: '5rem', fontWeight: 800, color: `${accent}0a`,
                 pointerEvents: 'none', whiteSpace: 'nowrap'
             } }, "ESTIMATE")),
-        pdfStyle === 'modern' && (h("div", { style: { height: '4px', background: accent, marginTop: 'auto' } }))));
+        pdfStyle === 'modern' && templateId && (h("div", { style: { height: '4px', background: accent, marginTop: 'auto' } }))));
 });
 export default InvoicePreview;

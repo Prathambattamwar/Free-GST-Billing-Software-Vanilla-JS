@@ -1,12 +1,12 @@
 /* GST Billing startup diagnostics for static hosting / GitHub Pages.
- * v1.12.11 — module syntax repair; never deletes browser data or unregisters service workers.
+ * v1.12.13 — opt-in template themes; never deletes browser data or unregisters service workers.
  * It reports the actual entry/resource URL when the ESM app cannot start.
  */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;
 
-  var BUILD = '1.12.11-module-syntax-fix';
+  var BUILD = '1.12.13-neutral-default';
   var failedResource = '';
   var failureReason = '';
   var shown = false;

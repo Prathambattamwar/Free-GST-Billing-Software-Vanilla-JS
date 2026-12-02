@@ -218,22 +218,34 @@ export default function PrintSettings() {
     const selectedDocumentTemplate = getDocumentTemplateId(templateCategory, settings);
     const selectDocumentTemplate = (templateId) => {
         const selected = DOCUMENT_TEMPLATES.find((item) => item.id === templateId);
-        const documentTemplates = {
-            ...DEFAULT_PRINT_SETTINGS.documentTemplates,
-            ...(settings.documentTemplates || {}),
-            [templateCategory]: templateId,
+        const documentTemplates = { ...(settings.documentTemplates || {}) };
+        const documentTemplateSelections = { ...(settings.documentTemplateSelections || {}) };
+
+        if (selected) {
+            documentTemplates[templateCategory] = selected.id;
+            documentTemplateSelections[templateCategory] = true;
+        } else {
+            // Explicitly restore the neutral, unthemed document appearance.
+            delete documentTemplates[templateCategory];
+            delete documentTemplateSelections[templateCategory];
+        }
+
+        // Keep the older invoice style dropdown aligned with an explicit card
+        // choice. Clearing the card selection clears the legacy value too.
+        const patch = {
+            documentTemplates,
+            documentTemplateSelections,
+            userColorsEnabled: false,
+            activePresetId: '',
         };
-        // The legacy PDF-template dropdown still exists lower in this panel.
-        // Keep its value aligned with the invoice gallery so both controls
-        // communicate the same active render style rather than appearing to
-        // disagree after a card is selected.
-        const patch = { documentTemplates };
-        if (templateCategory === 'invoice' && selected?.baseStyle) {
-            patch.pdfTemplate = selected.baseStyle;
+        if (templateCategory === 'invoice') {
+            patch.pdfTemplate = selected?.baseStyle || '';
         }
         set(patch);
         const label = DOCUMENT_TEMPLATE_CATEGORIES.find((item) => item.id === templateCategory)?.label || 'document';
-        toast(`${selected?.name || 'Template'} applied to ${label.toLowerCase()}`, 'success');
+        toast(selected
+            ? `${selected.name} applied to ${label.toLowerCase()}`
+            : `Neutral default restored for ${label.toLowerCase()}`, 'success');
     };
     const previewInvoiceType = templateCategory === 'quotation' ? 'quotation' : 'tax-invoice';
     const previewTitleOptions = templateCategory === 'purchase' ? { customTitle: 'PURCHASE ORDER' } : {};
@@ -269,9 +281,14 @@ export default function PrintSettings() {
         BUSINESS_PRESETS[activeBiz]?.label,
         "\" print style. Click Show all options to see everything.")) : null;
     const reset = () => {
-        setSettings({ ...DEFAULT_PRINT_SETTINGS });
-        savePrintSettings({ ...DEFAULT_PRINT_SETTINGS });
-        toast('Print settings reset to defaults', 'info');
+        const defaults = {
+            ...DEFAULT_PRINT_SETTINGS,
+            documentTemplates: {},
+            documentTemplateSelections: {},
+        };
+        setSettings(defaults);
+        savePrintSettings(defaults);
+        toast('Print settings reset to neutral defaults', 'info');
     };
     const runTestPrint = async () => {
         // Render a sample invoice with current settings, then trigger browser print.
@@ -494,6 +511,7 @@ export default function PrintSettings() {
                     onCategoryChange: setTemplateCategory,
                     onSelect: selectDocumentTemplate,
                 }),
+                selectedDocumentTemplate ? h(TemplateContentGuide, { templateId: selectedDocumentTemplate, category: templateCategory }) : h('p', { className: 'template-default-note' }, 'No template theme is selected. The live preview stays in a neutral black-and-white layout. Choose any template above to apply its layout and colours.'),
                 h("div", { style: {
                         padding: '0.85rem 1rem',
                         background: 'linear-gradient(135deg, var(--bg-secondary), var(--card))',
@@ -783,15 +801,28 @@ export default function PrintSettings() {
                                         }, style: { fontSize: '0.78rem' } }))),
                                 h(ToggleRow, { label: "Hide invoice header block", value: settings.letterheadHideHeader, onChange: v => set({ letterheadHideHeader: v }), hint: "When letterhead already has your business info, hide the generated header block to avoid duplication." })))),
                         h(SettingGroup, { title: "PDF template style (visual design)", doc: "print-settings#template" },
-                            h(SelectRow, { label: "Template", value: settings.pdfTemplate, onChange: v => set({ pdfTemplate: v, documentTemplates: { ...DEFAULT_PRINT_SETTINGS.documentTemplates, ...(settings.documentTemplates || {}), invoice: normalizeDocumentTemplateId(v) || 'modern' } }), options: [
-                                    ['modern', 'Modern (colorful header · default)'],
+                            h(SelectRow, { label: "Template", value: settings.pdfTemplate || '', onChange: v => {
+                                const nextTemplates = { ...(settings.documentTemplates || {}) };
+                                const nextSelections = { ...(settings.documentTemplateSelections || {}) };
+                                const normalized = normalizeDocumentTemplateId(v);
+                                if (normalized) {
+                                    nextTemplates.invoice = normalized;
+                                    nextSelections.invoice = true;
+                                } else {
+                                    delete nextTemplates.invoice;
+                                    delete nextSelections.invoice;
+                                }
+                                set({ pdfTemplate: v || '', documentTemplates: nextTemplates, documentTemplateSelections: nextSelections, userColorsEnabled: false, activePresetId: '' });
+                            }, options: [
+                                    ['', 'Default (neutral · no theme)'],
+                                    ['modern', 'Modern (neutral black & white)'],
                                     ['classic', 'Classic (professional / conservative)'],
                                     ['minimal', 'Minimal (clean / whitespace)'],
                                     ['corporate', 'Corporate (formal blue/navy)'],
                                     ['minimalist', 'Minimalist (grayscale + Inter)'],
                                     ['boxed', 'Boxed grid (ruled boxes, like a quotation pad)'],
                                     ['tally', 'Tally style (order boxes, HSN tax summary, declaration)'],
-                                ], hint: "Also updates the Invoices template gallery selection, so this older control and the gallery always stay in sync. Thermal receipts use their own compact template." })),
+                                ], hint: "Choose Default (neutral) to remove the gallery theme, or select a design to apply it. Thermal receipts use their own compact template." })),
                         h(SettingGroup, { title: "Print darkness", doc: "print-settings#print-darkness" },
                             h(ToggleRow, { label: "Force darker text on printed PDF", value: settings.pdfDarkenOnPrint, onChange: v => set({ pdfDarkenOnPrint: v }), hint: "Fixes light-gray labels + addresses fading on paper printers. Applies automatically when generating the PDF (screen view is unchanged). Turn off if your printer already prints greys crisply." })),
                         h(SettingGroup, { title: "PDF font scale", doc: "print-settings#pdf-font-scale" },
@@ -908,7 +939,7 @@ export default function PrintSettings() {
                     h("strong", { style: { fontSize: '0.9rem' } },
                         h(Info, { size: 14, style: { display: 'inline', verticalAlign: -2, marginRight: 5 } }),
                         "Live preview · ",
-                        h("span", { style: { color: "var(--primary)", fontWeight: 750 } }, DOCUMENT_TEMPLATES.find((item) => item.id === selectedDocumentTemplate)?.name || "Modern"),
+                        h("span", { style: { color: "var(--primary)", fontWeight: 750 } }, DOCUMENT_TEMPLATES.find((item) => item.id === selectedDocumentTemplate)?.name || "Default · Neutral"),
                         h(HelpButton, { title: "Live preview", doc: "print-settings#preview", size: 16, style: { marginLeft: 6 } })),
                     h("span", { style: { fontSize: '0.72rem', color: 'var(--text-muted)' } }, "Updates as you type")),
                 h("div", { style: { display: 'flex', gap: '0.25rem', background: 'var(--card)', padding: '0.25rem', borderRadius: 6 } }, [
@@ -930,13 +961,57 @@ export default function PrintSettings() {
                     h(InvoicePreview, { ref: previewRef, profile: previewSample.profile, client: previewSample.client, details: previewSample.details, items: previewSample.items, totals: previewSample.totals, invoiceType: previewInvoiceType, templateCategory: templateCategory, documentTemplateId: selectedDocumentTemplate, options: { ...previewInvoiceOptions, ...previewTitleOptions, paperSize: 'thermal80' }, customTerms: "", customNotes: "", extraSections: [] })))))),
         showTestPreview && null));
 }
+// ---- template content guide -------------------------------------------------
+function TemplateContentGuide({ templateId, category }) {
+    const selected = DOCUMENT_TEMPLATES.find((item) => item.id === templateId) || DOCUMENT_TEMPLATES[0];
+    const extra = {
+        'mrp-discount': 'For the MRP + Discount design, fill each item’s MRP and discount values. The invoice renderer keeps the MRP and discount columns visible.',
+        'bill-to-ship-to': 'For the Bill To – Ship To design, enter a separate delivery address in the invoice when goods are being shipped somewhere other than the billing address.',
+        'elegant-with-images': 'For Elegant with Images, attach a photo to each relevant product or service item. Items without a photo remain clean text rows.',
+        genz: 'For genZ, add product images when available. The design places the brand banner first and uses compact billing panels and product tiles.',
+        'landscape-template': 'Landscape Template automatically uses landscape paper for A4/A5. It works best with wider tables, detailed item descriptions and multiple address/tax columns.',
+        evergreen: 'Evergreen and Legend suit businesses that need detailed HSN/SAC, tax summaries, declarations and formal signature blocks.',
+        legend: 'Legend is a ledger-style design. Enable HSN/SAC summary, tax breakup, declaration and signature where those details apply.',
+        'service-template': 'Service Template works best when service descriptions, hours/units, rate, payment terms and a clear total are populated.',
+        'service-template-2': 'Service Template 2 is suited to consulting and service bills. Add a concise service scope, units/hours, rate and payment instructions.',
+    }[templateId] || 'This design uses the common invoice fields and its own layout palette. Optional blocks appear only when they are enabled and contain data.';
+    const required = [
+        'Issuer business name and address (your business for sales; supplier for purchase records)',
+        'Invoice / purchase / quotation number and document date',
+        'Customer, recipient or supplier name and billing address',
+        'At least one item or service with description, quantity / unit and rate',
+        'Calculated subtotal, applicable tax and final total',
+    ];
+    const recommended = [
+        'Business logo, phone, email and GSTIN / tax ID (where applicable)',
+        'Item HSN/SAC, tax rate, CGST/SGST/IGST/cess, place of supply and reverse-charge details (where applicable)',
+        'Due date, payment terms, bank account / IFSC, UPI ID or payment QR',
+        'Amount in words, e-invoice IRN / acknowledgement / signed QR (when available)',
+        'Terms, notes, declaration and authorised signature / stamp',
+    ];
+    return h('details', { className: 'template-content-guide' },
+        h('summary', null,
+            h('span', { className: 'template-content-guide-title' }, 'What information makes this template complete?'),
+            h('span', { className: 'template-content-guide-selected' }, selected.name)),
+        h('div', { className: 'template-content-guide-body' },
+            h('p', { className: 'template-content-guide-note' }, extra),
+            h('div', { className: 'template-content-guide-columns' },
+                h('div', null,
+                    h('strong', null, 'Core document information'),
+                    h('ul', null, required.map((item) => h('li', { key: item }, item)))),
+                h('div', null,
+                    h('strong', null, 'Recommended optional details'),
+                    h('ul', null, recommended.map((item) => h('li', { key: item }, item))))),
+            h('p', { className: 'template-content-guide-foot' }, `The app already has controls for these fields in Business Profile, ${category === 'purchase' ? 'supplier and purchase details' : 'document and customer details'}, item rows, e-invoice data and Print & PDF settings. Missing optional data is not fabricated; its block is omitted or shown only when enabled. The selected template palette is used by default; turn custom colours back on only when you intentionally want to override the reference theme.`)));
+}
+
 // ---- document template gallery ---------------------------------------------
 function DocumentTemplateGallery({ category, selectedTemplateId, onCategoryChange, onSelect }) {
     return (h("section", { className: "document-template-gallery" },
         h("div", { className: "document-template-gallery-heading" },
             h("div", null,
                 h("h4", null, "Document templates"),
-                h("p", null, "The invoice on the right uses the selected layout with your business details and sample products. Reference images may show example brands and product photos.")),
+                h("p", null, "Choose a design to apply its layout and reference colour palette. Nothing is themed by default: until you select a card, the preview stays neutral. Reference images may show example brands and product photos.")),
             h("span", { className: "document-template-count" }, `${DOCUMENT_TEMPLATES.length} designs`)),
         h("div", { className: "document-template-tabs", role: "tablist", "aria-label": "Document type" },
             DOCUMENT_TEMPLATE_CATEGORIES.map((item) => h("button", {
@@ -947,6 +1022,15 @@ function DocumentTemplateGallery({ category, selectedTemplateId, onCategoryChang
                 className: `document-template-tab${category === item.id ? ' active' : ''}`,
                 onClick: () => onCategoryChange(item.id),
             }, item.label))),
+        h("button", {
+            type: "button",
+            className: `document-template-default${!selectedTemplateId ? ' active' : ''}`,
+            "aria-pressed": !selectedTemplateId,
+            onClick: () => onSelect(''),
+        },
+            h("span", { className: "document-template-default-title" }, "Default · Neutral"),
+            h("span", { className: "document-template-default-desc" }, "No gallery colour theme; use the standard black-and-white layout."),
+            !selectedTemplateId ? h("span", { className: "document-template-current" }, "Active") : null),
         h("div", { className: "document-template-grid" },
             DOCUMENT_TEMPLATES.map((template) => {
                 const active = selectedTemplateId === template.id;

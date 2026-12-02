@@ -133,8 +133,9 @@ export const DEFAULT_PRINT_SETTINGS = {
   // paths exist: `corporate` → classic + CSS class variant,
   // `minimalist` → minimal + CSS class variant. See InvoicePreview.jsx
   // `pdfStyleRaw` mapping (audit L8 comment fix). --
-  pdfTemplate: 'modern',     // Legacy invoice-level default; new documents use documentTemplates below.
-  documentTemplates: { invoice: 'modern', purchase: 'professional', quotation: 'elegant' },
+  pdfTemplate: '',            // Empty until a user explicitly chooses a PDF design.
+  documentTemplates: {},      // Gallery templates are opt-in; default output stays neutral.
+  documentTemplateSelections: {}, // Tracks explicit user selection, including the neutral default choice.
 
   // -- Company letterhead --
   letterheadEnabled: false,
@@ -304,19 +305,66 @@ export const DEFAULT_PRINT_SETTINGS = {
 export function getPrintSettings() {
   try {
     const raw = localStorage.getItem('gst_printSettings');
-    if (!raw) return { ...DEFAULT_PRINT_SETTINGS, documentTemplates: { ...DEFAULT_PRINT_SETTINGS.documentTemplates } };
+    if (!raw) return {
+      ...DEFAULT_PRINT_SETTINGS,
+      documentTemplates: {},
+      documentTemplateSelections: {},
+    };
+
     const saved = JSON.parse(raw) || {};
     const savedTemplates = saved.documentTemplates && typeof saved.documentTemplates === 'object'
       ? saved.documentTemplates : {};
-    const documentTemplates = { ...DEFAULT_PRINT_SETTINGS.documentTemplates, ...savedTemplates };
-    // Migration: old releases stored only `pdfTemplate`. Keep that choice for
-    // invoices unless the user has already selected a gallery template.
-    if (!Object.prototype.hasOwnProperty.call(savedTemplates, 'invoice') && saved.pdfTemplate) {
-      documentTemplates.invoice = saved.pdfTemplate;
+    const savedSelections = saved.documentTemplateSelections && typeof saved.documentTemplateSelections === 'object'
+      ? saved.documentTemplateSelections : {};
+    const documentTemplates = { ...savedTemplates };
+    const documentTemplateSelections = { ...savedSelections };
+
+    // v1.12.13 migration: earlier builds silently seeded Modern / Professional /
+    // Elegant as defaults. Those values are not evidence that a user selected
+    // a design. Remove them unless a new explicit-selection flag exists.
+    // Non-default saved IDs are preserved as intentional prior selections.
+    const previousImplicitDefaults = {
+      invoice: 'modern',
+      purchase: 'professional',
+      quotation: 'elegant',
+    };
+    for (const [category, implicitId] of Object.entries(previousImplicitDefaults)) {
+      const savedId = String(documentTemplates[category] || '').trim();
+      if (savedId && documentTemplateSelections[category] !== true) {
+        if (savedId === implicitId && !(category === 'invoice' && saved.activePresetId)) {
+          delete documentTemplates[category];
+          delete documentTemplateSelections[category];
+        } else {
+          documentTemplateSelections[category] = true;
+        }
+      }
     }
-    return { ...DEFAULT_PRINT_SETTINGS, ...saved, documentTemplates };
+
+    // Legacy-only installations used `pdfTemplate`. Preserve a non-default
+    // legacy style, but do not treat the old auto-seeded Modern value as a
+    // deliberate selection. New dropdown/card interactions set the explicit
+    // selection map and are not removed by this migration.
+    let pdfTemplate = String(saved.pdfTemplate || '').trim();
+    if (pdfTemplate === 'modern' && documentTemplateSelections.invoice !== true && !saved.activePresetId) {
+      pdfTemplate = '';
+    }
+    if (!documentTemplates.invoice && pdfTemplate && pdfTemplate !== 'modern') {
+      documentTemplateSelections.invoice = true;
+    }
+
+    return {
+      ...DEFAULT_PRINT_SETTINGS,
+      ...saved,
+      pdfTemplate,
+      documentTemplates,
+      documentTemplateSelections,
+    };
   } catch {
-    return { ...DEFAULT_PRINT_SETTINGS, documentTemplates: { ...DEFAULT_PRINT_SETTINGS.documentTemplates } };
+    return {
+      ...DEFAULT_PRINT_SETTINGS,
+      documentTemplates: {},
+      documentTemplateSelections: {},
+    };
   }
 }
 
@@ -572,19 +620,19 @@ export function applyBusinessPreset(currentSettings, presetKey) {
   const preset = BUSINESS_PRESETS[presetKey];
   if (!preset) return currentSettings;
   const next = { ...currentSettings, ...preset.patch };
-  // Business presets still declare the legacy `pdfTemplate` field. Keep the
-  // invoice gallery selection in sync so applying a preset continues to have
-  // the same visible effect after the per-document template gallery upgrade.
-  const presetTemplate = {
-    modern: 'modern', minimalist: 'elegant', minimal: 'elegant',
-    classic: 'classic', corporate: 'professional', boxed: 'evergreen', tally: 'legend',
-  }[preset.patch.pdfTemplate];
-  if (presetTemplate) {
-    next.documentTemplates = {
-      ...DEFAULT_PRINT_SETTINGS.documentTemplates,
-      ...(currentSettings.documentTemplates || {}),
-      invoice: presetTemplate,
-    };
+  // Business-type presets configure operational print defaults, not a
+  // gallery design. Keep the user's explicitly selected gallery template if
+  // one exists; otherwise leave the invoice layout in neutral/no-theme mode.
+  next.documentTemplates = { ...(currentSettings.documentTemplates || {}) };
+  next.documentTemplateSelections = { ...(currentSettings.documentTemplateSelections || {}) };
+  if (currentSettings.documentTemplateSelections?.invoice === true || currentSettings.activePresetId) {
+    // Explicit gallery or visual-style selection remains in force; business
+    // presets must not silently replace its chosen design.
+    next.pdfTemplate = currentSettings.pdfTemplate || '';
+  } else {
+    next.pdfTemplate = '';
+    delete next.documentTemplates.invoice;
+    delete next.documentTemplateSelections.invoice;
   }
   return next;
 }

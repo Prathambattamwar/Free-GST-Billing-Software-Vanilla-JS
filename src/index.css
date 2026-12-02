@@ -5985,8 +5985,8 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
 .invoice-preview-container .inv-header-minimal { display: block; }
 .invoice-preview-container .inv-template-meta { align-items: center; gap: .75rem; flex-wrap: wrap; }
 
-/* Modern — framed page with a blue banner and strong document metadata. */
-.invoice-preview-container.template-modern { box-shadow: inset 0 0 0 3px var(--pdf-accent, #3157f6); }
+/* Modern — neutral white page; blue hero treatments belong to genZ only. */
+.invoice-preview-container.template-modern { box-shadow: none !important; outline: none !important; }
 .invoice-preview-container.template-modern .inv-header-modern { background: var(--pdf-accent, #3157f6) !important; color: #fff !important; }
 .invoice-preview-container.template-modern .inv-header-modern * { color: #fff !important; }
 .invoice-preview-container.template-modern .inv-table thead th { background: var(--pdf-accent, #3157f6) !important; color: var(--pdf-accent-text, #fff) !important; }
@@ -6178,8 +6178,10 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
 
 /* MODERN — white Amazon-style header, crisp blue page frame and blue rules. */
 .invoice-preview-container.template-modern {
-  box-shadow: inset 0 0 0 2px #3157f6 !important;
-  padding-bottom: 2px;
+  box-shadow: none !important;
+  outline: none !important;
+  border: 0 !important;
+  padding-bottom: 0 !important;
 }
 .invoice-preview-container.template-modern .inv-header-modern {
   min-height: 94px;
@@ -7016,4 +7018,239 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
     margin-left: 12px !important;
     margin-right: 12px !important;
   }
+}
+
+/* ========================================================================
+   v1.12.12 — gallery palette fidelity + template content guidance.
+   The gallery's own palette is authoritative after a template is selected.
+   The Modern design is intentionally neutral; blue belongs to genZ, not Modern.
+   ======================================================================== */
+.invoice-preview-container.template-modern {
+  box-shadow: none !important;
+  outline: none !important;
+  border: 0 !important;
+  padding-bottom: 0 !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern-reference {
+  background: #fff !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--pdf-divider, #d9dde3) !important;
+}
+.invoice-preview-container.template-modern .inv-header-modern-reference,
+.invoice-preview-container.template-modern .inv-header-modern-reference * {
+  color: var(--pdf-primary-text, #20242b) !important;
+}
+.invoice-preview-container.template-modern .inv-modern-document-brand .inv-title {
+  color: var(--pdf-primary-text, #20242b) !important;
+  font-weight: 750 !important;
+  letter-spacing: .025em !important;
+}
+.invoice-preview-container.template-modern .inv-template-meta {
+  background: #fff !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--pdf-divider, #d9dde3) !important;
+  color: var(--pdf-primary-text, #20242b) !important;
+}
+.invoice-preview-container.template-modern .inv-parties {
+  background: #fff !important;
+  border: 1px solid var(--pdf-divider, #d9dde3) !important;
+  border-left: 1px solid var(--pdf-divider, #d9dde3) !important;
+  border-radius: 0 !important;
+}
+.invoice-preview-container.template-modern .inv-table {
+  border: 0 !important;
+  border-top: 1px solid var(--pdf-divider, #d9dde3) !important;
+  border-bottom: 1px solid var(--pdf-divider, #d9dde3) !important;
+}
+.invoice-preview-container.template-modern .inv-table thead th {
+  background: #f2f3f5 !important;
+  color: var(--pdf-primary-text, #20242b) !important;
+  border-bottom: 1px solid var(--pdf-divider, #d9dde3) !important;
+}
+.invoice-preview-container.template-modern .inv-table tbody td {
+  border-bottom: 1px solid #e7e9ec !important;
+}
+.invoice-preview-container.template-modern .inv-total-modern {
+  background: #fff !important;
+  border-top: 1px solid var(--pdf-primary-text, #20242b) !important;
+  border-bottom: 1px solid var(--pdf-divider, #d9dde3) !important;
+}
+.invoice-preview-container.template-modern .inv-total-modern span:first-child,
+.invoice-preview-container.template-modern .inv-total-modern span:last-child,
+.invoice-preview-container.template-modern .inv-footer {
+  color: var(--pdf-primary-text, #20242b) !important;
+}
+.invoice-preview-container.template-modern .inv-footer {
+  border-top: 1px solid var(--pdf-divider, #d9dde3) !important;
+}
+
+/* Keep each template's distinctive colour in sync with its gallery swatch.
+   These rules also honour the optional custom-colour switch in Print & PDF. */
+.invoice-preview-container.template-vintage .inv-header-classic,
+.invoice-preview-container.template-vintage .inv-parties { background: var(--pdf-header-bg, #f8f7f3) !important; }
+.invoice-preview-container.template-vintage .inv-title,
+.invoice-preview-container.template-vintage .inv-section-label { color: var(--pdf-accent, #475569) !important; }
+.invoice-preview-container.template-vintage .inv-table,
+.invoice-preview-container.template-vintage .inv-table th,
+.invoice-preview-container.template-vintage .inv-table td { border-color: var(--pdf-divider, #c8c5bc) !important; }
+.invoice-preview-container.template-vintage .inv-table thead th { background: var(--pdf-header-bg, #f8f7f3) !important; color: var(--pdf-accent, #475569) !important; }
+
+.invoice-preview-container.template-mrp-discount .inv-header-classic,
+.invoice-preview-container.template-mrp-discount .inv-table thead th { background: var(--pdf-header-bg, #f1faf6) !important; }
+.invoice-preview-container.template-mrp-discount .inv-title,
+.invoice-preview-container.template-mrp-discount .inv-section-label,
+.invoice-preview-container.template-mrp-discount .inv-table thead th { color: var(--pdf-accent, #008b63) !important; }
+.invoice-preview-container.template-mrp-discount .inv-header-classic,
+.invoice-preview-container.template-mrp-discount .inv-table,
+.invoice-preview-container.template-mrp-discount .inv-parties { border-color: var(--pdf-divider, #b7d9ca) !important; }
+.invoice-preview-container.template-mrp-discount .inv-table thead th { border-bottom-color: var(--pdf-accent, #008b63) !important; }
+
+.invoice-preview-container.template-elegant .inv-title { color: var(--pdf-accent, #111111) !important; }
+.invoice-preview-container.template-elegant .inv-table thead th { background: var(--pdf-accent, #111111) !important; color: var(--pdf-accent-text, #fff) !important; }
+.invoice-preview-container.template-elegant .inv-header-minimal,
+.invoice-preview-container.template-elegant .inv-footer { border-color: var(--pdf-divider, #d8d8d8) !important; }
+
+.invoice-preview-container.template-service-template .inv-header-minimal { border-top-color: var(--pdf-accent, #df16aa) !important; border-bottom-color: var(--pdf-divider, #f0b9e2) !important; }
+.invoice-preview-container.template-service-template .inv-title,
+.invoice-preview-container.template-service-template .inv-section-label { color: var(--pdf-accent, #df16aa) !important; }
+.invoice-preview-container.template-service-template .inv-parties { background: var(--pdf-header-bg, #fff7fd) !important; border-color: var(--pdf-divider, #f0b9e2) !important; }
+.invoice-preview-container.template-service-template .inv-table thead th { background: var(--pdf-accent, #df16aa) !important; color: var(--pdf-accent-text, #fff) !important; border-color: var(--pdf-accent, #df16aa) !important; }
+.invoice-preview-container.template-service-template .inv-total-final { border-top-color: var(--pdf-accent, #df16aa) !important; }
+
+.invoice-preview-container.template-landscape-template .inv-header-classic { background: var(--pdf-header-bg, #fff8f5) !important; border-bottom-color: var(--pdf-accent, #e45b36) !important; }
+.invoice-preview-container.template-landscape-template .inv-title { color: var(--pdf-accent, #e45b36) !important; }
+.invoice-preview-container.template-landscape-template .inv-parties { border-color: var(--pdf-divider, #e8b6a7) !important; }
+.invoice-preview-container.template-landscape-template .inv-table thead th { background: var(--pdf-header-bg, #fff8f5) !important; color: var(--pdf-accent, #e45b36) !important; border-bottom-color: var(--pdf-divider, #e8b6a7) !important; }
+
+.invoice-preview-container.template-evergreen .grid-inv-boxed > div { border-color: var(--pdf-accent, #243c9d) !important; }
+.invoice-preview-container.template-evergreen .grid-inv-boxed table td,
+.invoice-preview-container.template-evergreen .grid-inv-boxed table th { border-color: var(--pdf-divider, #aab5e3) !important; }
+.invoice-preview-container.template-evergreen .grid-inv-boxed table.grid-items thead th { background: var(--pdf-accent, #243c9d) !important; color: var(--pdf-accent-text, #fff) !important; }
+
+.invoice-preview-container.template-elegant-with-images .inv-title { color: var(--pdf-accent, #111111) !important; }
+.invoice-preview-container.template-elegant-with-images .inv-table thead th { background: var(--pdf-accent, #111111) !important; color: var(--pdf-accent-text, #fff) !important; }
+.invoice-preview-container.template-elegant-with-images .inv-header-minimal { border-bottom-color: var(--pdf-divider, #d6d6d6) !important; }
+
+.invoice-preview-container.template-classic .inv-header-classic { background: var(--pdf-header-bg, #f8faff) !important; border-bottom-color: var(--pdf-accent, #1e438d) !important; }
+.invoice-preview-container.template-classic .inv-title { color: var(--pdf-accent, #1e438d) !important; }
+.invoice-preview-container.template-classic .inv-parties,
+.invoice-preview-container.template-classic .inv-table { border-color: var(--pdf-divider, #bdcbe5) !important; }
+.invoice-preview-container.template-classic .inv-table thead th { background: var(--pdf-accent, #1e438d) !important; color: var(--pdf-accent-text, #fff) !important; }
+
+.invoice-preview-container.template-compact .inv-header-minimal { border-bottom-color: var(--pdf-accent, #df6338) !important; }
+.invoice-preview-container.template-compact .inv-parties { background: var(--pdf-header-bg, #fffaf7) !important; border-color: var(--pdf-divider, #e5b5a4) !important; }
+.invoice-preview-container.template-compact .inv-table thead th { background: var(--pdf-header-bg, #fffaf7) !important; color: var(--pdf-accent, #df6338) !important; border-bottom-color: var(--pdf-accent, #df6338) !important; }
+
+.invoice-preview-container.template-bill-to-ship-to .inv-header-classic { background: var(--pdf-header-bg, #fffdf0) !important; border-bottom-color: var(--pdf-divider, #e6d68b) !important; }
+.invoice-preview-container.template-bill-to-ship-to .inv-party { background: var(--pdf-header-bg, #fffdf0) !important; border-color: var(--pdf-divider, #e6d68b) !important; }
+.invoice-preview-container.template-bill-to-ship-to .inv-table thead th { background: var(--pdf-header-bg, #fffdf0) !important; color: var(--pdf-accent, #9a7b00) !important; border-bottom-color: var(--pdf-divider, #e6d68b) !important; }
+
+.invoice-preview-container.template-legend .grid-inv-tally > table,
+.invoice-preview-container.template-legend .grid-inv-tally > div { border-color: var(--pdf-accent, #1c334d) !important; }
+.invoice-preview-container.template-legend .grid-inv-tally table td,
+.invoice-preview-container.template-legend .grid-inv-tally table th { border-color: var(--pdf-divider, #8997a5) !important; }
+.invoice-preview-container.template-legend .grid-inv-tally .grid-items thead th { background: var(--pdf-header-bg, #f6f8fa) !important; color: var(--pdf-accent, #1c334d) !important; }
+
+.invoice-preview-container.template-service-template-2 .inv-header-minimal { background: var(--pdf-header-bg, #f3fbfb) !important; border-left-color: var(--pdf-accent, #238a8a) !important; border-bottom-color: var(--pdf-divider, #b8d8d8) !important; }
+.invoice-preview-container.template-service-template-2 .inv-title,
+.invoice-preview-container.template-service-template-2 .inv-section-label { color: var(--pdf-accent, #238a8a) !important; }
+.invoice-preview-container.template-service-template-2 .inv-parties { background: var(--pdf-header-bg, #f3fbfb) !important; border-color: var(--pdf-divider, #b8d8d8) !important; }
+.invoice-preview-container.template-service-template-2 .inv-table thead th { background: var(--pdf-accent, #238a8a) !important; color: var(--pdf-accent-text, #fff) !important; }
+
+.invoice-preview-container.template-genz .inv-header-modern { background: var(--pdf-accent, #3157f6) !important; }
+.invoice-preview-container.template-genz .inv-table thead th { background: var(--pdf-accent, #3157f6) !important; color: var(--pdf-accent-text, #fff) !important; }
+.invoice-preview-container.template-genz .inv-template-meta,
+.invoice-preview-container.template-genz .inv-parties { background: var(--pdf-header-bg, #f3f6ff) !important; border-color: var(--pdf-divider, #c5d2ff) !important; }
+.invoice-preview-container.template-genz .inv-item-photo-placeholder { border-color: var(--pdf-divider, #c5d2ff) !important; color: var(--pdf-accent, #3157f6) !important; }
+
+.invoice-preview-container.template-professional .inv-header-minimal { background: var(--pdf-header-bg, #f6fbf7) !important; border-bottom-color: var(--pdf-accent, #2d8b55) !important; }
+.invoice-preview-container.template-professional .inv-title,
+.invoice-preview-container.template-professional .inv-section-label { color: var(--pdf-accent, #2d8b55) !important; }
+.invoice-preview-container.template-professional .inv-parties { background: var(--pdf-header-bg, #f6fbf7) !important; border-color: var(--pdf-divider, #c2ddcc) !important; }
+.invoice-preview-container.template-professional .inv-table thead th { background: var(--pdf-header-bg, #f6fbf7) !important; color: var(--pdf-accent, #2d8b55) !important; border-bottom-color: var(--pdf-divider, #c2ddcc) !important; }
+.invoice-preview-container.template-professional .inv-total-final { border-top-color: var(--pdf-accent, #2d8b55) !important; background: var(--pdf-header-bg, #f6fbf7) !important; }
+
+/* Settings guide for the data each design can display. */
+.template-content-guide {
+  margin: -.2rem 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-secondary, var(--card));
+  color: var(--text);
+}
+.template-content-guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .75rem .9rem;
+  cursor: pointer;
+  list-style: none;
+}
+.template-content-guide summary::-webkit-details-marker { display: none; }
+.template-content-guide-title { font-size: .82rem; font-weight: 700; }
+.template-content-guide-selected { color: var(--text-secondary); font-size: .72rem; }
+.template-content-guide-body { padding: 0 .9rem .85rem; }
+.template-content-guide-note { margin: 0 0 .7rem; color: var(--text-secondary); font-size: .76rem; line-height: 1.5; }
+.template-content-guide-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.template-content-guide-columns strong { font-size: .76rem; }
+.template-content-guide-columns ul { margin: .35rem 0 0; padding-left: 1.05rem; color: var(--text-secondary); font-size: .72rem; line-height: 1.55; }
+.template-content-guide-foot { margin: .7rem 0 0; color: var(--text-secondary); font-size: .68rem; line-height: 1.45; }
+@media (max-width: 720px) { .template-content-guide-columns { grid-template-columns: 1fr; } }
+
+
+
+/* v1.12.13 — the gallery is opt-in. Neutral mode is active until a card is chosen. */
+.document-template-default {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: .35rem .75rem;
+  flex-wrap: wrap;
+  margin: .8rem 0;
+  padding: .7rem .85rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.document-template-default.active {
+  border: 1px solid #64748b;
+  background: rgba(100, 116, 139, .06);
+}
+.document-template-default-title { font-size: .82rem; font-weight: 750; }
+.document-template-default-desc { color: var(--text-secondary); font-size: .72rem; }
+.template-default-note {
+  margin: .55rem 0 .9rem;
+  padding: .65rem .8rem;
+  border-left: 3px solid #94a3b8;
+  background: rgba(148, 163, 184, .07);
+  color: var(--text-secondary);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+.invoice-preview-container.template- .inv-header-modern,
+.invoice-preview-container.template- .inv-header-modern-reference,
+.invoice-preview-container.template- .inv-template-meta,
+.invoice-preview-container.template- .inv-parties {
+  background: #fff !important;
+  color: #202020 !important;
+}
+.invoice-preview-container.template- .inv-table thead th {
+  background: #f3f4f6 !important;
+  color: #202020 !important;
+  border-color: #d9dde3 !important;
+}
+.invoice-preview-container.template- .inv-total-modern {
+  background: #fff !important;
+  color: #202020 !important;
+  border-top: 1px solid #333 !important;
+  border-bottom: 1px solid #d9dde3 !important;
+}
+.invoice-preview-container.template- .inv-total-modern span {
+  background: transparent !important;
+  color: #202020 !important;
+  border: 0 !important;
 }
