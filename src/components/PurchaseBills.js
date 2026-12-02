@@ -1050,8 +1050,12 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 : `Now ${PURCHASE_STATUS_LABEL[now].toLowerCase()}: payments you recorded stay. Delete them with the ₹ button.`, now === paymentStatus ? 'success' : 'info');
             loadPurchases();
         }
-        catch {
-            toast('Could not change the status', 'error');
+        catch (error) {
+            // Surface the API's actual reason (e.g. closed accounting period or
+            // an over-payment) instead of hiding every failure behind one toast.
+            const message = String(error?.message || '').trim();
+            toast(message && !/^API error:\s*\d+$/i.test(message) ? message : 'Could not change the status. Please try again.', 'error', 8000);
+            loadPurchases();
         }
     };
     // Take a deleted bill's quantities back out of product stock.

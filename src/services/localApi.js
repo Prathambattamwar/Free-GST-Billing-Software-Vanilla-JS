@@ -4,8 +4,9 @@
 
 import { templateTotals, clientYearToDate, businessKeyOf, numberSeriesFor, counterKeyFor, nextCounterValue, startFor, formatDocNumber, getFinancialYearLabel, parseLocalDate, INVOICE_TYPES } from '../utils.js';
 import { lockProblem, isLockDate } from '../utils/periodLock.js';
+import { validatePurchasePayments } from '../utils/purchasePayments.js';
 
-const APP_VERSION = '1.12.15';
+const APP_VERSION = '1.12.16';
 // Legacy database name is intentionally preserved so existing browser data remains available.
 const DB_NAME = 'free-gst-billing-local';
 const DB_VERSION = 1;
@@ -357,9 +358,15 @@ async function handleApi(url, init = {}) {
         item.type = cashType;
         delete item.direction;
       }
-      if (collection === 'purchases' && Array.isArray(item.payments)) {
-        const total = item.payments.reduce((sum, payment) => sum + (Number(payment?.amount) || 0), 0);
-        if (total > (Number(item.grandTotal || item.total || item.amount) || 0) + 1) return errorResponse('Supplier payments exceed the purchase bill total', 400);
+      if (collection === 'purchases') {
+        // Purchase records store their payable value as `totalAmount` and
+        // derive the true supplier balance from line totals, TDS and reverse
+        // charge. The former guard only read grandTotal/total/amount, which
+        // are not fields written by PurchaseBills.js; every real payment was
+        // therefore compared with zero and rejected. Keep API validation in
+        // sync with the payment modal and purchase status helpers.
+        const paymentProblem = validatePurchasePayments(item);
+        if (paymentProblem) return errorResponse(paymentProblem, 400);
       }
       const lockKind = LOCK_KIND[collection];
       const before = item.id ? (db[collection] || []).find((row) => String(row.id) === String(item.id)) || null : null;

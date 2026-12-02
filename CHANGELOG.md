@@ -1,3 +1,10 @@
+
+## v1.12.16 — Purchase payment status fix (2026-12-02)
+
+- Fixed purchase payment validation: the API now validates supplier payments against the same purchase balance calculation used by the Purchases screen (line totals, TDS, reverse charge and recorded returns).
+- The previous check looked for `grandTotal`, `total` or `amount`, while purchase bills save their total as `totalAmount`; it rejected valid supplier payments as if the bill total were zero.
+- Purchase status changes now surface meaningful save errors (including closed-period errors) instead of hiding them behind a generic message.
+- Existing purchase records and IndexedDB data are preserved.
 ## v1.12.15 — reference-specific invoice layouts and neutral presentation
 
 - Rebuilt Landscape Template, Evergreen, Compact, Bill To - Ship To, Legend, Service Template 2, and Professional as seven separate invoice document structures, rather than reusing the previous generic layout families.
