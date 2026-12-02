@@ -14,16 +14,16 @@ export const DOCUMENT_TEMPLATES = [
   { id: 'mrp-discount', name: 'MRP + Discount', baseStyle: 'classic', accent: '#008b63', text: '#17231f', muted: '#61736c', header: '#f1faf6', divider: '#b7d9ca', vibe: 'Retail pricing with MRP', tag: 'Retail' },
   { id: 'elegant', name: 'Elegant', baseStyle: 'minimal', accent: '#111111', text: '#171717', muted: '#666666', header: '#ffffff', divider: '#d8d8d8', vibe: 'Minimal black and white', tag: 'Minimal' },
   { id: 'service-template', name: 'Service Template', baseStyle: 'minimal', accent: '#df16aa', text: '#26212b', muted: '#766a78', header: '#fff7fd', divider: '#f0b9e2', vibe: 'Pink service-led layout', tag: 'Services' },
-  { id: 'landscape-template', name: 'Landscape Template', baseStyle: 'classic', accent: '#e45b36', text: '#222222', muted: '#656565', header: '#fff8f5', divider: '#e8b6a7', vibe: 'Wide landscape sheet', tag: 'Landscape' },
-  { id: 'evergreen', name: 'Evergreen', baseStyle: 'boxed', accent: '#243c9d', text: '#172033', muted: '#5b6479', header: '#f4f6ff', divider: '#aab5e3', vibe: 'Blue boxed accounting layout', tag: 'Boxed' },
+  { id: 'landscape-template', name: 'Landscape Template', baseStyle: 'reference', accent: '#202020', text: '#202020', muted: '#555555', header: '#ffffff', divider: '#777777', vibe: 'Wide ruled landscape tax invoice', tag: 'Landscape' },
+  { id: 'evergreen', name: 'Evergreen', baseStyle: 'reference', accent: '#202020', text: '#202020', muted: '#555555', header: '#ffffff', divider: '#777777', vibe: 'Dense ruled accounting layout', tag: 'Accounting' },
   { id: 'elegant-with-images', name: 'Elegant with Images', baseStyle: 'minimal', accent: '#111111', text: '#171717', muted: '#686868', header: '#ffffff', divider: '#d6d6d6', vibe: 'Editorial layout with optional item photos', tag: 'Images' },
   { id: 'classic', name: 'Classic', baseStyle: 'classic', accent: '#1e438d', text: '#172033', muted: '#596579', header: '#f8faff', divider: '#bdcbe5', vibe: 'Blue traditional invoice', tag: 'Business' },
-  { id: 'compact', name: 'Compact', baseStyle: 'classic', accent: '#df6338', text: '#202020', muted: '#686868', header: '#fffaf7', divider: '#e5b5a4', vibe: 'Dense rows, less whitespace', tag: 'Compact' },
-  { id: 'bill-to-ship-to', name: 'Bill To - Ship To', baseStyle: 'classic', accent: '#d6a900', text: '#202020', muted: '#686868', header: '#fffdf0', divider: '#e6d68b', vibe: 'Prominent billing and delivery blocks', tag: 'Shipping' },
-  { id: 'legend', name: 'Legend', baseStyle: 'tally', accent: '#1c334d', text: '#172033', muted: '#596579', header: '#f6f8fa', divider: '#8997a5', vibe: 'Detailed ruled ledger format', tag: 'Ledger' },
-  { id: 'service-template-2', name: 'Service Template 2', baseStyle: 'minimal', accent: '#238a8a', text: '#182c30', muted: '#60777a', header: '#f3fbfb', divider: '#b8d8d8', vibe: 'Teal service invoice', tag: 'Services' },
+  { id: 'compact', name: 'Compact', baseStyle: 'reference', accent: '#202020', text: '#202020', muted: '#555555', header: '#ffffff', divider: '#777777', vibe: 'Dense boxed table with compact spacing', tag: 'Compact' },
+  { id: 'bill-to-ship-to', name: 'Bill To - Ship To', baseStyle: 'reference', accent: '#202020', text: '#202020', muted: '#555555', header: '#ffffff', divider: '#777777', vibe: 'Separate bill-from, bill-to and ship-to panels', tag: 'Shipping' },
+  { id: 'legend', name: 'Legend', baseStyle: 'reference', accent: '#202020', text: '#202020', muted: '#555555', header: '#ffffff', divider: '#777777', vibe: 'Ruled ledger with separate HSN tax summary', tag: 'Ledger' },
+  { id: 'service-template-2', name: 'Service Template 2', baseStyle: 'reference', accent: '#202020', text: '#202020', muted: '#555555', header: '#ffffff', divider: '#777777', vibe: 'Service invoice with compact service rows and totals', tag: 'Services' },
   { id: 'genz', name: 'genZ', baseStyle: 'modern', accent: '#3157f6', text: '#172033', muted: '#64748b', header: '#f3f6ff', divider: '#c5d2ff', vibe: 'Bold blue blocks and product tiles', tag: 'Bold' },
-  { id: 'professional', name: 'Professional', baseStyle: 'minimal', accent: '#2d8b55', text: '#1a2b22', muted: '#60756a', header: '#f6fbf7', divider: '#c2ddcc', vibe: 'Quiet green professional layout', tag: 'Professional' },
+  { id: 'professional', name: 'Professional', baseStyle: 'reference', accent: '#202020', text: '#202020', muted: '#555555', header: '#f3f6f8', divider: '#c5ccd2', vibe: 'Structured professional layout with neutral detail panels', tag: 'Professional' },
 ];
 
 // No gallery design is preselected. The renderer falls back to a neutral

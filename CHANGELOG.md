@@ -1,3 +1,13 @@
+## v1.12.15 — reference-specific invoice layouts and neutral presentation
+
+- Rebuilt Landscape Template, Evergreen, Compact, Bill To - Ship To, Legend, Service Template 2, and Professional as seven separate invoice document structures, rather than reusing the previous generic layout families.
+- Matched each design's information hierarchy, seller/customer/meta placement, item-table columns, totals, tax summaries, payment blocks, QR placement, and footer arrangement to the supplied reference images.
+- Removed unrelated blanket colour themes. Restored only the restrained accents visible in the supplied references: blue titles on Landscape, Evergreen and Legend; a dark blue-teal title/total rule on Service Template 2; and Professional's pale blue-grey details strip. Compact and Bill To - Ship To remain black/white apart from the user's own logo. Uploaded business logos keep their original artwork and colours.
+- Bill To - Ship To now uses a paired two-column, two-row Bill From / Bill To / Ship From / Ship To structure. Ship From details can be entered in the existing Order / Dispatch Details section. Added an optional E-Way Bill No. field for Legend's dispatch metadata.
+- Removed the remaining blue accent border from Service Template 2 totals.
+- Kept the gallery unselected by default; no template or colour theme is applied until the user selects a card.
+- Updated the startup build identifier and service-worker cache. No IndexedDB data or saved invoices are cleared.
+
 ## v1.12.13 — neutral default; template themes are opt-in
 
 - Removed preselected gallery templates from the fresh defaults for Invoices, Purchases and Quotations. The neutral black-and-white layout is used until a user explicitly selects a template card.
@@ -209,3 +219,12 @@
 - Removed automatic service-worker unregister/cache deletion from startup failure handling.
 - Added the startup guard to the service-worker shell and bumped the cache version.
 - Preserved IndexedDB and all browser-stored invoices.
+
+
+## v1.12.14 — Reference-faithful invoice layouts
+
+- Added dedicated document markup for Landscape Template, Evergreen, Compact, Bill To - Ship To, Legend, Service Template 2, and Professional.
+- Replaced generic shared Classic/Minimal/Boxed/Tally renderers for those seven designs with distinct layout structures.
+- Removed arbitrary coloured accent palettes from those seven templates; their document surfaces use the monochrome ruled treatment shown in the supplied reference images. Professional retains only the subtle blue-grey recipient panel present in its reference.
+- User-supplied business logos remain unchanged and can retain their own brand colours.
+- Explicit custom PDF colour overrides remain available only when user colours are enabled.

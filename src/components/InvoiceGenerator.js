@@ -197,7 +197,7 @@ const DEFAULT_OPTIONS = {
 // v1.10.83 - tdsRecorded (TDS recorded with a payment) is per-invoice too.
 const LUT_OPTION_KEYS = ['isLUT', 'lutArn', 'lutFy', 'lutManual', 'tdsRecorded'];
 // v1.10.83 - order-detail boxes that only goods use (hidden on a services invoice).
-const GOODS_ONLY_DETAILS = ['vehicleNo', 'deliveryNote', 'deliveryNoteDate', 'dispatchDocNo', 'dispatchedThrough', 'destination', 'deliveryTerms'];
+const GOODS_ONLY_DETAILS = ['vehicleNo', 'deliveryNote', 'deliveryNoteDate', 'dispatchDocNo', 'ewayBillNo', 'dispatchedThrough', 'destination', 'shipFromName', 'shipFromAddress', 'shipFromCity', 'shipFromState', 'deliveryTerms'];
 const stripLutOptions = (o) => { LUT_OPTION_KEYS.forEach((k) => { delete o[k]; }); return o; };
 // Template overrides belong to one invoice only. The gallery selection in
 // Print & PDF settings is the global default; never let an old per-invoice

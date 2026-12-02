@@ -7,6 +7,7 @@ import { numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCount
 import { getEnabledModules } from '../store.js';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, PRINT_SETTINGS_EVENT } from '../utils/printSettings.js';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout.js';
+import InvoiceReferenceLayouts from './InvoiceReferenceLayouts.js';
 import { exportDeclaration } from '../utils/lut.js';
 import { purposeCodeText } from '../utils/purposeCodes.js';
 import { getDocumentTemplate, getDocumentTemplateId, getDocumentTemplateBaseStyle, getDocumentPaperSize, normalizeDocumentTemplateId } from '../utils/documentTemplates.js';
@@ -285,20 +286,27 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         header: '#ffffff',
         divider: '#d9dde3',
     };
-    const activePalette = _ps.userColorsEnabled ? {
+    const monochromeReferenceTemplates = new Set([
+        'landscape-template', 'evergreen', 'compact', 'bill-to-ship-to',
+        'legend', 'service-template-2', 'professional',
+    ]);
+    const isMonochromeReferenceTemplate = monochromeReferenceTemplates.has(templateId);
+    const activePalette = (!_ps.userColorsEnabled || isMonochromeReferenceTemplate) ? (templateId ? {
+        accent: template.accent, primary: template.text, muted: template.muted,
+        accentText: '#ffffff', header: template.header, divider: template.divider,
+    } : neutralPalette) : {
         accent: _ps.pdfAccent || (templateId ? template.accent : neutralPalette.accent),
         primary: _ps.pdfPrimaryText || (templateId ? template.text : neutralPalette.primary),
         muted: _ps.pdfMutedText || (templateId ? template.muted : neutralPalette.muted),
         accentText: _ps.pdfAccentText || '#ffffff',
         header: _ps.pdfHeaderBg || (templateId ? template.header : neutralPalette.header),
         divider: _ps.pdfDividerColor || (templateId ? template.divider : neutralPalette.divider),
-    } : templateId ? {
-        accent: template.accent, primary: template.text, muted: template.muted,
-        accentText: '#ffffff', header: template.header, divider: template.divider,
-    } : neutralPalette;
-    // The document template's palette is the default; user-defined PDF
-    // colours and a one-off invoice accent remain higher-priority overrides.
-    const accent = options.accentColor || activePalette.accent || accentColors[invoiceType] || accentColors['tax-invoice'];
+    };
+    // These seven supplied references are monochrome document structures.
+    // Do not let a previously saved global colour preset recolour them; the
+    // user's uploaded logo remains untouched and preserves its own brand art.
+    const accent = isMonochromeReferenceTemplate ? '#222222'
+        : ((_ps.userColorsEnabled && options.accentColor) || activePalette.accent || accentColors[invoiceType] || accentColors['tax-invoice']);
     // Check if any item has discount
     const hasAnyDiscount = templateId === 'mrp-discount' || (templateId !== 'genz' && showDiscount && items.some(item => (item.discount || 0) > 0));
     // GenZ uses a clean retail-style row table; GST remains calculated and is
@@ -339,7 +347,10 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         return [...map.values()];
     })();
     const pdfStyleForOptions = pdfStyleRaw;
-    const showHsnSummary = showGST && invoiceOptionOn(options, 'showHsnSummary', pdfStyleForOptions);
+    const referenceHsnDefaults = ['landscape-template', 'evergreen', 'compact', 'legend'];
+    const showHsnSummary = showGST && (options.showHsnSummary !== undefined
+        ? !!options.showHsnSummary
+        : referenceHsnDefaults.includes(templateId) || invoiceOptionOn(options, 'showHsnSummary', pdfStyleForOptions));
     const showTaxInWords = showGST && invoiceOptionOn(options, 'showTaxInWords', pdfStyleForOptions);
     const showDeclaration = invoiceOptionOn(options, 'showDeclaration', pdfStyleForOptions);
     const showCustomerSeal = invoiceOptionOn(options, 'showCustomerSeal', pdfStyleForOptions);
@@ -993,7 +1004,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
     };
     // v1.10.73 - Boxed grid / Tally style get everything already worked out
     // above, so their numbers are the same as every other design's.
-    const isGrid = pdfStyle === 'boxed' || pdfStyle === 'tally';
+    const isGrid = pdfStyle === 'boxed' || pdfStyle === 'tally' || pdfStyle === 'reference';
     const sanitizedTerms = customTerms ? splitNumberedTerms(DOMPurify.sanitize(customTerms)) : '';
     const sanitizedNotes = customNotes ? splitNumberedTerms(DOMPurify.sanitize(customNotes)) : '';
     const taxedRates = [...new Set(items.map((it) => lineCalc(it)).filter((l) => l.tax > 0).map((l) => l.rate))];
@@ -1020,10 +1031,10 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
         invoiceType === 'composition' && (h("div", { "data-pdf-page-boundary": "", style: { margin: '2px 0 6px', fontStyle: 'italic', fontSize: '0.92em' } }, "\"Composition taxable person, not eligible to collect tax on supplies.\" (Rule 46A, CGST Rules)")),
         exchangeRateLine && (h("div", { "data-pdf-page-boundary": "", style: { margin: '2px 0 6px', fontSize: '0.92em' } }, exchangeRateLine))));
     const gridCtx = isGrid ? {
-        style: pdfStyle, profile, client, details, items, totals, options, invoiceType, accent, fmt, lineCalc, hsnRows,
+        style: pdfStyle, templateId, profile, client, details, items, totals, options, invoiceType, accent, fmt, lineCalc, hsnRows,
         invoiceTitle: customTitle, isIndia, isInterstate, taxLabel, sellerCC, account,
         showGST, hasAnyDiscount, showAmountWords, showBankDetails, showSignatoryText, showSystemGeneratedNote,
-        showReverseChargeLine, reverseChargeText, qrDataUrl, upiId,
+        showReverseChargeLine, reverseChargeText, qrDataUrl, irnQr, einv, multiCopyEnabled: !!_ps_final.multiCopyEnabled, upiId,
         showHsnSummary, showTaxInWords, showDeclaration, showCustomerSeal, declarationText, totalTax,
         singleRate: taxedRates.length === 1 ? taxedRates[0] : null,
         words: (n) => (currencySymbol === 'INR' ? `INR ${numberToWords(n)}` : amountInWords(n)),
@@ -1045,7 +1056,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
             hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn,
         },
     } : null;
-    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-document-template": templateId, "data-template-layout": templateId, "data-template-renderer": "invoice-preview-v3", "data-user-colors": _ps_final.userColorsEnabled ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
+    return (h("div", { className: `invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`, "data-document-template": templateId, "data-template-layout": templateId, "data-template-renderer": "invoice-preview-v3", "data-user-colors": (_ps_final.userColorsEnabled && !isMonochromeReferenceTemplate) ? '1' : '0', "data-row-density": _ps_final.rowDensity || 'normal', "data-header-compact": _ps_final.headerCompact ? '1' : '0', ref: assignInvoiceRootRef, ...(previewOnly ? {} : { id: 'invoice-preview' }), style: finalContainerStyle },
         cancelled && (h("div", { "aria-hidden": "true", style: {
                 position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1074,7 +1085,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                         " ",
                         einv.ackDate))),
             irnQr && h("img", { src: irnQr, alt: "E-invoice QR code", style: { width: 120, height: 120, flexShrink: 0 } }))),
-        isGrid && h(InvoiceGridLayout, { ctx: gridCtx }),
+        isGrid && (pdfStyle === 'reference' ? h(InvoiceReferenceLayouts, { ctx: gridCtx }) : h(InvoiceGridLayout, { ctx: gridCtx })),
         isGrid && _ps.termsSeparatePage && ((showTerms && htmlHasText(sanitizedTerms)) || (showNotes && htmlHasText(sanitizedNotes))) && (h("div", { "data-pdf-page": "terms", style: { padding: '2rem', pageBreakBefore: 'always', breakBefore: 'page' } },
             showTerms && htmlHasText(sanitizedTerms) && (h("div", { className: "inv-footer-block" },
                 h("h4", { className: "inv-section-label" }, getLabel(_ps_labels, 'terms')),

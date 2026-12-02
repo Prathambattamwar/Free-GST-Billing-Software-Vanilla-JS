@@ -193,7 +193,7 @@ function SellerBlock({ ctx, tally }) {
 function PartyBlock({ ctx, heading, party, withContact }) {
     const { t, sellerCC } = ctx;
     return (h("div", null,
-        h("div", { style: label }, heading),
+        heading && h("div", { style: label }, heading),
         h("div", { style: { fontWeight: 800 } }, party.name || 'Client Name'),
         t.clientAddress && party.address && h("div", { style: { whiteSpace: 'pre-line' } }, party.address),
         t.clientAddress && (party.city || party.pin) && h("div", null, [party.city, party.pin].filter(Boolean).join(' - ')),
@@ -499,3 +499,6 @@ function BoxedLayout({ ctx }) {
 export default function InvoiceGridLayout({ ctx }) {
     return ctx.style === 'tally' ? h(TallyLayout, { ctx: ctx }) : h(BoxedLayout, { ctx: ctx });
 }
+
+// Shared primitives used by the reference-faithful document layouts.
+export { Signature, RichBlock, BankLines, UpiQr, SellerBlock, PartyBlock, taxRows };

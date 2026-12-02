@@ -7254,3 +7254,262 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
   color: #202020 !important;
   border: 0 !important;
 }
+
+/* v1.12.15 — reference-faithful structures for the seven supplied invoice
+   designs. Their small title accents mirror the supplied source images; there
+   is no global colour wash. Brand colour comes from the user's own logo. */
+.reference-template {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5mm 6mm;
+  background: #fff !important;
+  color: #151515 !important;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 8.25pt;
+  line-height: 1.32;
+  --ref-ink: #171717;
+  --ref-line: #555;
+  --ref-soft-line: #8a8a8a;
+  --ref-soft-fill: #f3f4f5;
+}
+.reference-template, .reference-template * { box-sizing: border-box; }
+.reference-template .ref-seller { min-width: 0; color: var(--ref-ink) !important; font-size: .94em; line-height: 1.32; }
+.reference-template .ref-seller > div { min-width: 0; }
+.reference-template .ref-seller img { max-width: 135px; max-height: 60px; object-fit: contain; object-position: left center; }
+.reference-template .ref-seller p { margin: 1px 0; }
+.reference-template .ref-seller-name { display: block; font-size: 1.1em; font-weight: 750; }
+.reference-template .ref-seller-details { font-size: .94em; line-height: 1.38; }
+.reference-template .ref-document-title { color: var(--ref-ink) !important; font-size: 1.3em; font-weight: 750; letter-spacing: .12em; line-height: 1.2; text-transform: uppercase; }
+.reference-template .ref-copy-label { color: #333 !important; font-size: .75em; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.reference-template .ref-meta { display: grid; grid-template-columns: 1fr; gap: 2px; text-align: left; }
+.reference-template .ref-meta-row { display: grid; grid-template-columns: minmax(84px, .9fr) minmax(0, 1.1fr); gap: 5px; align-items: baseline; font-size: .86em; }
+.reference-template .ref-meta-label { color: #333 !important; }
+.reference-template .ref-meta-value { color: #111 !important; font-weight: 650; overflow-wrap: anywhere; }
+.reference-template .ref-panel-heading { margin: 0 0 3px; color: #171717 !important; font-size: .88em; font-weight: 750; text-transform: none; letter-spacing: 0; }
+.reference-template .ref-party-panel { min-width: 0; padding: 4px 5px; border: 0; overflow-wrap: anywhere; background: transparent !important; }
+.reference-template .ref-party-panel p { margin: 1px 0; }
+.reference-template .ref-address { white-space: pre-line; }
+.reference-template .ref-items { width: 100%; margin: 0; border-collapse: collapse; table-layout: auto; color: #111 !important; }
+.reference-template .ref-items th, .reference-template .ref-items td { border: 1px solid var(--ref-line) !important; padding: 3.5px 4px; vertical-align: top; font-size: .88em; color: #111 !important; background: #fff !important; }
+.reference-template .ref-items th { font-weight: 700; text-align: center; white-space: normal; }
+.reference-template .ref-item-name { font-weight: 650; }
+.reference-template .ref-item-description { margin-top: 2px; color: #333 !important; font-size: .9em; white-space: pre-wrap; }
+.reference-template .ref-cell-center { text-align: center; }
+.reference-template .ref-cell-right { text-align: right; white-space: nowrap; }
+.reference-template .ref-totals { width: min(100%, 360px); margin: 4px 0 0 auto; }
+.reference-template .ref-totals table { width: 100%; border-collapse: collapse; }
+.reference-template .ref-totals th, .reference-template .ref-totals td { padding: 3px 5px; border-bottom: 1px solid #aaa; font-size: .9em; color: #111 !important; background: #fff !important; }
+.reference-template .ref-totals th { text-align: left; font-weight: 500; }
+.reference-template .ref-totals td { text-align: right; white-space: nowrap; }
+.reference-template .ref-totals .ref-grand-total th, .reference-template .ref-totals .ref-grand-total td { border-top: 1px solid #333; border-bottom: 1px solid #333; font-weight: 750; font-size: 1em; }
+.reference-template .ref-amount-words { margin: 4px 0 0; color: #111; font-size: .86em; }
+.reference-template .ref-hsn-summary { margin: 5px 0 0; }
+.reference-template .ref-hsn-summary table { width: 100%; border-collapse: collapse; }
+.reference-template .ref-hsn-summary th, .reference-template .ref-hsn-summary td { border: 1px solid var(--ref-line) !important; padding: 3px 4px !important; font-size: .8em; color: #111 !important; background: #fff !important; }
+.reference-template .ref-item-summary { margin: 4px 0; font-size: .86em; line-height: 1.4; }
+.reference-template .ref-footer-left, .reference-template .ref-terms-content { min-width: 0; }
+.reference-template .ref-terms-footer { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(150px, .7fr); gap: 10px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--ref-line); align-items: start; }
+.reference-template .ref-terms-content { font-size: .88em; }
+.reference-template .ref-terms-content .inv-terms { color: #222 !important; font-size: .95em; line-height: 1.34; }
+.reference-template .ref-terms-content .inv-section-label { color: #111 !important; font-weight: 700; }
+.reference-template .ref-terms-signature { min-width: 0; }
+.reference-template .ref-receiver-signature { margin: 8px 0 3px; color: #222; font-size: .86em; }
+.reference-template .ref-receiver-signature span, .reference-template .ref-professional-receiver span, .reference-template .ref-service-receiver-signature span { display: inline-block; width: 120px; margin-left: 8px; border-bottom: 1px solid #333; }
+.reference-template .ref-declaration { margin-top: 5px; font-size: .86em; }
+.reference-template .ref-customer-seal { margin-top: 8px; min-height: 48px; padding: 5px; border: 1px solid #777; color: #333; font-size: .82em; }
+.reference-template .ref-small-line { font-size: .86em; margin: 2px 0; overflow-wrap: anywhere; }
+
+/* Landscape Template — a wide, fully ruled form: seller / customer / invoice
+   metadata across the header, full-width item table, left bank details, right
+   totals, HSN summary and three-column signature/terms footer. */
+.reference-template-landscape-template { padding: 4mm 5mm; font-size: 7.6pt; }
+.ref-landscape-frame { width: 100%; border: 1px solid #666; padding: 0; }
+.ref-landscape-title { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 5px 8px; border-bottom: 1px solid #555; text-align: center; }
+.ref-landscape-title strong { color: #2f6fd0; font-size: 1.28em; letter-spacing: .14em; }
+.ref-landscape-title span { font-size: .76em; font-weight: 650; letter-spacing: .06em; }
+.ref-landscape-header { display: grid; grid-template-columns: 40% 29% 31%; border-bottom: 1px solid #555; }
+.ref-landscape-header > * { min-width: 0; padding: 5px; border-right: 1px solid #777; }
+.ref-landscape-header > *:last-child { border-right: 0; }
+.ref-landscape-seller .ref-seller img { max-width: 88px; max-height: 54px; }
+.ref-landscape-customer .ref-party-panel { padding: 0; }
+.ref-landscape-meta { padding: 4px; }
+.ref-landscape-meta .ref-meta-row { grid-template-columns: minmax(70px, .8fr) minmax(0, 1fr); font-size: .83em; }
+.ref-landscape-frame > .ref-items th, .ref-landscape-frame > .ref-items td { padding: 3px; font-size: .78em; }
+.ref-landscape-total-row { display: grid; grid-template-columns: 60% 40%; border-top: 1px solid #555; border-bottom: 1px solid #555; }
+.ref-landscape-total-row > div:first-child { padding: 5px; border-right: 1px solid #777; }
+.ref-landscape-total-row .ref-totals { width: 100%; margin: 0; padding: 3px; }
+.ref-landscape-frame > .ref-hsn-summary { margin: 0; }
+.ref-landscape-bottom { display: grid; grid-template-columns: 1fr 1.2fr .75fr; min-height: 64px; border-top: 1px solid #555; }
+.ref-landscape-bottom > * { min-width: 0; padding: 6px; border-right: 1px solid #777; }
+.ref-landscape-bottom > *:last-child { border-right: 0; }
+.ref-landscape-bottom .inv-rich { font-size: .84em; }
+.ref-landscape-bottom .ref-terms-signature { min-height: 58px; }
+
+/* Evergreen — classic black ruled grid with seller + invoice data across the
+   top, customer/shipping split below, tax summary, and bank/QR/signature row. */
+.reference-template-evergreen { padding: 4.5mm 5mm; font-size: 7.65pt; }
+.ref-evergreen-frame { border: 1px solid #454545; }
+.ref-evergreen-title { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 4px 7px; border-bottom: 1px solid #555; text-align: center; }
+.ref-evergreen-title strong { color: #203e83; font-size: 1.2em; letter-spacing: .16em; }
+.ref-evergreen-title span { font-size: .75em; letter-spacing: .06em; }
+.ref-evergreen-headgrid { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: 'seller meta' 'customer shipping'; }
+.ref-evergreen-headgrid > * { min-width: 0; border-right: 1px solid #666; border-bottom: 1px solid #666; padding: 4px; }
+.ref-evergreen-seller { grid-area: seller; }
+.ref-evergreen-topmeta { grid-area: meta; display: flex; align-items: stretch; }
+.ref-evergreen-topmeta .ref-meta { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.ref-evergreen-topmeta .ref-meta-row { display: block; padding: 4px; border: 1px solid #bbb; font-size: .82em; }
+.ref-evergreen-topmeta .ref-meta-value { display: block; }
+.ref-evergreen-customer { grid-area: customer; }
+.ref-evergreen-shipping { grid-area: shipping; }
+.ref-evergreen-headgrid .ref-party-panel { min-height: 100%; }
+.ref-evergreen-frame > .ref-items th, .ref-evergreen-frame > .ref-items td { padding: 3px 4px; font-size: .8em; }
+.ref-evergreen-taxable { display: flex; justify-content: flex-end; gap: 15px; padding: 3px 8px; border-top: 1px solid #777; font-style: italic; }
+.ref-evergreen-taxable strong { font-style: normal; }
+.ref-evergreen-frame > .ref-totals { width: 100%; margin: 0; border-top: 1px solid #555; }
+.ref-evergreen-frame > .ref-totals table { width: 100%; }
+.ref-evergreen-frame > .ref-totals th, .ref-evergreen-frame > .ref-totals td { text-align: right; border: 0; padding: 2px 7px; }
+.ref-evergreen-frame > .ref-totals .ref-grand-total { border-top: 1px solid #333; border-bottom: 1px solid #333; }
+.ref-evergreen-frame > .ref-hsn-summary { margin: 0; }
+.ref-evergreen-payment { display: grid; grid-template-columns: 1fr .75fr 1fr; border-top: 1px solid #555; border-bottom: 1px solid #555; }
+.ref-evergreen-payment > * { min-width: 0; padding: 5px; border-right: 1px solid #777; }
+.ref-evergreen-payment > *:last-child { border-right: 0; }
+.ref-evergreen-qr img { width: 92px !important; height: 92px !important; }
+.ref-evergreen-frame > .ref-terms-footer { grid-template-columns: 1fr 1fr; margin: 0; padding: 5px; border-top: 0; }
+
+/* Compact — centered supplier identity with left logo; two-column customer /
+   invoice-details panel; compressed full-grid goods table and payment footer. */
+.reference-template-compact { padding: 4.5mm 5mm; font-size: 7.7pt; }
+.ref-compact-frame { border: 1px solid #555; }
+.ref-compact-title { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 4px 7px; border-bottom: 1px solid #555; text-align: center; }
+.ref-compact-title strong { font-size: 1.24em; letter-spacing: .16em; }
+.ref-compact-title span { font-size: .75em; letter-spacing: .06em; }
+.ref-compact-seller { min-height: 70px; padding: 5px 8px; border-bottom: 1px solid #555; text-align: center; }
+.ref-compact-seller .ref-seller > div { display: grid; grid-template-columns: 125px minmax(0, 1fr); grid-auto-flow: row; align-items: center; text-align: center; }
+.ref-compact-seller .ref-seller img { grid-column: 1; grid-row: 1 / span 6; max-width: 120px; max-height: 58px; }
+.ref-compact-seller .ref-seller > div > div { grid-column: 2; }
+.ref-compact-parties { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #555; }
+.ref-compact-parties > * { min-width: 0; padding: 5px; }
+.ref-compact-parties > * + * { border-left: 1px solid #777; }
+.ref-compact-details .ref-meta-row { grid-template-columns: minmax(92px, .9fr) 1.1fr; font-size: .84em; }
+.ref-compact-frame > .ref-items th, .ref-compact-frame > .ref-items td { padding: 3px 4px; font-size: .82em; }
+.ref-compact-frame > .ref-totals { width: 100%; margin: 0; padding: 3px 6px; border-top: 1px solid #555; }
+.ref-compact-frame > .ref-hsn-summary { margin: 0; }
+.ref-compact-payment { display: grid; grid-template-columns: 1.2fr .8fr; border-top: 1px solid #555; }
+.ref-compact-payment > * { min-width: 0; padding: 5px; }
+.ref-compact-payment > * + * { border-left: 1px solid #777; }
+.ref-compact-payment img { max-width: 85px; max-height: 85px; }
+.ref-compact-frame > .inv-rich { padding: 5px; }
+
+/* Bill To - Ship To — open seller/invoice header, mirrored Bill From/Ship From
+   and Bill To/Ship To columns, wide product grid and three-part payment row. */
+.reference-template-bill-to-ship-to { padding: 6mm 7mm; font-size: 8.15pt; }
+.ref-shipping-header { display: grid; grid-template-columns: 1.15fr .85fr; gap: 10px; align-items: start; margin-bottom: 14px; }
+.ref-shipping-doc { text-align: right; }
+.ref-shipping-doc .ref-document-title { font-size: 1.35em; letter-spacing: .13em; }
+.ref-shipping-doc .ref-meta { margin-top: 5px; margin-left: auto; max-width: 260px; text-align: right; }
+.ref-shipping-doc .ref-meta-row { grid-template-columns: 1fr auto; text-align: right; }
+.ref-shipping-parties { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 8px 24px; margin: 7px 0 12px; align-items: start; }
+.ref-shipping-parties > * { min-width: 0; padding: 0 0 7px; border: 0; }
+.ref-shipping-parties .ref-party-panel { border: 0; }
+.ref-shipping-parties .ref-panel-heading { margin-bottom: 4px; }
+.ref-shipping-parties .ref-seller-panel .ref-seller-details { padding-left: 0; }
+.ref-shipping-parties .ref-panel-heading { font-size: .94em; text-transform: none; }
+.reference-template-bill-to-ship-to .ref-items th, .reference-template-bill-to-ship-to .ref-items td { padding: 5px 5px; }
+.ref-shipping-payment { display: grid; grid-template-columns: .95fr .75fr 1fr; gap: 9px; align-items: start; margin-top: 6px; }
+.ref-shipping-payment > * { min-width: 0; }
+.ref-shipping-payment .ref-totals { width: 100%; margin: 0; }
+.ref-shipping-summaryline { margin-top: 7px; }
+.ref-shipping-payment .ref-payment-bank { padding: 0; }
+.ref-shipping-payment img { max-width: 90px; max-height: 90px; }
+
+/* Legend — seller/IRN QR header, customer and expanded dispatch meta grid,
+   ledger table, totals on right, HSN tax summary, then notes and signature. */
+.reference-template-legend { padding: 6mm 7mm; font-size: 8pt; }
+.ref-legend-header { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 10px; align-items: start; margin-bottom: 7px; }
+.ref-legend-right { text-align: right; }
+.ref-legend-right .ref-document-title { color: #2f6fd0 !important; letter-spacing: .16em; }
+.ref-legend-qr { display: block; width: 94px; height: 94px; object-fit: contain; margin: 4px 0 0 auto; }
+.ref-legend-customer-meta { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #555; }
+.ref-legend-customer-meta > * { min-width: 0; padding: 5px; }
+.ref-legend-customer-meta > * + * { border-left: 1px solid #777; }
+.ref-legend-meta .ref-meta-row { grid-template-columns: minmax(105px, .9fr) 1fr; font-size: .84em; padding: 1px 0; }
+.reference-template-legend .ref-items th, .reference-template-legend .ref-items td { padding: 4px; }
+.ref-legend-main-bottom { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(220px, .85fr); gap: 8px; margin-top: 5px; align-items: start; }
+.ref-legend-main-bottom .ref-totals { width: 100%; margin: 0; }
+.ref-legend-payment { min-width: 0; }
+.ref-legend-payment img { max-width: 92px; max-height: 92px; }
+.reference-template-legend > .ref-hsn-summary { margin-top: 5px; }
+.reference-template-legend > .ref-terms-footer { grid-template-columns: 1.35fr .65fr; margin-top: 5px; }
+
+/* Service Template 2 — airy services invoice: logo/title header, seller block,
+   bill-to + dates, open five-column list, payment/totals and long legal footer. */
+.reference-template-service-template-2 { padding: 7mm 8mm; font-size: 8.15pt; }
+.ref-service-header { display: grid; grid-template-columns: 1fr 220px; align-items: start; gap: 12px; }
+.ref-service-header .ref-brand-logo img { max-width: 180px; max-height: 55px; }
+.ref-service-title { text-align: right; }
+.ref-service-title .ref-document-title { color: #214d60 !important; letter-spacing: .15em; }
+.ref-service-title strong { display: block; margin-top: 6px; }
+.ref-service-business { max-width: 62%; margin: 8px 0 16px; }
+.ref-service-business .ref-seller-name { font-size: 1.12em; }
+.ref-service-party-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 6px 0 10px; }
+.ref-service-party-meta .ref-party-panel { padding: 0; }
+.ref-service-meta { padding: 4px 0 4px 10px; border-left: 0; }
+.ref-service-meta .ref-meta-row { grid-template-columns: 1fr auto; font-size: .9em; }
+.reference-template-service-template-2 .ref-items { border-collapse: collapse; }
+.reference-template-service-template-2 .ref-items th { border: 0 !important; border-bottom: 2px solid #555 !important; text-align: left; font-size: .96em; }
+.reference-template-service-template-2 .ref-items td { border: 0 !important; border-bottom: 1px solid #b8b8b8 !important; padding: 5px 6px; font-size: .96em; }
+.reference-template-service-template-2 .ref-items td.ref-cell-right { text-align: right; }
+.ref-service-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, .8fr); gap: 14px; margin-top: 8px; align-items: start; }
+.ref-service-payment { min-width: 0; }
+.ref-service-payment img { max-width: 92px; max-height: 92px; }
+.ref-service-summary .ref-totals { width: 100%; margin: 0; }
+.ref-service-summary .ref-totals .ref-grand-total th, .ref-service-summary .ref-totals .ref-grand-total td { border: 1px solid #214d60; }
+.ref-service-summary .ref-amount-words { margin-top: 8px; }
+.ref-service-receiver-signature { margin-top: 20px; font-size: .9em; }
+.ref-service-receiver-signature span { width: 210px; }
+.reference-template-service-template-2 > .ref-terms-footer { display: block; border-top: 0; }
+
+/* Professional — airy brand header, company details/contact split, cool pale
+   blue-grey (not a coloured theme) recipient/details strip and open table. */
+.reference-template-professional { padding: 7mm 8mm; font-size: 8.15pt; }
+.ref-professional-header { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px; align-items: start; }
+.ref-professional-header .ref-brand-logo img { max-height: 72px; max-width: 130px; }
+.ref-professional-title { text-align: right; padding-top: 10px; }
+.ref-professional-title .ref-document-title { font-size: 1.8em; letter-spacing: .04em; }
+.ref-professional-business { min-width: 0; }
+.ref-professional-contact { min-width: 0; padding-left: 10px; line-height: 1.8; font-size: .92em; }
+.ref-professional-contact strong { display: inline-block; min-width: 48px; }
+.ref-professional-party-meta { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; margin: 6px 0 13px; background: #f2f5f7 !important; border: 1px solid #d6dde2; }
+.ref-professional-party-meta > * { min-width: 0; padding: 6px; background: transparent !important; border-right: 1px solid #d6dde2; }
+.ref-professional-party-meta > *:last-child { border-right: 0; }
+.ref-professional-party-meta .ref-party-panel { border: 0; }
+.ref-professional-meta .ref-meta-row { grid-template-columns: auto 1fr; font-size: .84em; }
+.reference-template-professional .ref-items { border-collapse: collapse; }
+.reference-template-professional .ref-items th { border: 0 !important; border-bottom: 1px solid #bbb !important; background: #fff !important; text-align: left; }
+.reference-template-professional .ref-items td { border: 0 !important; border-bottom: 1px solid #d0d0d0 !important; padding: 6px 4px; }
+.ref-professional-summary { display: grid; grid-template-columns: 1fr minmax(230px, .65fr); gap: 12px; align-items: end; margin-top: 5px; padding-bottom: 5px; border-bottom: 1px solid #aaa; }
+.ref-professional-summary .ref-totals { width: 100%; margin: 0; }
+.ref-professional-payment { display: grid; grid-template-columns: .55fr 1.25fr .7fr; gap: 12px; align-items: start; margin-top: 8px; }
+.ref-professional-payment > * { min-width: 0; }
+.ref-professional-payment img { width: 86px !important; height: 86px !important; }
+.ref-professional-signature { text-align: right; }
+.reference-template-professional > .ref-terms-footer { display: block; border-top: 0; margin-top: 7px; }
+.ref-professional-receiver { margin-top: 12px; font-size: .9em; }
+
+@media print {
+  .reference-template { break-inside: auto; page-break-inside: auto; }
+  .reference-template .ref-header, .reference-template .ref-party-panel,
+  .reference-template .ref-totals, .reference-template .ref-footer,
+  .reference-template .ref-terms-footer { break-inside: avoid; page-break-inside: avoid; }
+  .reference-template .ref-items tr { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* v1.12.14 layout-detail corrections after comparing each reference sheet. */
+.ref-evergreen-seller { grid-area: seller; }
+.ref-evergreen-topmeta { grid-area: meta; }
+.ref-evergreen-customer { grid-area: customer; }
+.ref-evergreen-shipping { grid-area: shipping; }
+.ref-professional-business-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; margin: 6px 0 16px; }
+.ref-professional-business { min-width: 0; }
+.ref-professional-contact { min-width: 0; padding-left: 10px; line-height: 1.8; font-size: .92em; }
+.ref-professional-contact strong { display: inline-block; min-width: 48px; }

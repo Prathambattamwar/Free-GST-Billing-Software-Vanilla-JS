@@ -18,4 +18,4 @@ The Modern template no longer displays a blue page frame. Selecting a gallery te
 
 The gallery no longer preselects Modern, Professional or Elegant. Until a gallery card or explicit design option is chosen, PDF/live preview uses a neutral black-and-white layout. Use the **Default · Neutral** gallery option to clear a theme again. No saved invoices or IndexedDB data are cleared.
 
-The current build identifier is `1.12.13-neutral-default`.
+The current build identifier is `1.12.15-reference-matched`.

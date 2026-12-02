@@ -649,8 +649,13 @@ export const ORDER_DETAIL_FIELDS = [
   { key: 'deliveryNote', label: 'Delivery Note' },
   { key: 'deliveryNoteDate', label: 'Delivery note date', type: 'date' },
   { key: 'dispatchDocNo', label: 'Dispatch Doc No' },
+  { key: 'ewayBillNo', label: 'E-Way Bill No', placeholder: '12-digit E-Way Bill number' },
   { key: 'dispatchedThrough', label: 'Dispatched through', placeholder: 'e.g. VRL Logistics, by road' },
   { key: 'destination', label: 'Destination' },
+  { key: 'shipFromName', label: 'Ship From Name', placeholder: 'Warehouse / branch name' },
+  { key: 'shipFromAddress', label: 'Ship From Address', wide: true, placeholder: 'Dispatch / warehouse address' },
+  { key: 'shipFromCity', label: 'Ship From City' },
+  { key: 'shipFromState', label: 'Ship From State' },
   { key: 'paymentTerms', label: 'Mode / Terms of payment', placeholder: 'e.g. 30 days, NEFT' },
   { key: 'deliveryTerms', label: 'Terms of delivery', wide: true },
 ];
