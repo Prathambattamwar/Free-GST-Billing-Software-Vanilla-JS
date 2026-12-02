@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.12.11 — Fix invoice preview module parse error
+- Fixed an extra closing parenthesis in the Modern invoice header renderer in `src/components/InvoicePreview.js`. The syntax error prevented the browser from evaluating the statically imported invoice preview module, so `src/main.js` could not begin execution and the startup guard timed out.
+- Revalidated JavaScript syntax across the full source tree and checked all relative module imports reachable from `src/main.js`.
+- Bumped the startup diagnostic build identifier and service-worker cache to ensure GitHub Pages clients receive the repaired module.
+- No browser storage, IndexedDB data, invoices, or existing service-worker registrations are cleared by this repair.
+
 ## v1.12.9 — Startup guard fix
 - Fixed a false startup-failure screen that could appear when IndexedDB initialization took longer than the old 5-second guard timeout.
 - The application entry module now explicitly signals when its full JavaScript module graph has loaded.

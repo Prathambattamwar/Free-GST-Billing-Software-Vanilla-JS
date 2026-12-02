@@ -386,7 +386,7 @@ const InvoicePreview = BrowserDOM.forwardRef(({ profile: profileProp, client, de
                     showInvoiceDate && h("span", null, h("strong", null, "Date"), details?.invoiceDate ? fmtDate(details.invoiceDate) : ''),
                     showDueDate && details?.dueDate && h("span", null, h("strong", null, "Due"), fmtDate(details.dueDate)),
                     showReverseChargeLine && h("span", null, h("strong", null, "Reverse Charge"), reverseChargeText),
-                    invoiceType === 'credit-note' && details?.originalInvoiceRef && h("span", null, h("strong", null, "Against"), details.originalInvoiceRef)))));
+                    invoiceType === 'credit-note' && details?.originalInvoiceRef && h("span", null, h("strong", null, "Against"), details.originalInvoiceRef))));
     };
     const renderMinimalHeader = () => (h("div", { className: "inv-template-header inv-header-minimal", style: { padding: '2rem 2rem 1rem', marginBottom: 0 } },
         h("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' } },
