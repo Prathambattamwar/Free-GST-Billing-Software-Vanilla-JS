@@ -1,12 +1,12 @@
 /* GST Billing startup diagnostics for static hosting / GitHub Pages.
- * v1.12.21 — fixes Dashboard module syntax; preserves browser data.
+ * v1.12.22 — fixes Dashboard module syntax; preserves browser data.
  * It reports the actual entry/resource URL when the ESM app cannot start.
  */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;
 
-  var BUILD = '1.12.21-dashboard-module-syntax-fix';
+  var BUILD = '1.12.22-recurring-edit-fix';
   var failedResource = '';
   var failureReason = '';
   var shown = false;

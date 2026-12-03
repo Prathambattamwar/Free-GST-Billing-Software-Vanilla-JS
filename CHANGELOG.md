@@ -1,3 +1,11 @@
+## v1.12.22 — Recurring invoice template edit fix (2026-12-03)
+
+- Added an id-specific PUT update for existing recurring templates. Editing now updates the original template, verifies it can be read back, and cannot silently create a duplicate row.
+- Existing template values are merged server-side so schedule counters, invoice options, terms, tax settings, ownership, client country/city/PIN/contact details and SEZ data are preserved when they are not exposed in the edit form.
+- The edit form restores the stored client snapshot and preserves existing business ownership if the active profile does not expose a GSTIN/name value.
+- New recurring templates still use collection POST. Invoice Generator's first-time "Make this recurring" option may assign a stable ID before the template exists, so that flow explicitly retains upsert behavior.
+- Added save-in-progress protection, clearer validation, and read-after-write confirmation for edits. IndexedDB database name/version and existing browser data are unchanged.
+
 ## v1.12.21 — fix application startup module parse error (2026-12-03)
 
 - Fixed a missing closing parenthesis in `src/components/Dashboard.js` inside the linked-receipt reversal filter. The syntax error prevented the browser from instantiating the static ES-module graph, so `src/main.js` never began execution even though all files returned HTTP 200.

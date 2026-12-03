@@ -40,6 +40,7 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
     // tax-inclusive, business, client country, SEZ, occurrence count...) must
     // be carried over from here, or an edit silently wipes it.
     const [editingTpl, setEditingTpl] = useState(null);
+    const [isSaving, setIsSaving] = useState(false);
     const [form, setForm] = useState({ ...emptyForm });
     // v1.10.65 (#58 item 3) — assign records saved before businesses were kept
     // separate. Never automatic: only the user knows which business an old
@@ -83,10 +84,16 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
         const now = new Date();
         const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
         setForm({ ...emptyForm, nextDate: toLocalIsoDate(nextMonth) });
+        setClientExtras(null);
+        setEditingTpl(null);
         setEditingId(null);
+        setIsSaving(false);
         setShowForm(true);
     };
     const openEdit = (tpl) => {
+        const safeItems = Array.isArray(tpl.items) && tpl.items.length
+            ? tpl.items.map((item) => ({ ...item, name: item.name || item.description || '', quantity: item.quantity ?? 1, rate: item.rate ?? '' }))
+            : [{ name: '', hsn: '', quantity: 1, rate: '', taxPercent: 18, discount: 0 }];
         setForm({
             clientName: tpl.clientName || '',
             clientState: tpl.clientState || '',
@@ -94,12 +101,9 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
             clientAddress: tpl.clientAddress || '',
             frequency: tpl.frequency || 'monthly',
             invoiceType: tpl.invoiceType || 'tax-invoice',
-            // Migrate v1.6.7-and-earlier templates that used `description` — the
-            // server-side auto-fire reads `name`, so a template with description
-            // fired blank rows. Normalize on load.
-            items: (tpl.items && tpl.items.length > 0)
-                ? tpl.items.map(i => ({ ...i, name: i.name || i.description || '' }))
-                : [{ name: '', hsn: '', quantity: 1, rate: '', taxPercent: 18, discount: 0 }],
+            // Migrate older templates that stored the description under a
+            // different field while keeping every other per-item property.
+            items: safeItems,
             notes: tpl.notes || '',
             nextDate: tpl.nextDate || '',
             active: tpl.active !== false,
@@ -108,8 +112,15 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
             endDate: tpl.endDate || '',
             maxOccurrences: tpl.maxOccurrences || '',
         });
-        setEditingTpl(tpl);
-        setEditingId(tpl.id);
+        // Restore the client snapshot too. Without this, changing a single
+        // visible field could leave the form's hidden client extras out of sync.
+        setClientExtras({
+            clientCountry: tpl.clientCountry || '', clientCity: tpl.clientCity || '', clientPin: tpl.clientPin || '',
+            clientEmail: tpl.clientEmail || '', clientPhone: tpl.clientPhone || '', isSEZ: !!tpl.isSEZ,
+        });
+        setEditingTpl({ ...tpl });
+        setEditingId(String(tpl.id));
+        setIsSaving(false);
         setShowForm(true);
     };
     const closeForm = () => { setShowForm(false); setEditingId(null); setEditingTpl(null); setClientExtras(null); };
@@ -151,16 +162,18 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
         });
     };
     const handleSave = async () => {
-        if (!form.clientName.trim()) {
+        if (isSaving) return;
+        if (!String(form.clientName || '').trim()) {
             toast('Client name required', 'warning');
             return;
         }
-        if (!form.items.some(i => i.name && i.rate)) {
-            toast('Add at least one item with description and rate', 'warning');
+        if (!form.items.some(i => String(i.name || '').trim() && i.rate !== '' && i.rate != null && Number.isFinite(Number(i.rate)))) {
+            toast('Add at least one item with description and a valid rate', 'warning');
             return;
         }
+        setIsSaving(true);
         try {
-            await saveRecurring({
+            const payload = {
                 ...(editingId && editingTpl ? editingTpl : {}),
                 ...(editingId ? { id: editingId } : {}),
                 ...form,
@@ -173,16 +186,28 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
                 maxOccurrences: form.endMode === 'afterN' ? (parseInt(form.maxOccurrences, 10) || null) : null,
                 items: form.items.filter(i => i.name),
                 // v1.10.65 (#58 item 3) — which business this template bills for.
-                ownerGstin: ownerProfile?.gstin || '',
-                ownerName: ownerProfile?.businessName || '',
-            });
+                ownerGstin: ownerProfile?.gstin || editingTpl?.ownerGstin || '',
+                ownerName: ownerProfile?.businessName || editingTpl?.ownerName || '',
+                profileId: ownerProfile?.id || editingTpl?.profileId || null,
+                profileBusinessName: ownerProfile?.businessName || editingTpl?.profileBusinessName || '',
+            };
+            const saved = await saveRecurring(payload);
+            if (editingId) {
+                const refreshed = await getAllRecurring();
+                const confirmed = refreshed.find((row) => String(row.id) === String(editingId));
+                if (!confirmed) throw new Error('The updated template could not be found after saving. Refresh and try again.');
+                setTemplates((refreshed || []).filter((row) => belongsToProfile(row, ownerProfile)));
+            }
             toast(editingId ? 'Template updated' : 'Recurring invoice created', 'success');
             closeForm();
-            load();
+            if (!editingId && saved?.id) await load();
         }
         catch (error) {
             console.error('Recurring invoices: save failed', error);
             toast(`Could not save recurring invoice: ${error?.message || 'Please retry.'}`, 'error', 7000);
+        }
+        finally {
+            setIsSaving(false);
         }
     };
     const handleDelete = async (id) => {
@@ -316,10 +341,10 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
                     " Add Item"),
                 h("div", { className: "flex gap-2 justify-end mt-4" },
                     h("button", { className: "btn btn-secondary", onClick: closeForm }, "Cancel"),
-                    h("button", { className: "btn btn-primary", onClick: handleSave },
+                    h("button", { className: "btn btn-primary", onClick: handleSave, disabled: isSaving },
                         h(Save, { size: 16 }),
                         " ",
-                        editingId ? 'Update' : 'Save'))))),
+                        isSaving ? 'Saving…' : editingId ? 'Update' : 'Save'))))),
         h("div", { className: "glass-panel" },
             h("div", { className: "table-header" },
                 h("h3", null,

@@ -592,10 +592,20 @@ export const getAllRecurring = async () => {
   return apiFetch(`${API}/recurring`);
 };
 
-export const saveRecurring = async (item) => {
-  const res = await apiFetch(`${API}/recurring`, { method: 'POST', body: JSON.stringify(item) });
-  if (res.id) item.id = res.id;
-  return item;
+export const saveRecurring = async (item, { allowUpsert = false } = {}) => {
+  // Updates use a stable id-specific route. Reusing the collection-create route
+  // made edits indistinguishable from new template submissions and gave the UI
+  // no confirmation that the original record was actually replaced.
+  if (item?.id && !allowUpsert) {
+    const id = String(item.id);
+    const res = await apiFetch(`${API}/recurring/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...item, id }),
+    });
+    return res.record || { ...item, id };
+  }
+  const res = await apiFetch(`${API}/recurring`, { method: 'POST', body: JSON.stringify(item || {}) });
+  return { ...(item || {}), ...(res.id ? { id: res.id } : {}) };
 };
 
 // "Generate Now": the server makes the invoice with the same code as the daily

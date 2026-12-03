@@ -6,7 +6,7 @@ import { templateTotals, clientYearToDate, businessKeyOf, numberSeriesFor, count
 import { lockProblem, isLockDate } from '../utils/periodLock.js';
 import { validatePurchasePayments, purchasePaid } from '../utils/purchasePayments.js';
 
-const APP_VERSION = '1.12.21';
+const APP_VERSION = '1.12.22';
 // Legacy database name is intentionally preserved so existing browser data remains available.
 const DB_NAME = 'free-gst-billing-local';
 const DB_VERSION = 1;
@@ -361,6 +361,30 @@ async function handleApi(url, init = {}) {
     upsert('purchases', next, 'pur');
     await persist();
     return response({ success: true, id: existing.id, paymentStatus: next.paymentStatus, paidAmount: next.paidAmount });
+  }
+
+  // Recurring template update by id. Use a dedicated update path so editing
+  // cannot accidentally create a second template. Merge onto the saved record
+  // to preserve schedule counters and fields that older versions did not expose
+  // in the edit form.
+  if (parts[0] === 'recurring' && parts[1] && parts.length === 2 && method === 'PUT') {
+    const existing = db.recurring.find((row) => String(row?.id) === String(parts[1]));
+    if (!existing) return errorResponse('Recurring template not found. Refresh the list and try again.', 404);
+    const updates = body && typeof body === 'object' ? body : {};
+    const updated = { ...existing, ...updates, id: existing.id };
+    if (!String(updated.clientName || '').trim()) return errorResponse('Client name is required.', 400);
+    if (!Array.isArray(updated.items) || !updated.items.some((item) => String(item?.name || item?.description || '').trim() && item?.rate !== '' && item?.rate != null && Number.isFinite(Number(item.rate)))) {
+      return errorResponse('Add at least one item with a description and valid rate.', 400);
+    }
+    const interval = Number.parseInt(updated.interval, 10);
+    updated.interval = Math.min(12, Math.max(1, Number.isFinite(interval) ? interval : 1));
+    if (!['weekly', 'monthly', 'quarterly', 'yearly'].includes(updated.frequency)) updated.frequency = 'monthly';
+    if (!updated.nextDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(updated.nextDate))) {
+      return errorResponse('Choose a valid next due date.', 400);
+    }
+    upsert('recurring', updated, 'rec');
+    await persist();
+    return response({ success: true, id: updated.id, record: updated });
   }
 
   // Main application collections

@@ -2266,7 +2266,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     extraSections,
                     taxInclusive,
                     invoiceOptions: { ...invoiceOptions, recurring: null }, // strip the recurring config from clones
-                });
+                }, { allowUpsert: true }); // the first opt-in template has a stable id before it exists
             }
             catch (err) {
                 console.error('Failed to save recurring template:', err);
