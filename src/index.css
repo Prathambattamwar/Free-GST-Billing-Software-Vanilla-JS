@@ -41,7 +41,7 @@
   --text: #0f172a;
   --text-primary: #0f172a;       /* alias used by newer components */
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #64748b;             /* auxiliary text, white background >=4.5:1 */
   --border: #cbd5e1;             /* solid 1px border, not faint rgba */
   --border-color: #cbd5e1;       /* solid border alias for inline styles */
   --note-bg: #fefce8;            /* yellow callout */
