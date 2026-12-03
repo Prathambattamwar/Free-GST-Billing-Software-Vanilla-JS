@@ -185,6 +185,23 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
         setEditingId(null);
         setShowForm(true);
     };
+    // v1.12.25 — the page's primary action is rendered through PageHeader's
+    // document portal. Keep a native capture-phase click route as the source
+    // of truth so the action still works if a parent view/portal refresh
+    // replaces the button's component-level listener. The data attribute is
+    // used by both the top-bar action and the empty-state action.
+    useEffect(() => {
+        const handleExpenseAction = (event) => {
+            const target = event.target instanceof Element
+                ? event.target.closest('[data-expense-action="add"]')
+                : null;
+            if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+            event.preventDefault();
+            openAdd();
+        };
+        document.addEventListener('click', handleExpenseAction, true);
+        return () => document.removeEventListener('click', handleExpenseAction, true);
+    }, []);
     const openEdit = (exp) => {
         setIsSaving(false);
         setForm({
@@ -330,7 +347,7 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
         search.trim() ? `matching "${search.trim()}"` : '',
     ].filter(Boolean).join(', ');
     return (h("div", { className: "dashboard-container" },
-        h(PageHeader, { title: "Expenses", help: { title: 'Expenses — how to use', doc: 'expenses' }, subtitle: "Track business expenses for P&L and ITC claims", primary: h("button", { type: "button", className: "btn btn-primary", onClick: openAdd },
+        h(PageHeader, { title: "Expenses", help: { title: 'Expenses — how to use', doc: 'expenses' }, subtitle: "Track business expenses for P&L and ITC claims", primary: h("button", { type: "button", className: "btn btn-primary", "data-expense-action": "add", "aria-label": "Add Expense" },
                 h(Plus, { size: 18 }),
                 " Add Expense") }),
         h(UnassignedBanner, { count: unassignedExpenses.length, businessName: ownerProfile?.businessName, noun: "expense", onAssign: assignUnassignedExpenses }),
@@ -451,7 +468,7 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
             shown.length === 0 ? (h("div", { className: "empty-state" },
                 h(Wallet, { size: 48 }),
                 h("p", null, expenses.length === 0 ? 'No expenses recorded yet.' : payFilter === 'due' ? 'Nothing outstanding: every expense shown is paid.' : 'No expenses match your filters.'),
-                expenses.length === 0 && h("button", { type: "button", className: "btn btn-secondary empty-state-action", onClick: openAdd },
+                expenses.length === 0 && h("button", { type: "button", className: "btn btn-secondary empty-state-action", "data-expense-action": "add", "aria-label": "Add Expense" },
                     h(Plus, { size: 18 }),
                     " Add Expense"))) : (h("div", { className: "table-scroll" },
                 h("table", { className: "data-table", style: { minWidth: '800px' } },

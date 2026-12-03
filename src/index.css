@@ -7553,7 +7553,7 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
   }
 }
 
-/* v1.12.24 — Expense editor is a body-level portal. Keep the full form
+/* v1.12.25 — Expense editor is a body-level portal. Keep the full form
    scrollable on compact screens and keep its Save/Cancel actions reachable. */
 .expense-editor-modal {
   max-height: min(calc(90dvh / var(--ui-zoom, 1)), 900px) !important;

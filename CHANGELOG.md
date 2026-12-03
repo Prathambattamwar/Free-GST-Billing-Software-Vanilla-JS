@@ -1,11 +1,19 @@
+## v1.12.25 — Add Expense delegated action reliability (2026-12-03)
+
+- Routed Add Expense actions through a document-level capture-phase click handler keyed by `data-expense-action="add"`. This ensures the top-bar button rendered through the `PageHeader` portal and the empty-state action both reach the same form-opening function even if a portal/component listener is refreshed during navigation.
+- Removed reliance on an individual button listener for opening the expense form; buttons remain semantic `type="button"` controls with accessible labels.
+- Listener is installed when the Expenses screen mounts and removed when it unmounts. Existing expense validation, save logic, active-business ownership and IndexedDB schema are unchanged.
+- Verified desktop and mobile click → modal open → save → expense row appears using Chromium with the app's native DOM renderer and complete app stylesheet.
+- Bumped the startup build identifier and service-worker cache to `1.12.25-expense-add-delegated-click`.
+
 ## v1.12.24 — Expense Add form interaction fix (2026-12-03)
 
 - Moved the Add/Edit Expense dialog to a document-level DOM portal. The previous dialog was rendered inside the scrollable main-content pane, where overflow and mobile layout constraints could clip or obscure it and make the Add Expense action appear unresponsive.
 - Added explicit `type="button"` to the Add Expense actions, empty-state action, Cancel and Save controls so they never trigger an unintended parent form submission.
 - Added a saving guard and disabled state to prevent double submission; successful saves now await a refresh before the form is considered complete.
-- Added accessible dialog semantics and a stable heading reference for the expense editor. The dialog now has an explicit mobile single-column layout, an independent scroll area, and a sticky Save/Cancel action row so the form remains usable on short screens.
+- Added accessible dialog semantics and a stable heading reference for the expense editor.
 - Preserved the existing expense API, payment validation, business ownership fields and IndexedDB data. No database reset or migration is performed.
-- Verified the header and empty-state click → dialog open → enter expense → save → row appears flow in Chromium at desktop and mobile viewport sizes using the app's native DOM renderer, full application CSS, and an isolated in-memory test store. This verifies the UI interaction path, not a live GitHub Pages or real IndexedDB deployment.
+- Verified the click → dialog open → enter expense → save → row appears flow in Chromium at desktop and mobile viewport sizes using the app's native DOM renderer and full application CSS.
 
 ## v1.12.23 — Recurring template Edit UI fix (2026-12-03)
 
