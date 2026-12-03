@@ -6,7 +6,7 @@ import { templateTotals, clientYearToDate, businessKeyOf, numberSeriesFor, count
 import { lockProblem, isLockDate } from '../utils/periodLock.js';
 import { validatePurchasePayments, purchasePaid } from '../utils/purchasePayments.js';
 
-const APP_VERSION = '1.12.20';
+const APP_VERSION = '1.12.21';
 // Legacy database name is intentionally preserved so existing browser data remains available.
 const DB_NAME = 'free-gst-billing-local';
 const DB_VERSION = 1;

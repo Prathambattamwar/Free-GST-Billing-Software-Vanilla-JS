@@ -1,12 +1,12 @@
 /* GST Billing startup diagnostics for static hosting / GitHub Pages.
- * v1.12.15 — reference-specific monochrome invoice layouts; never deletes browser data or unregisters service workers.
+ * v1.12.21 — fixes Dashboard module syntax; preserves browser data.
  * It reports the actual entry/resource URL when the ESM app cannot start.
  */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;
 
-  var BUILD = '1.12.15-reference-matched';
+  var BUILD = '1.12.21-dashboard-module-syntax-fix';
   var failedResource = '';
   var failureReason = '';
   var shown = false;
@@ -132,14 +132,22 @@
 
   window.addEventListener('error', function (event) {
     if (window.__fgsbBooted || shown) return;
+    // Preserve the actual module parse/link/evaluation message even when the
+    // browser attributes the failure to the root <script type=module> node.
+    if (event && event.message) {
+      var where = event.filename ? ' at ' + event.filename + ':' + (event.lineno || 0) + ':' + (event.colno || 0) : '';
+      failureReason = event.message + where;
+      if (event.error && event.error.stack) failureReason += '\n' + event.error.stack;
+    }
     var target = event && event.target;
     if (target && target.tagName === 'SCRIPT') {
       failedResource = target.src || target.getAttribute('src') || 'A script resource';
       if (target.type === 'module' || /\/src\//.test(failedResource)) {
-        setTimeout(function () { showFailure('The browser reported a module resource error.'); }, 250);
+        setTimeout(function () { showFailure(failureReason || 'The browser reported a module resource error.'); }, 250);
       }
-    } else if (event && event.message && !event.filename) {
-      failureReason = event.message;
+    } else if (event && event.message && !window.__fgsbBooted && !shown
+      && /SyntaxError|ReferenceError|TypeError|does not provide an export|already been declared/i.test(event.message)) {
+      setTimeout(function () { showFailure(failureReason); }, 0);
     }
   }, true);
 

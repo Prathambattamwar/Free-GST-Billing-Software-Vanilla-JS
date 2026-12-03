@@ -1,3 +1,11 @@
+## v1.12.21 — fix application startup module parse error (2026-12-03)
+
+- Fixed a missing closing parenthesis in `src/components/Dashboard.js` inside the linked-receipt reversal filter. The syntax error prevented the browser from instantiating the static ES-module graph, so `src/main.js` never began execution even though all files returned HTTP 200.
+- Updated the startup diagnostic build identifier to `1.12.21-dashboard-module-syntax-fix`; the diagnostic now preserves JavaScript error text, source filename, line and column when available.
+- Bumped the service-worker cache name so the repaired Dashboard module and startup guard are fetched together.
+- Validated every source file as a native ES module and checked all 97 local modules reachable from `src/main.js` for relative-path and named-export mismatches.
+- No IndexedDB database name/version, saved invoices, or browser data are changed or cleared.
+
 ## v1.12.20 — Recurring, expenses, payment follow-up and invoice payment corrections (2026-12-03)
 
 - Fixed Dashboard's full-invoice Unpaid action so it removes all linked receipt vouchers, including legacy receipts without matching payment-entry IDs; this prevents receipt reconciliation from restoring a stale Paid state.

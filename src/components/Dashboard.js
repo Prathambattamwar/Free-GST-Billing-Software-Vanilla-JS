@@ -848,10 +848,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         if (!removeAllLinked && !ids.size && !receiptNos.size) return;
         const receipts = await getAllReceipts().catch(() => []);
         const invoiceRefs = new Set([bill?.id, bill?.invoiceNumber].filter(Boolean).map(String));
-        const linked = (receipts || []).filter((receipt) => belongsToProfile(receipt, profile)
-            && (removeAllLinked
-                ? invoiceRefs.has(String(receipt.billId || '')) || invoiceRefs.has(String(receipt.againstInvoice || ''))
-                : (receipt.id && ids.has(String(receipt.id))) || (receipt.receiptNo && receiptNos.has(String(receipt.receiptNo))));
+        const linked = (receipts || []).filter((receipt) => {
+            if (!belongsToProfile(receipt, profile)) return false;
+            if (removeAllLinked) {
+                return invoiceRefs.has(String(receipt.billId || ''))
+                    || invoiceRefs.has(String(receipt.againstInvoice || ''));
+            }
+            return (receipt.id && ids.has(String(receipt.id)))
+                || (receipt.receiptNo && receiptNos.has(String(receipt.receiptNo)));
+        });
         await Promise.all(linked.map((receipt) => deleteReceipt(receipt.id).catch((error) => {
             console.warn('Could not remove reversed receipt voucher', receipt.receiptNo, error);
         })));

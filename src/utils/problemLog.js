@@ -8,7 +8,7 @@ const KEY = 'fgsb_problem_log';
 const EVENT = 'fgsb-problem-logged';
 // Injected by vite.config.js from package.json, so a report names the version
 // of the bundle that actually failed, even when the server cannot be reached.
-export const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.12.20';
+export const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.12.21';
 
 // Kept in memory too, so the log still works when storage is blocked.
 let memory = [];

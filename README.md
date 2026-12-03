@@ -1,3 +1,5 @@
+> Current build: **1.12.21** — Dashboard module startup syntax fix. Existing browser database and saved invoices are preserved.
+
 # Optenix GST Billing Software
 
 Static HTML, CSS and Vanilla JavaScript application. No React, npm, Node.js backend, Express or Google sign-in is required.
