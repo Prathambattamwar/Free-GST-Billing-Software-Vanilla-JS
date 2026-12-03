@@ -1,4 +1,24 @@
+## v1.12.20 — Recurring, expenses, payment follow-up and invoice payment corrections (2026-12-03)
+
+- Fixed Dashboard's full-invoice Unpaid action so it removes all linked receipt vouchers, including legacy receipts without matching payment-entry IDs; this prevents receipt reconciliation from restoring a stale Paid state.
+- Deleting a linked receipt recalculates the linked invoice for both modern payment-history records and legacy `paidAmount`-only invoices.
+- Payment Follow-up provides direct Invoice, Record payment (prefilled receipt linked to that invoice), and WhatsApp Remind actions.
+- Receipt creation/editing now surfaces invoice-payment synchronization failures instead of silently reporting a fully successful save.
+- Recurring templates and expenses use the currently selected business profile, refresh on saved-data events, report actionable load/save errors, and support their payment/status actions without rewriting unrelated records.
+- Payment-only invoice updates remain available in closed accounting periods. Existing IndexedDB database name/version are unchanged; existing business data is preserved.
+
+## v1.12.19 — Recurring, expenses and payment state reliability (2026-12-03)
+
+- Added payment-only invoice updates so payment history/status can be changed without resubmitting invoice tax and commercial fields.
+- Deleting a linked receipt now removes its linked invoice payment and recalculates the invoice balance/status; this also works for invoices inside a closed accounting period.
+- Dashboard payment status, record-payment, payment edit/delete, overdue reconciliation and receipt-to-invoice propagation now use the payment-only update path.
+- Selecting Partly paid with no payment recorded opens the Record Payment dialog instead of storing an inconsistent zero-paid partial status.
+- Receipt deletion now explains that its linked invoice payment is also reversed, and receipt-to-invoice sync failures are shown instead of silently hidden.
+- Expenses and recurring templates retain the selected business profile, surface the actual save/load error, and refresh after data changes.
+- Recurring due-date generation uses the user's local calendar date. IndexedDB database name/version remain unchanged; existing browser data is preserved.
+
 ## v1.12.17 — Purchase payment status save fix
+
 
 - Added a payment-only save endpoint for purchase bills, so changing Paid/Partly paid/Unpaid updates only payment history and status without rewriting the entire bill.
 - The endpoint validates payment data, preserves all other purchase fields, and allows payment updates when the accounting period is closed.

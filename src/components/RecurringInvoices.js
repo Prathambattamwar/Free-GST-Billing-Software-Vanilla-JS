@@ -1,7 +1,7 @@
 import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect } from '../vanilla/dom.js';
 import { RefreshCw, Plus, Edit3, Trash2, Play, Pause, X, Save } from '../vanilla/icons.js';
-import { getAllRecurring, saveRecurring, deleteRecurring, getAllClients, getProfile, generateRecurringNow } from '../store.js';
+import { getAllRecurring, saveRecurring, deleteRecurring, getAllClients, getProfile, generateRecurringNow, DATA_SAVED_EVENT } from '../store.js';
 import { formatCurrency, INVOICE_TYPES, belongsToProfile, isUnassignedToBusiness, templateTotals, localToday, toLocalIsoDate, parseLocalDate } from '../utils.js';
 import UnassignedBanner from './UnassignedBanner.js';
 import { toast } from './Toast.js';
@@ -28,7 +28,7 @@ const frequencyLabel = (tpl) => {
         return FREQUENCIES.find(f => f.value === tpl.frequency)?.label || 'Monthly';
     return `Every ${n} ${UNIT_PLURAL[tpl.frequency] || 'months'}`;
 };
-export default function RecurringInvoices() {
+export default function RecurringInvoices({ activeProfile = null, onEdit = null } = {}) {
     const [templates, setTemplates] = useState([]);
     // v1.10.65 (#58 item 3) — the business these templates belong to.
     const [ownerProfile, setOwnerProfile] = useState(null);
@@ -56,20 +56,27 @@ export default function RecurringInvoices() {
     const load = async () => {
         try {
             const [recs, cls, prof] = await Promise.all([
-                getAllRecurring(), getAllClients(), getProfile().catch(() => null),
+                getAllRecurring(), getAllClients().catch(() => []), activeProfile ? Promise.resolve(activeProfile) : getProfile().catch(() => null),
             ]);
-            setOwnerProfile(prof);
+            const currentProfile = prof || activeProfile || null;
+            setOwnerProfile(currentProfile);
             // v1.10.65 (#58 item 3) — show only this business's records. Anything
             // saved before businesses were separated has no owner recorded and is
             // always shown, so nothing disappears from an existing ledger.
-            setTemplates((recs || []).filter(r => belongsToProfile(r, prof)));
+            setTemplates((recs || []).filter(r => belongsToProfile(r, currentProfile)));
             setClients(cls);
         }
-        catch {
-            toast('Failed to load data', 'error');
+        catch (error) {
+            console.error('Recurring invoices: failed to load', error);
+            toast(`Could not load recurring invoices: ${error?.message || 'Please retry.'}`, 'error', 7000);
         }
     };
-    useEffect(() => { load(); }, []);
+    useEffect(() => {
+        load();
+        const refresh = () => load();
+        window.addEventListener(DATA_SAVED_EVENT, refresh);
+        return () => window.removeEventListener(DATA_SAVED_EVENT, refresh);
+    }, [activeProfile?.gstin, activeProfile?.businessName]);
     const openAdd = () => {
         // The 1st of next month, as a local date. (setMonth on the 31st skipped a
         // month, and toISOString() gave the last day of THIS month in India.)
@@ -173,8 +180,9 @@ export default function RecurringInvoices() {
             closeForm();
             load();
         }
-        catch {
-            toast('Failed to save', 'error');
+        catch (error) {
+            console.error('Recurring invoices: save failed', error);
+            toast(`Could not save recurring invoice: ${error?.message || 'Please retry.'}`, 'error', 7000);
         }
     };
     const handleDelete = async (id) => {
@@ -189,16 +197,22 @@ export default function RecurringInvoices() {
                 toast('Deleted', 'success');
                 load();
             }
-            catch {
-                toast('Failed to delete', 'error');
+            catch (error) {
+                console.error('Recurring invoices: delete failed', error);
+                toast(`Could not delete recurring template: ${error?.message || 'Please retry.'}`, 'error', 7000);
             }
         }
     };
     const toggleActive = async (tpl) => {
         const on = tpl.active !== false; // no flag = active, as the list shows it
-        await saveRecurring({ ...tpl, active: !on });
-        toast(on ? 'Paused' : 'Activated', 'info');
-        load();
+        try {
+            await saveRecurring({ ...tpl, active: !on });
+            toast(on ? 'Paused' : 'Activated', 'success');
+            await load();
+        } catch (error) {
+            console.error('Recurring invoices: could not change active state', error);
+            toast(`Could not ${on ? 'pause' : 'activate'} recurring invoice: ${error?.message || 'Please retry.'}`, 'error', 7000);
+        }
     };
     const generateNow = async (tpl) => {
         try {
@@ -207,7 +221,8 @@ export default function RecurringInvoices() {
             load();
         }
         catch (err) {
-            toast('Failed to generate: ' + (err?.message || 'please try again'), 'error');
+            console.error('Recurring invoices: generation failed', err);
+            toast('Could not generate invoice: ' + (err?.message || 'please try again'), 'error', 7000);
         }
     };
     const getDueTemplates = () => {

@@ -531,10 +531,11 @@ function App() {
         catch { /* storage blocked */ }
         handleNewInvoice();
     };
-    const handleRecordPaymentFor = (clientName) => {
-        try {
-            sessionStorage.setItem('gst_receiptFor', clientName || '');
-        }
+    const handleRecordPaymentFor = (clientOrInvoice) => {
+        const prefill = typeof clientOrInvoice === 'string'
+            ? { clientName: clientOrInvoice }
+            : { clientName: clientOrInvoice?.clientName || '', againstInvoice: clientOrInvoice?.invoiceNumber || clientOrInvoice?.bill?.invoiceNumber || '' };
+        try { sessionStorage.setItem('gst_receiptFor', JSON.stringify(prefill)); }
         catch { /* storage blocked */ }
         setCurrentView('receipts');
     };
@@ -936,16 +937,16 @@ function App() {
                         currentView === 'inventory' && (
                         // v1.10.83 (#115) - remounted per business, like the screens below, so its production list follows the switch.
                         h(InventoryView, { key: businessKey, onOpenPurchases: () => setCurrentView('purchases') })),
-                        currentView === 'expenses' && (h(ExpenseTracker, { key: businessKey })),
+                        currentView === 'expenses' && (h(ExpenseTracker, { key: businessKey, activeProfile: profile })),
                         currentView === 'purchases' && (h(PurchaseBills, { key: businessKey, onOpenGstReturns: () => setCurrentView('filing') })),
-                        currentView === 'recurring' && (h(RecurringInvoices, { key: businessKey, onEdit: handleEditInvoice })),
+                        currentView === 'recurring' && (h(RecurringInvoices, { key: businessKey, activeProfile: profile, onEdit: handleEditInvoice })),
                         currentView === 'receipts' && (h(ReceiptVoucher, { key: businessKey })),
                         currentView === 'cashbook' && (h(CashBook, { key: businessKey, onOpenView: setCurrentView })),
                         currentView === 'reports' && (h(ReportsView, { key: businessKey })),
                         currentView === 'filing' && (h(GSTReturns, { key: businessKey, onOpenPurchases: () => setCurrentView('purchases') })),
                         currentView === 'ewaybills' && (h(EWayBills, { key: businessKey, profile })),
                         currentView === 'incometax' && (h(IncomeTax, { key: businessKey })),
-                    currentView === 'paymentfollowup' && (h(PaymentFollowUp, { key: businessKey, activeProfile: profile })),
+                    currentView === 'paymentfollowup' && (h(PaymentFollowUp, { key: businessKey, activeProfile: profile, onRecordPayment: handleRecordPaymentFor, onEditInvoice: handleEditInvoice })),
                         currentView === 'settings' && (h(SettingsView, { onSaved: (p) => setProfile(p) })),
                         currentView === 'support' && (null)),
                     currentView === 'dashboard' && null))),

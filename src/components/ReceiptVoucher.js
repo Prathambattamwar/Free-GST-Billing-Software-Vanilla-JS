@@ -1,7 +1,7 @@
 import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect, useRef } from '../vanilla/dom.js';
 import { Receipt, Plus, Trash2, Search, Printer, Pencil } from '../vanilla/icons.js';
-import { getAllReceipts, saveReceipt, deleteReceipt, getAllBills, getAllClients, getProfile, getNextInvoiceNumber, saveBill } from '../store.js';
+import { getAllReceipts, saveReceipt, deleteReceipt, getAllBills, getAllClients, getProfile, getNextInvoiceNumber, updateBillPaymentState, DATA_SAVED_EVENT } from '../store.js';
 import { formatCurrency, numberToWords, belongsToProfile, isUnassignedToBusiness, countsAsSales, businessKeyOf, localToday, amountDue, paymentStatusFor, isCancelledBill, clientKey } from '../utils.js';
 import UnassignedBanner from './UnassignedBanner.js';
 import { toast } from './Toast.js';
@@ -63,17 +63,23 @@ export default function ReceiptVoucher() {
     };
     useEffect(() => {
         loadData().then((prof) => {
-            // v1.10.86 - "Record payment" on a client's account (Clients) opens the
-            // new receipt for that client; Quick Select then lists their invoices.
-            let forClient = '';
+            // A payment-follow-up action can prefill both the customer and the
+            // exact invoice. Older client-page links stored a plain name; keep
+            // accepting that format for existing sessions.
+            let prefill = null;
             try {
-                forClient = sessionStorage.getItem('gst_receiptFor') || '';
+                const raw = sessionStorage.getItem('gst_receiptFor') || '';
                 sessionStorage.removeItem('gst_receiptFor');
-            }
-            catch { /* storage blocked */ }
-            if (forClient && prof)
-                openAdd({ clientName: forClient }, prof);
+                if (raw) {
+                    try { const parsed = JSON.parse(raw); prefill = parsed && typeof parsed === 'object' ? parsed : { clientName: raw }; }
+                    catch { prefill = { clientName: raw }; }
+                }
+            } catch { /* storage blocked */ }
+            if (prefill && prof) openAdd(prefill, prof);
         });
+        const refresh = () => loadData();
+        window.addEventListener(DATA_SAVED_EVENT, refresh);
+        return () => window.removeEventListener(DATA_SAVED_EVENT, refresh);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     // Peek at the next receipt number using the SAME atomic counter that
@@ -101,7 +107,7 @@ export default function ReceiptVoucher() {
     const openAdd = async (prefill, prof) => {
         const receiptNo = await getNextReceiptNo(prof || profile);
         previewedNoRef.current = receiptNo;
-        setForm({ ...emptyForm, date: localToday(), receiptNo, ...(prefill?.clientName ? { clientName: prefill.clientName } : {}) });
+        setForm({ ...emptyForm, date: localToday(), receiptNo, ...(prefill?.clientName ? { clientName: prefill.clientName } : {}), ...(prefill?.againstInvoice ? { againstInvoice: prefill.againstInvoice } : {}) });
         setEditingId(null);
         setShowForm(true);
     };
@@ -214,10 +220,13 @@ export default function ReceiptVoucher() {
                 if (kept.length === priorPayments.length)
                     return;
                 const newTotal = kept.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-                await saveBill({ ...bill, paidAmount: newTotal, status: statusFor(bill, newTotal), payments: kept }, { overwrite: true });
+                await updateBillPaymentState(bill.id, { payments: kept, status: statusFor(bill, newTotal) });
             };
+            let unmatchedRef = '';
+            let paymentSyncError = '';
             // If editing and the linked invoice changed (or was removed), scrub
-            // the old link first.
+            // the old link first. Keep a sync failure visible instead of silently
+            // leaving a stale payment on the previous invoice.
             if (editingId) {
                 try {
                     const original = receipts.find(r => r.id === editingId);
@@ -228,9 +237,10 @@ export default function ReceiptVoucher() {
                         await stripReceiptFromBill(oldBill);
                     }
                 }
-                catch { /* non-fatal */ }
+                catch (error) {
+                    paymentSyncError = error?.message || 'Could not reverse the payment on the previous invoice.';
+                }
             }
-            let unmatchedRef = '';
             if (form.againstInvoice && form.againstInvoice.trim()) {
                 try {
                     const bill = bills.find(b => b.invoiceNumber === form.againstInvoice.trim() || b.id === form.againstInvoice.trim());
@@ -253,25 +263,30 @@ export default function ReceiptVoucher() {
                         // or receipt number), never a second one.
                         const nextPayments = withReceiptPayment(bill.payments, { id: receipt.id, receiptNo }, nextEntry);
                         const newTotal = nextPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-                        await saveBill({ ...bill, paidAmount: newTotal, status: statusFor(bill, newTotal), payments: nextPayments }, { overwrite: true });
+                        await updateBillPaymentState(bill.id, { payments: nextPayments, status: statusFor(bill, newTotal) });
                     }
                 }
-                catch { /* non-fatal: receipt is saved; user can manually update the bill */ }
+                catch (error) {
+                    paymentSyncError = error?.message || 'Could not update the linked invoice payment.';
+                }
             }
             toast('Receipt saved', 'success');
+            if (paymentSyncError)
+                toast(`Receipt saved, but invoice payment sync failed: ${paymentSyncError}`, 'warning', 9000);
             if (unmatchedRef)
                 toast(`No invoice numbered ${unmatchedRef} was found, so this receipt is saved on its own.`, 'info');
             closeForm();
             loadData();
         }
-        catch {
-            toast('Failed to save', 'error');
+        catch (error) {
+            console.error('Receipt: save failed', error);
+            toast(`Failed to save receipt: ${error?.message || 'Please retry.'}`, 'error', 7000);
         }
     };
     const handleDelete = async (id) => {
         if (await confirmAction({
             title: 'Delete this receipt?',
-            message: 'The receipt voucher is removed from your records. The underlying invoice payment (if this was linked to one) stays intact.',
+            message: 'The receipt voucher is removed from your records. If it is linked to an invoice, its payment is also removed and the invoice balance/status is recalculated.',
             confirmLabel: 'Delete',
             tone: 'danger',
         })) {
@@ -280,8 +295,9 @@ export default function ReceiptVoucher() {
                 toast('Deleted', 'success');
                 loadData();
             }
-            catch {
-                toast('Failed to delete', 'error');
+            catch (error) {
+                console.error('Receipt: delete failed', error);
+                toast(`Could not delete receipt: ${error?.message || 'Please retry.'}`, 'error', 7000);
             }
         }
     };

@@ -396,6 +396,14 @@ export const deleteBill = async (id) => {
   return apiFetch(`${API}/bills/${encodeURIComponent(id)}`, { method: 'DELETE' });
 };
 
+// Payment-only update: changes payment history/status without resubmitting the
+// invoice's financial/tax fields. It remains allowed when a period is closed.
+export const updateBillPaymentState = async (id, { payments = [], status, paidAmount } = {}) => {
+  return apiFetch(`${API}/bills/${encodeURIComponent(id)}/payment-state`, {
+    method: 'POST', body: JSON.stringify({ payments, status, ...(paidAmount == null ? {} : { paidAmount }) }),
+  });
+};
+
 // v1.9.5 — Automatic backups + trash bin
 export const getBackupsList = async () => apiFetch(`${API}/backups`);
 export const restoreBackup = async (date) => apiFetch(`${API}/backups/${encodeURIComponent(date)}/restore`, { method: 'POST', body: JSON.stringify({}) });

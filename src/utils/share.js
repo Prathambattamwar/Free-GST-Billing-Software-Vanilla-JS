@@ -81,7 +81,12 @@ export function whatsAppUrl(phone, message) {
 }
 
 export function openWhatsAppShare(phone, message) {
-  return window.open(whatsAppUrl(phone, message), '_blank', 'noopener,noreferrer');
+  // `noopener` makes window.open return null even when the tab opened in some
+  // browsers. Open first, then sever the opener relationship so callers can
+  // accurately report a blocked pop-up without weakening tab isolation.
+  const tab = window.open(whatsAppUrl(phone, message), '_blank');
+  if (tab) { try { tab.opener = null; } catch { /* cross-browser defensive */ } }
+  return tab || null;
 }
 
 // v1.10.86 - every WhatsApp button that has a PDF (invoice screen, Invoices

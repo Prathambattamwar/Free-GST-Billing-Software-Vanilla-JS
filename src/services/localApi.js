@@ -2,11 +2,11 @@
 // Business records live in this browser profile's IndexedDB. No sign-in is
 // needed for local use; optional Google Drive backup is handled separately.
 
-import { templateTotals, clientYearToDate, businessKeyOf, numberSeriesFor, counterKeyFor, nextCounterValue, startFor, formatDocNumber, getFinancialYearLabel, parseLocalDate, INVOICE_TYPES } from '../utils.js';
+import { templateTotals, clientYearToDate, businessKeyOf, numberSeriesFor, counterKeyFor, nextCounterValue, startFor, formatDocNumber, getFinancialYearLabel, parseLocalDate, INVOICE_TYPES, paymentStatusFor } from '../utils.js';
 import { lockProblem, isLockDate } from '../utils/periodLock.js';
 import { validatePurchasePayments, purchasePaid } from '../utils/purchasePayments.js';
 
-const APP_VERSION = '1.12.17';
+const APP_VERSION = '1.12.20';
 // Legacy database name is intentionally preserved so existing browser data remains available.
 const DB_NAME = 'free-gst-billing-local';
 const DB_VERSION = 1;
@@ -145,7 +145,9 @@ export async function initialiseLocalDatabase() {
   ready = true;
   window.__fgsbStorageReady = true;
   if (!saved) await persistNow();
-  const today = new Date().toISOString().slice(0, 10);
+  // Use the user's local calendar date. UTC can still be yesterday in India
+  // during the first 5½ hours of a local day, delaying due recurring invoices.
+  const today = localToday();
   if (!db.backups.some((item) => item.date === today)) {
     try { await createBackup(today); } catch (error) { console.warn('[Local backup]', error); }
   }
@@ -297,6 +299,43 @@ async function handleApi(url, init = {}) {
     'debit-notes': 'debitNotes', 'stock-adjustments': 'stockAdjustments', 'bank-statements': 'bankStatements',
   };
 
+  // Payment-only sales-invoice update. Payment status/history does not alter
+  // the booked invoice amounts or GST figures, so it remains editable when the
+  // accounting period is closed. This also avoids overwriting old invoice fields
+  // merely to change the payment state.
+  if (parts[0] === 'bills' && parts[1] && parts[2] === 'payment-state' && method === 'POST') {
+    const existing = db.bills.find((row) => String(row?.id) === String(parts[1]));
+    if (!existing) return errorResponse('This invoice could not be found. Refresh the Dashboard and try again.', 404);
+    if (existing.status === 'cancelled' || existing.cancelled || existing.data?.cancelled) {
+      return errorResponse('This invoice is cancelled. Restore it before changing payment status.', 409);
+    }
+    if (!Array.isArray(body?.payments)) return errorResponse('Payment history is invalid. Reopen the invoice and try again.', 400);
+    const payments = body.payments.map((payment) => ({ ...payment, amount: Number(payment?.amount) }));
+    if (payments.some((payment) => !Number.isFinite(payment.amount) || payment.amount <= 0)) {
+      return errorResponse('Each payment must have a valid amount greater than zero.', 400);
+    }
+    const requested = String(body?.status || '');
+    if (!['paid', 'partial', 'unpaid', 'overdue'].includes(requested)) return errorResponse('Invalid invoice payment status.', 400);
+    const paidFromEntries = Math.round(payments.reduce((sum, payment) => sum + payment.amount, 0) * 100) / 100;
+    // Preserve legacy paidAmount-only records when changing to Partial/Overdue;
+    // Unpaid is explicit and must clear every historical paid value.
+    const paidAmount = requested === 'unpaid'
+      ? 0
+      : paidFromEntries > 0.005
+        ? paidFromEntries
+        : Math.max(0, Number(body?.paidAmount ?? existing.paidAmount) || 0);
+    const computed = paymentStatusFor(existing, paidAmount);
+    if (requested === 'paid' && computed !== 'paid') return errorResponse('The invoice still has an outstanding balance. Record the remaining payment before marking it Paid.', 400);
+    if (requested === 'partial' && computed !== 'partial') return errorResponse('Record a partial payment amount before setting this invoice to Partly paid.', 400);
+    if (requested === 'unpaid' && computed !== 'unpaid') return errorResponse('Remove or reverse the recorded payments before setting this invoice to Unpaid.', 400);
+    const status = requested === 'overdue' && computed !== 'paid' ? 'overdue' : computed;
+    const updated = { ...existing, payments: clone(payments), paidAmount, status };
+    upsert('bills', updated, 'bill');
+    recordEditHistory('bills', 'payment updated', existing, updated, existing.id);
+    await persist();
+    return response({ success: true, id: existing.id, paidAmount, status, bill: updated });
+  }
+
   // Payment-only purchase update. Changing a supplier payment must not rewrite
   // the whole purchase bill: older bills may contain legacy/optional fields that
   // are unrelated to payment status. This endpoint merges only the payment data
@@ -416,6 +455,33 @@ async function handleApi(url, init = {}) {
       if (lockKind && lockedUpTo) {
         const problem = lockProblem(lockKind, removedRecord || null, null, lockedUpTo);
         if (problem) return errorResponse(problem, 423, { code: 'period-locked', lockedUpTo });
+      }
+      if (collection === 'receipts' && removedRecord) {
+        const receiptRef = String(removedRecord.billId || removedRecord.againstInvoice || '').trim();
+        const linkedBill = receiptRef ? db.bills.find((bill) => String(bill.id) === receiptRef || String(bill.invoiceNumber || '') === receiptRef) : null;
+        if (linkedBill && linkedBill.status !== 'cancelled') {
+          const currentPayments = Array.isArray(linkedBill.payments) ? linkedBill.payments : [];
+          const nextPayments = currentPayments.filter((payment) => !(
+            (removedRecord.id && String(payment.id || '') === String(removedRecord.id))
+            || (removedRecord.receiptNo && String(payment.receiptNo || '') === String(removedRecord.receiptNo))
+          ));
+          let nextPaid;
+          if (nextPayments.length !== currentPayments.length) {
+            nextPaid = nextPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+          } else if (currentPayments.length) {
+            // Payments already exist but this older voucher has no matching id
+            // or receipt number. Keep the explicit payment list authoritative.
+            nextPaid = currentPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+          } else {
+            // Older linked receipts sometimes only left a paidAmount on the bill.
+            // Subtract the deleted voucher once instead of leaving a ghost payment.
+            nextPaid = Math.max(0, (Number(linkedBill.paidAmount) || 0) - (Number(removedRecord.amount) || 0));
+          }
+          nextPaid = Math.round(nextPaid * 100) / 100;
+          const nextBill = { ...linkedBill, payments: nextPayments, paidAmount: nextPaid, status: paymentStatusFor(linkedBill, nextPaid) };
+          upsert('bills', nextBill, 'bill');
+          recordEditHistory('bills', 'receipt payment removed', linkedBill, nextBill, linkedBill.id);
+        }
       }
       if (collection === 'bills') {
         const bill = db.bills.find((row) => row.id === id);

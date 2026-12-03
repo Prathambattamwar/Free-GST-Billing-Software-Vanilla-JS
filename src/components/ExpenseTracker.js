@@ -1,7 +1,7 @@
 import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect } from '../vanilla/dom.js';
 import { Wallet, Plus, Edit3, Trash2, Search, X, Save, Calendar, CheckCircle } from '../vanilla/icons.js';
-import { getAllExpenses, saveExpense, deleteExpense, getProfile } from '../store.js';
+import { getAllExpenses, saveExpense, deleteExpense, getProfile, DATA_SAVED_EVENT } from '../store.js';
 import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness } from '../utils.js';
 import UnassignedBanner from './UnassignedBanner.js';
 import { toast } from './Toast.js';
@@ -90,7 +90,7 @@ const emptyForm = {
     costCentreName: '',
 };
 // v1.10.6 — audit L4: local copy removed, imported from utils above.
-export default function ExpenseTracker() {
+export default function ExpenseTracker({ activeProfile = null } = {}) {
     const [expenses, setExpenses] = useState([]);
     // v1.10.65 (#58 item 3) — the business these records belong to.
     const [ownerProfile, setOwnerProfile] = useState(null);
@@ -119,22 +119,26 @@ export default function ExpenseTracker() {
     };
     const loadExpenses = async () => {
         try {
-            const [rows, prof] = await Promise.all([getAllExpenses(), getProfile().catch(() => null)]);
-            setOwnerProfile(prof);
+            const [rows, prof] = await Promise.all([getAllExpenses(), activeProfile ? Promise.resolve(activeProfile) : getProfile().catch(() => null)]);
+            const currentProfile = prof || activeProfile || null;
+            setOwnerProfile(currentProfile);
             // v1.10.65 (#58 item 3) — show only this business's records. Anything
             // saved before businesses were separated has no owner recorded and is
             // always shown, so nothing disappears from an existing ledger.
-            setExpenses((rows || []).filter(r => belongsToProfile(r, prof)));
+            setExpenses((rows || []).filter(r => belongsToProfile(r, currentProfile)));
         }
-        catch {
-            toast('Failed to load expenses', 'error');
+        catch (error) {
+            console.error('Expenses: failed to load', error);
+            toast(`Could not load expenses: ${error?.message || 'Please retry.'}`, 'error', 6000);
         }
     };
     useEffect(() => {
-        if (fyOptions[0])
-            setFyFilter(fyOptions[0].value);
+        if (fyOptions[0]) setFyFilter(fyOptions[0].value);
         loadExpenses();
-    }, []);
+        const refresh = () => loadExpenses();
+        window.addEventListener(DATA_SAVED_EVENT, refresh);
+        return () => window.removeEventListener(DATA_SAVED_EVENT, refresh);
+    }, [activeProfile?.gstin, activeProfile?.businessName]);
     const filtered = expenses.filter(exp => {
         if (search.trim()) {
             const q = search.toLowerCase();
@@ -169,8 +173,9 @@ export default function ExpenseTracker() {
             toast('Marked as paid', 'success');
             loadExpenses();
         }
-        catch {
-            toast('Failed to save expense', 'error');
+        catch (error) {
+            console.error('Expenses: failed to mark paid', error);
+            toast(`Could not update expense payment: ${error?.message || 'Please retry.'}`, 'error', 7000);
         }
     };
     const openAdd = () => {
@@ -220,8 +225,16 @@ export default function ExpenseTracker() {
             toast('GST % must be between 0 and 100', 'warning');
             return;
         }
-        const amountNum = parseFloat(form.amount);
-        const paidNum = form.paymentStatus === 'partial' ? parseFloat(form.paidAmount) : NaN;
+        const amountNum = Number(form.amount);
+        if (!Number.isFinite(amountNum) || amountNum <= 0) {
+            toast('Enter a valid amount greater than zero', 'warning');
+            return;
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(form.date || ''))) {
+            toast('Choose a valid expense date', 'warning');
+            return;
+        }
+        const paidNum = form.paymentStatus === 'partial' ? Number(form.paidAmount) : NaN;
         if (form.paymentStatus === 'partial' && !(paidNum > 0 && paidNum < amountNum)) {
             toast('For Partly paid, enter the amount paid so far (more than 0 and less than the amount)', 'warning');
             return;
@@ -255,8 +268,9 @@ export default function ExpenseTracker() {
             closeForm();
             loadExpenses();
         }
-        catch {
-            toast('Failed to save expense', 'error');
+        catch (error) {
+            console.error('Expenses: save failed', error);
+            toast(`Could not save expense: ${error?.message || 'Please retry.'}`, 'error', 7000);
         }
     };
     const handleDelete = async (id) => {
@@ -271,8 +285,9 @@ export default function ExpenseTracker() {
                 toast('Expense deleted', 'success');
                 loadExpenses();
             }
-            catch {
-                toast('Failed to delete', 'error');
+            catch (error) {
+                console.error('Expenses: delete failed', error);
+                toast(`Could not delete expense: ${error?.message || 'Please retry.'}`, 'error', 7000);
             }
         }
     };

@@ -2,7 +2,7 @@ import { h, Fragment } from '../vanilla/dom.js';
 import { useState, useEffect, useMemo, useRef } from '../vanilla/dom.js';
 import { FileText, FileSpreadsheet, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from '../vanilla/icons.js';
 import HelpButton from './HelpButton.js';
-import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store.js';
+import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, updateBillPaymentState, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store.js';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils.js';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx.js';
 import { withClientTds } from '../utils/tdsTcs.js';
@@ -584,7 +584,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     bill.paidAmount = totalPaid;
                     bill.status = nextStatus;
                     reconciled += missing.length;
-                    reconcileWrites.push(saveBill(bill, { overwrite: true }).catch(() => null));
+                    reconcileWrites.push(updateBillPaymentState(bill.id, { payments: merged, status: nextStatus }).catch(() => null));
                 }
                 if (reconcileWrites.length)
                     await Promise.allSettled(reconcileWrites);
@@ -606,7 +606,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                     && SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice');
             });
             if (dirty.length > 0) {
-                const updates = dirty.map(bill => { bill.status = 'overdue'; return saveBill(bill, { overwrite: true }); });
+                const updates = dirty.map(bill => updateBillPaymentState(bill.id, { payments: bill.payments || [], status: 'overdue' }));
                 await Promise.allSettled(updates);
             }
             // Headline totals are derived from the business-filtered list (`stats`).
@@ -835,49 +835,102 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         else
             toast('No editable data saved for this invoice', 'warning');
     };
+    // Remove only receipt vouchers that represent one of the payment entries
+    // explicitly reversed by the user. Do not delete unrelated advances or
+    // receipts from another business that happens to share an invoice number.
+    const removeReceiptVouchersForPayments = async (bill, payments, removeAllLinked = false) => {
+        const rows = Array.isArray(payments) ? payments : [];
+        if (!rows.length && !removeAllLinked) return;
+        const ids = new Set(rows.map((p) => String(p?.id || '')).filter(Boolean));
+        const receiptNos = new Set(rows.map((p) => String(p?.receiptNo || '')).filter(Boolean));
+        // When the user explicitly reverses the whole invoice, also remove
+        // legacy linked vouchers that have no matching payment entry IDs.
+        if (!removeAllLinked && !ids.size && !receiptNos.size) return;
+        const receipts = await getAllReceipts().catch(() => []);
+        const invoiceRefs = new Set([bill?.id, bill?.invoiceNumber].filter(Boolean).map(String));
+        const linked = (receipts || []).filter((receipt) => belongsToProfile(receipt, profile)
+            && (removeAllLinked
+                ? invoiceRefs.has(String(receipt.billId || '')) || invoiceRefs.has(String(receipt.againstInvoice || ''))
+                : (receipt.id && ids.has(String(receipt.id))) || (receipt.receiptNo && receiptNos.has(String(receipt.receiptNo))));
+        await Promise.all(linked.map((receipt) => deleteReceipt(receipt.id).catch((error) => {
+            console.warn('Could not remove reversed receipt voucher', receipt.receiptNo, error);
+        })));
+    };
     const changeStatus = async (bill, newStatus) => {
-        // v1.10.85 (#184) - Paid with a balance left records a payment: ask how it
-        // was paid (Cash reaches the Cash book). Cancelled = nothing changes.
-        let paidMode = 'other';
-        if (newStatus === 'paid' && balanceLeft(bill) > 0.005) {
-            paidMode = await askPaidMode();
-            if (!paidMode) {
-                loadBills();
+        try {
+            // A Partly paid state must always be backed by a real payment.
+            // Open the payment form instead of saving an invalid zero-paid state.
+            if (newStatus === 'partial' && (Number(bill.paidAmount) || 0) <= 0.005) {
+                openPaymentModal(bill);
                 return;
             }
+
+            let paymentsToRemove = [];
+            let paymentPatch = null;
+            if (newStatus === 'unpaid') {
+                const automaticOnly = markUnpaidPatch(bill);
+                const retainedManual = automaticOnly.payments || [];
+                if (retainedManual.length || (Number(bill.paidAmount) > 0.005 && !(bill.payments || []).length)) {
+                    const retainedAmount = retainedManual.length
+                        ? retainedManual.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0)
+                        : Number(bill.paidAmount) || 0;
+                    const confirmed = await confirmAction({
+                        title: 'Set this invoice to Unpaid?',
+                        message: `${formatCurrency(retainedAmount, bill.currency || 'INR')} is still recorded as received. Setting this invoice to Unpaid will remove the recorded payment entries and any linked receipt vouchers. Continue?`,
+                        confirmLabel: 'Reverse payments',
+                        cancelLabel: 'Keep payment history',
+                        tone: 'danger',
+                    });
+                    if (!confirmed) { loadBills(); return; }
+                    paymentsToRemove = Array.isArray(bill.payments) ? bill.payments : [];
+                    paymentPatch = { payments: [], status: 'unpaid' };
+                } else {
+                    paymentsToRemove = (bill.payments || []).filter((payment) => !automaticOnly.payments.includes(payment));
+                    paymentPatch = { payments: automaticOnly.payments || [], status: 'unpaid' };
+                }
+            }
+
+            // Marking a balance as Paid records the remaining amount and asks
+            // how it was paid. Cancelled = nothing changes.
+            let paidMode = 'other';
+            if (newStatus === 'paid' && balanceLeft(bill) > 0.005) {
+                paidMode = await askPaidMode();
+                if (!paidMode) { loadBills(); return; }
+            }
+
+            const cancellationTransition = isCancelledBill(bill) !== (newStatus === 'cancelled');
+            const plan = cancellationTransition ? planStock(bill, newStatus) : { bill, changes: {} };
+            let updated = { ...plan.bill, status: newStatus };
+            if (newStatus === 'cancelled') updated.cancelledAt = new Date().toISOString();
+            else delete updated.cancelledAt;
+            if (newStatus === 'paid') Object.assign(updated, markPaidPatch(bill, 'Marked paid', paidMode));
+            if (newStatus === 'unpaid') {
+                const patch = paymentPatch || markUnpaidPatch(bill);
+                updated.payments = patch.payments || [];
+                updated.paidAmount = updated.payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+                updated.status = 'unpaid';
+            }
+
+            if (['unpaid', 'partial', 'paid', 'overdue'].includes(newStatus) && !cancellationTransition) {
+                const result = await updateBillPaymentState(bill.id, { payments: updated.payments || bill.payments || [], status: updated.status });
+                updated = result?.bill || { ...updated, paidAmount: result?.paidAmount ?? updated.paidAmount, status: result?.status || updated.status };
+            } else {
+                await saveBill(updated, { overwrite: true });
+            }
+
+            if (newStatus === 'unpaid') await removeReceiptVouchersForPayments(bill, paymentsToRemove, true);
+            if (cancellationTransition) {
+                try { await moveStock([plan]); } catch { /* the status change is saved */ }
+                await syncChallans([[bill, updated]]);
+                syncSavedPdfs([bill], newStatus === 'cancelled');
+            }
+            toast(`Marked as ${STATUS_CONFIG[updated.status]?.label || updated.status}`, 'success');
+            loadBills();
+        } catch (error) {
+            console.error('Dashboard: invoice status update failed', error);
+            toast(`Could not change invoice status: ${error?.message || 'Please retry.'}`, 'error', 7000);
+            loadBills();
         }
-        // v1.10.67 (#66 item 12) / v1.10.76 - moving into or out of Cancelled moves
-        // the stock (into it from the dropdown too, which used to skip that).
-        const plan = isCancelledBill(bill) !== (newStatus === 'cancelled') ? planStock(bill, newStatus) : { bill, changes: {} };
-        const updated = { ...plan.bill, status: newStatus };
-        if (newStatus === 'cancelled')
-            updated.cancelledAt = new Date().toISOString();
-        else
-            delete updated.cancelledAt;
-        if (newStatus === 'paid') {
-            // Also records a payment for the balance, so payment history and
-            // reports agree with the status (see markPaidPatch).
-            Object.assign(updated, markPaidPatch(bill, 'Marked paid', paidMode));
-        }
-        if (newStatus === 'unpaid')
-            Object.assign(updated, markUnpaidPatch(bill));
-        await saveBill(updated, { overwrite: true });
-        // A payment taken back also leaves the Receipts page.
-        for (const p of (bill.payments || []).filter((x) => !(updated.payments || []).includes(x))) {
-            if (p.id)
-                deleteReceipt(p.id).catch(() => { });
-        }
-        try {
-            await moveStock([plan]);
-        }
-        catch { /* the status change is saved */ }
-        await syncChallans([[bill, updated]]);
-        if (isCancelledBill(bill) !== (updated.status === 'cancelled'))
-            syncSavedPdfs([bill], updated.status === 'cancelled');
-        toast(updated.status === newStatus
-            ? `Marked as ${STATUS_CONFIG[newStatus].label}`
-            : `Payments recorded with a receipt remain, so it is ${STATUS_CONFIG[updated.status]?.label || updated.status}`, 'info');
-        loadBills();
     };
     // v1.10.77 (#86) - Undo on a cancelled document: back to the status its
     // payments say (it used to come back as Unpaid even when it had been paid).
@@ -971,7 +1024,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             ...bill, payments, paidAmount: totalPaid,
             status: paymentStatusFor(bill, totalPaid),
         };
-        await saveBill(updatedBill, { overwrite: true });
+        await updateBillPaymentState(bill.id, { payments, status: updatedBill.status });
         // v1.10.10 — Also persist a Receipt record so this payment shows up
         // in the Receipts view. Prior code only appended to bill.payments —
         // the standalone Receipts page saw "No receipts generated yet"
@@ -1066,7 +1119,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 }
             }
         }
-        await saveBill(updated, { overwrite: true });
+        await updateBillPaymentState(bill.id, { payments, status: updated.status });
         toast('Payment deleted', 'success');
         setPaymentModal(updated);
         loadBills();
@@ -1128,7 +1181,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
         const status = paymentStatusFor(bill, totalPaid);
         const updated = { ...bill, payments, paidAmount: totalPaid, status };
-        await saveBill(updated, { overwrite: true });
+        await updateBillPaymentState(bill.id, { payments, status });
         // Also update the linked Receipt record so the Receipts page reflects the edit.
         try {
             await saveReceipt({
@@ -1200,7 +1253,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             title: `Mark ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as ${STATUS_CONFIG[newStatus]?.label || newStatus}?`,
             message: newStatus === 'paid'
                 ? 'A payment for the balance is recorded on each, so payment history and reports stay right.'
-                : 'The status change is reversible — you can flip it back any time.',
+                : newStatus === 'unpaid'
+                    ? 'This will set each selected invoice to Unpaid and remove its recorded payment entries. Matching receipt vouchers will also be unlinked.'
+                    : 'The status change is reversible — you can flip it back any time.',
             confirmLabel: `Mark as ${STATUS_CONFIG[newStatus]?.label || newStatus}`,
         }))
             return;
@@ -1224,20 +1279,18 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 delete patch.cancelledAt;
                 if (newStatus === 'paid')
                     Object.assign(patch, markPaidPatch(b, 'Marked paid (bulk)', paidMode));
-                if (newStatus === 'unpaid')
-                    Object.assign(patch, markUnpaidPatch(b));
+                if (newStatus === 'unpaid') {
+                    patch.payments = [];
+                    patch.paidAmount = 0;
+                    patch.status = 'unpaid';
+                }
                 return patch;
             });
             const failed = results.filter(r => r.status === 'rejected').length;
             const done = sel.filter((_, i) => results[i]?.status !== 'rejected');
             syncSavedPdfs(done.filter((b) => isCancelledBill(b)), false);
             if (newStatus === 'unpaid') {
-                for (const b of done) {
-                    const kept = markUnpaidPatch(b).payments;
-                    for (const pay of (b.payments || []).filter((x) => !kept.includes(x)))
-                        if (pay.id)
-                            deleteReceipt(pay.id).catch(() => { });
-                }
+                for (const b of done) await removeReceiptVouchersForPayments(b, b.payments || [], true);
             }
             if (failed > 0)
                 toast(`${sel.length - failed} updated, ${failed} failed`, 'warning');

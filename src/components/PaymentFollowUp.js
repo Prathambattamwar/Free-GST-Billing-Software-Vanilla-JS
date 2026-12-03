@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo, h } from '../vanilla/dom.js';
-import { getAllBills, getAllClients, getProfile } from '../store.js';
+import { getAllBills, getAllClients, getProfile, DATA_SAVED_EVENT } from '../store.js';
 import { amountDue, belongsToProfile, countsAsSales, formatCurrency, localToday, parseLocalDate } from '../utils.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { toast } from './Toast.js';
-import { AlertTriangle, Clock, MessageCircle, RefreshCw, Search, Users, FileText } from '../vanilla/icons.js';
+import { AlertTriangle, Clock, MessageCircle, RefreshCw, Search, Users, FileText, Receipt } from '../vanilla/icons.js';
 
 const dayNumber = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
 const safeDate = (value) => {
@@ -33,7 +33,7 @@ function makeReminder(row, businessName) {
     return `Hi ${name}, this is a gentle reminder about the pending payment of ${outstanding} on Invoice ${invoice} (invoice total ${total}). Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName || 'Our Company'}`;
 }
 
-export default function PaymentFollowUp({ activeProfile }) {
+export default function PaymentFollowUp({ activeProfile, onRecordPayment, onEditInvoice }) {
     const [allBills, setAllBills] = useState([]);
     const [clients, setClients] = useState([]);
     const [loadedProfile, setLoadedProfile] = useState(null);
@@ -69,10 +69,11 @@ export default function PaymentFollowUp({ activeProfile }) {
 
     useEffect(() => {
         loadData();
-        // The page refreshes on mount and when the user explicitly requests it.
-        // Existing payment and invoice workflows remain untouched.
+        const refresh = () => loadData();
+        window.addEventListener(DATA_SAVED_EVENT, refresh);
+        return () => window.removeEventListener(DATA_SAVED_EVENT, refresh);
         // eslint-disable-next-line vanilla-runtime/exhaustive-deps
-    }, [refreshTick]);
+    }, [refreshTick, activeProfile?.gstin, activeProfile?.businessName]);
 
     const clientByName = useMemo(() => {
         const map = new Map();
@@ -164,10 +165,22 @@ export default function PaymentFollowUp({ activeProfile }) {
     }, [rows]);
 
     const sendReminder = (row) => {
-        if (!row.phone) toast('No phone number is saved for this customer. Choose the customer manually in WhatsApp.', 'warning', 5000);
         const message = makeReminder(row, profile?.businessName);
-        openWhatsAppShare(row.phone, message);
-        toast('WhatsApp reminder prepared. Review the message in WhatsApp and press Send manually.', 'info', 5000);
+        const opened = openWhatsAppShare(row.phone, message);
+        if (!opened) {
+            toast('WhatsApp could not be opened. Allow pop-ups for this site and try again.', 'warning', 6000);
+            return;
+        }
+        if (!row.phone) toast('No phone number is saved. Choose the customer manually in WhatsApp.', 'warning', 5000);
+        else toast('WhatsApp reminder prepared. Review the message and press Send manually.', 'success', 5000);
+    };
+    const recordPayment = (row) => {
+        if (typeof onRecordPayment !== 'function') { toast('Payment receipt screen is unavailable.', 'error'); return; }
+        onRecordPayment({ clientName: row.clientName, invoiceNumber: row.bill.invoiceNumber || row.bill.id });
+    };
+    const openInvoice = (row) => {
+        if (typeof onEditInvoice !== 'function') { toast('Invoice editor is unavailable.', 'error'); return; }
+        onEditInvoice(row.bill);
     };
 
     const filters = [
@@ -234,7 +247,10 @@ export default function PaymentFollowUp({ activeProfile }) {
                                     h('div', { style: { fontWeight: 800, fontSize: '1.02rem' } }, money(row.outstanding, row.currency)),
                                     h('div', { style: { color: 'var(--text-muted)', fontSize: '0.72rem' } }, `Total ${money(row.bill.totalAmount, row.currency)}`),
                                     row.paid > 0.005 && h('div', { style: { color: 'var(--text-muted)', fontSize: '0.72rem' } }, `Paid ${money(row.paid, row.currency)}`)),
-                                h('button', { type: 'button', className: 'btn btn-primary', onClick: () => sendReminder(row), style: { fontSize: '0.78rem', padding: '0.45rem 0.7rem', whiteSpace: 'nowrap' } }, h(MessageCircle, { size: 15 }), ' Remind')))),
+                                h('div', { style: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap' } },
+                                    h('button', { type: 'button', className: 'btn btn-secondary', onClick: () => openInvoice(row), style: { fontSize: '0.76rem', padding: '0.42rem 0.62rem', whiteSpace: 'nowrap' } }, h(FileText, { size: 14 }), ' Invoice'),
+                                    h('button', { type: 'button', className: 'btn btn-secondary', onClick: () => recordPayment(row), style: { fontSize: '0.76rem', padding: '0.42rem 0.62rem', whiteSpace: 'nowrap' } }, h(Receipt, { size: 14 }), ' Record payment'),
+                                    h('button', { type: 'button', className: 'btn btn-primary', onClick: () => sendReminder(row), style: { fontSize: '0.76rem', padding: '0.42rem 0.62rem', whiteSpace: 'nowrap' } }, h(MessageCircle, { size: 14 }), ' Remind'))))),
             h('aside', { className: 'glass-panel p-4', style: { border: '1px solid var(--border)', borderRadius: 12, minWidth: 0 } },
                 h('h2', { className: 'section-title', style: { margin: '0 0 0.25rem' } }, 'Customer-wise outstanding'),
                 h('p', { style: { color: 'var(--text-muted)', fontSize: '0.76rem', margin: '0 0 0.75rem' } }, 'Grouped by customer and currency'),
