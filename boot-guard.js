@@ -1,12 +1,12 @@
 /* GST Billing startup diagnostics for static hosting / GitHub Pages.
- * v1.12.25 — expense editor modal and Add Expense action; preserves browser data.
+ * v1.12.26 — expanded searchable business-type presets; preserves browser data.
  * It reports the actual entry/resource URL when the ESM app cannot start.
  */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;
 
-  var BUILD = '1.12.25-expense-add-delegated-click';
+  var BUILD = '1.12.26-expanded-business-types';
   var failedResource = '';
   var failureReason = '';
   var shown = false;

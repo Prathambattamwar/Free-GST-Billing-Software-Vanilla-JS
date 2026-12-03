@@ -40,4 +40,9 @@ Open **Settings → Print & PDF → Document templates** to choose a design from
 - Purchase templates apply to supplier purchase-bill PDFs and purchase-order PDFs.
 - **Landscape Template** switches A4/A5 sheets to landscape while leaving thermal and custom paper sizes unchanged.
 - **MRP + Discount** adds the item's MRP column. **Elegant with Images** lets you attach an optional compressed photo to each invoice/quotation line item from the editor.
-- An explicitly selected per-invoice style remains available as an override. Otherwise new invoices and restored drafts follow the template selected in Print & PDF. Older saved invoices keep their historical per-invoice style. Business-type presets continue to update the invoice template.
+- An explicitly selected per-invoice style remains available as an override. Otherwise new invoices and restored drafts follow the template selected in Print & PDF. Older saved invoices keep their historical per-invoice style. Business-type presets configure operational print defaults; they do not automatically select a coloured document gallery theme.
+
+
+### Business Type profiles (v1.12.26)
+
+The Business Type chooser now includes 33 searchable profiles across retail, trading, manufacturing, services, hospitality, healthcare, education, construction, logistics, professional services and non-profit organisations. Choosing a profile configures feature visibility and operational defaults; it does not silently apply a coloured document-template theme.

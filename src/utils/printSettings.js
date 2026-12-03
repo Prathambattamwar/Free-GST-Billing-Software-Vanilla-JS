@@ -616,6 +616,25 @@ export const BUSINESS_PRESETS = {
   },
 };
 
+// Business types without a dedicated print preset reuse the closest maintained
+// operational baseline. These aliases never choose a document gallery theme.
+const BUSINESS_PRESET_FOR_TYPE = Object.freeze({
+  supermarket: 'retail_shop', pharmacy: 'retail_shop', fashion: 'retail_shop',
+  electronics: 'retail_shop', ecommerce: 'retail_shop', bakery: 'restaurant',
+  hotel: 'restaurant', distributor: 'wholesale', hardware: 'wholesale',
+  agriculture: 'wholesale', import_export: 'wholesale', automotive: 'service',
+  salon: 'service', clinic: 'service', construction: 'manufacturer',
+  printing: 'manufacturer', transport: 'wholesale', real_estate: 'freelancer',
+  it_services: 'freelancer', professional: 'freelancer', education: 'freelancer',
+  event_management: 'service', travel: 'freelancer', nonprofit: 'freelancer',
+  home_services: 'service', fitness: 'service',
+});
+
+export const getBusinessPresetForType = (typeId) => {
+  const presetId = BUSINESS_PRESETS[typeId] ? typeId : BUSINESS_PRESET_FOR_TYPE[typeId];
+  return presetId && BUSINESS_PRESETS[presetId] ? presetId : '';
+};
+
 export function applyBusinessPreset(currentSettings, presetKey) {
   const preset = BUSINESS_PRESETS[presetKey];
   if (!preset) return currentSettings;

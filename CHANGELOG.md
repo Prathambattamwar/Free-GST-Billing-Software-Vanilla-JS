@@ -1,3 +1,12 @@
+
+## v1.12.26 — Expanded Business Type options
+
+- Expanded the Business Type picker from 7 to 33 industry profiles, including supermarket, pharmacy, fashion, electronics, bakery, distributor, e-commerce, hardware, automotive, agriculture, IT services, professional practice, salon, clinic, education, construction, transport, real estate, hospitality, events, import/export, travel, NGO, home services and fitness.
+- Preserved all existing business type IDs so current saved settings remain compatible.
+- Each new profile maps to a suitable existing operational print baseline and starter Terms preset where available. The neutral document-template default remains unchanged; selecting a business type does not apply a gallery colour theme.
+- Added search to Settings → Business type, Setup Wizard and the first-run Welcome Guide so the larger list stays easy to navigate.
+- Updated startup/build metadata and service-worker cache key. No IndexedDB schema or stored business records were changed.
+
 ## v1.12.25 — Add Expense delegated action reliability (2026-12-03)
 
 - Routed Add Expense actions through a document-level capture-phase click handler keyed by `data-expense-action="add"`. This ensures the top-bar button rendered through the `PageHeader` portal and the empty-state action both reach the same form-opening function even if a portal/component listener is refreshed during navigation.

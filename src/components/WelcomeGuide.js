@@ -33,6 +33,8 @@ export default function WelcomeGuide({ onComplete }) {
     // v1.10.86 - the business type is asked here (it was a second wizard after
     // this one): it sets the features, the print style and the starting terms.
     const [biz, setBiz] = useState('');
+    const [bizSearch, setBizSearch] = useState('');
+    const visibleBizTypes = BUSINESS_TYPES.filter(type => `${type.label} ${type.hint}`.toLowerCase().includes(bizSearch.trim().toLowerCase()));
     const [saving, setSaving] = useState(false);
     const cc = getCountryConfig(profile.country);
     const stateOptions = getStatesForCountry(profile.country);
@@ -134,10 +136,11 @@ export default function WelcomeGuide({ onComplete }) {
                     h("p", { style: { fontWeight: 600, fontSize: '0.95rem', margin: '0 0 0.5rem', color: 'var(--text-primary)' } },
                         "What kind of business do you run? ",
                         h(HelpButton, { title: "Business type", doc: "first-run#business-type", size: 16 })),
-                    h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.45rem' } }, BUSINESS_TYPES.map(t => (h("button", { key: t.id, type: "button", onClick: () => setBiz(biz === t.id ? '' : t.id), "aria-pressed": biz === t.id, className: `type-chip ${biz === t.id ? 'type-chip-active' : ''}`, style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '0.5rem 0.7rem', gap: '0.1rem', textAlign: 'left' } },
+                    h("input", { type: "search", className: "form-input", value: bizSearch, onChange: e => setBizSearch(e.target.value), placeholder: "Search business types…", "aria-label": "Search business types", style: { width: '100%', marginBottom: '0.55rem' } }),
+                    h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.45rem' } }, visibleBizTypes.map(t => (h("button", { key: t.id, type: "button", onClick: () => setBiz(biz === t.id ? '' : t.id), "aria-pressed": biz === t.id, className: `type-chip ${biz === t.id ? 'type-chip-active' : ''}`, style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '0.5rem 0.7rem', gap: '0.1rem', textAlign: 'left' } },
                         h("span", { style: { fontWeight: 600 } }, t.label),
                         h("span", { style: { fontSize: '0.68rem', color: biz === t.id ? 'inherit' : 'var(--text-muted)', fontWeight: 400, lineHeight: 1.3 } }, t.hint))))),
-                    h("p", { style: { fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0.45rem 0 0' } }, "It picks the screens you see, the print style and the terms printed on your bills. Nothing is ever deleted; change it any time in Settings \u2192 Company \u2192 Business type."),
+                    h("p", { style: { fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0.45rem 0 0' } }, "It configures relevant screens, print defaults and starter terms. Invoice template colours stay neutral until you choose a design in Print & PDF. Nothing is ever deleted; change it any time in Settings \u2192 Company \u2192 Business type."),
                     h("div", { style: { marginTop: '0.9rem', padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', textAlign: 'left' } },
                         h("p", { style: { fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.6rem', color: 'var(--text-primary)' } }, "Where will you be invoicing from?"),
                         h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.5rem' } }, [

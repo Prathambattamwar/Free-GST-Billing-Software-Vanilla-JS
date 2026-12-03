@@ -19,6 +19,8 @@ export default function SetupWizard({ onClose }) {
     const [selectedBiz, setSelectedBiz] = useState('');
     const [paperSize, setPaperSize] = useState('a4');
     const [language, setLanguage] = useState('en');
+    const [businessTypeQuery, setBusinessTypeQuery] = useState('');
+    const visibleBusinessTypes = BUSINESS_TYPES.filter(type => `${type.label} ${type.hint}`.toLowerCase().includes(businessTypeQuery.trim().toLowerCase()));
     // v1.10.6 — audit L9. Prior code let `finish()` with no business
     // preset selected behave identically to `skip()` — user got two
     // indistinguishable "did nothing" exits. Now: finish() is disabled
@@ -88,8 +90,9 @@ export default function SetupWizard({ onClose }) {
                 h("h3", { style: { marginTop: 0 } },
                     "What kind of business do you run? ",
                     h(HelpButton, { title: "What kind of business do you run?", doc: "first-run#wizard-business-type", size: 16 })),
-                h("p", { style: { fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' } }, "Pick one and the app shows the features that business needs, and sets an invoice style to match. You can change it later in Settings \u2192 Business type."),
-                h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.6rem' } }, BUSINESS_TYPES.map(({ id: key, ...preset }) => (h("button", { key: key, type: "button", onClick: () => setSelectedBiz(key), style: {
+                h("p", { style: { fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' } }, "Pick one to configure relevant features and print defaults. Invoice template colours stay neutral until you explicitly choose a design in Print & PDF. You can change the business type later in Settings."),
+                h("input", { type: "search", className: "form-input", value: businessTypeQuery, onChange: e => setBusinessTypeQuery(e.target.value), placeholder: "Search business types…", "aria-label": "Search business types", style: { width: '100%', marginBottom: '0.65rem' } }),
+                h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.6rem' } }, visibleBusinessTypes.map(({ id: key, ...preset }) => (h("button", { key: key, type: "button", onClick: () => setSelectedBiz(key), style: {
                         padding: '0.85rem',
                         background: selectedBiz === key ? 'var(--primary)' : 'var(--card)',
                         color: selectedBiz === key ? '#fff' : 'var(--text)',

@@ -107,20 +107,27 @@ function PendingChanges({ features }) {
 }
 export function BusinessTypePanel({ features }) {
     const { draft, setDraft, saved } = features;
+    const [search, setSearch] = useState('');
+    const visibleTypes = BUSINESS_TYPES.filter(type => `${type.label} ${type.hint}`.toLowerCase().includes(search.trim().toLowerCase()));
     const choose = (type) => setDraft({ ...draft, type: type.id, modules: applyBusinessType(type.id, draft.modules) });
     const chosen = businessTypeById(saved.type);
     return (h("div", { id: "section-biztype", className: "glass-panel p-6 mb-6", style: { order: 0 } },
         h("h3", { className: "section-title", style: { marginTop: 0, marginBottom: '0.25rem' } },
             "Business type ",
             h(HelpButton, { title: "Business type", doc: "settings#business-type", size: 16, style: { marginLeft: 6 } })),
-        h("p", { style: { fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 } }, "Pick what kind of business you run. The tick boxes in Features are filled in for that business, and the print style and the starting terms follow it; nothing changes until you save."),
+        h("p", { style: { fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 } }, "Choose a business profile to configure relevant features, print defaults and starter terms. Document template colours stay neutral unless you explicitly select a design. Nothing changes until you save."),
         h("p", { style: { fontSize: '0.85rem', margin: '0.85rem 0' } },
             "Your business type: ",
             h("strong", null, chosen ? chosen.label : 'Not chosen yet')),
         !chosen && draft.type === saved.type && (h("div", { className: "notice notice-info", style: { fontSize: '0.8rem', marginBottom: '0.85rem' } }, "Pick one below so the menu shows only what you use. Your current switches stay exactly as they are until you pick and save.")),
-        h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' } }, BUSINESS_TYPES.map(type => (h("button", { key: type.id, type: "button", onClick: () => choose(type), className: `type-chip ${draft.type === type.id ? 'type-chip-active' : ''}`, "aria-pressed": draft.type === type.id, style: { textAlign: 'left', padding: '0.7rem 0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.2rem' } },
+        h("input", { type: "search", className: "form-input", value: search, onChange: e => setSearch(e.target.value), placeholder: "Search business types…", "aria-label": "Search business types", style: { width: '100%', maxWidth: 420, margin: '0.25rem 0 0.75rem' } }),
+        h("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.55rem', color: 'var(--text-muted)', fontSize: '0.72rem' } },
+            h("span", null, `${visibleTypes.length} of ${BUSINESS_TYPES.length} business types`),
+            search && h("button", { type: "button", className: "btn btn-secondary", style: { padding: '0.2rem 0.55rem', fontSize: '0.7rem' }, onClick: () => setSearch('') }, "Clear search")),
+        h("div", { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' } }, visibleTypes.map(type => (h("button", { key: type.id, type: "button", onClick: () => choose(type), className: `type-chip ${draft.type === type.id ? 'type-chip-active' : ''}`, "aria-pressed": draft.type === type.id, style: { textAlign: 'left', padding: '0.7rem 0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.2rem' } },
             h("span", { style: { fontWeight: 600 } }, type.label),
             h("span", { style: { fontSize: '0.72rem', fontWeight: 400, opacity: 0.85 } }, type.hint))))),
+        !visibleTypes.length && h("p", { style: { fontSize: '0.8rem', color: 'var(--text-muted)' } }, "No business types match your search."),
         h(PendingChanges, { features: features })));
 }
 function Check({ id, label, help, modules, onToggle, note }) {

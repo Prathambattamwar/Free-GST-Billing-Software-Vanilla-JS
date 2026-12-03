@@ -5,7 +5,7 @@ import { toast } from './Toast.js';
 import { confirmAction } from './ConfirmModal.js';
 import InvoicePreview from './InvoicePreview.js';
 import { getProfile, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getBusinessType } from '../store.js';
-import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings.js';
+import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, getBusinessPresetForType, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings.js';
 import HelpButton from './HelpButton.js';
 import { DOCUMENT_TEMPLATE_CATEGORIES, DOCUMENT_TEMPLATES, getDocumentTemplateId, normalizeDocumentTemplateId } from '../utils/documentTemplates.js';
 // v1.9.9 — Visual design presets. Each is a starting point that flips
@@ -264,6 +264,8 @@ export default function PrintSettings() {
     // Empty activeBiz (user hasn't picked a preset yet) shows everything
     // — no premature hiding.
     const activeBiz = settings.activeBusinessPresetId || '';
+    const selectedBusinessPrintPreset = getBusinessPresetForType(getBusinessType());
+    const activePrintStyleLabel = BUSINESS_PRESETS[activeBiz]?.label.replace(/^\W+\s*/u, '') || 'Standard';
     const isRecommendedForActive = (recommendedList) => {
         if (!activeBiz)
             return false;
@@ -467,8 +469,8 @@ export default function PrintSettings() {
                     h("div", { style: { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.88rem' } },
                         h("span", null,
                             "Print style: ",
-                            h("strong", null, BUSINESS_PRESETS[activeBiz]?.label.replace(/^\W+\s*/u, '') || 'Standard'),
-                            activeBiz && activeBiz === getBusinessType() && h("span", { style: { color: 'var(--text-muted)' } }, " (from your business type)")),
+                            h("strong", null, activePrintStyleLabel),
+                            activeBiz && activeBiz === selectedBusinessPrintPreset && h("span", { style: { color: 'var(--text-muted)' } }, " (from your business type)")),
                         h("button", { type: "button", className: "btn-link", onClick: () => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-biztype' })), style: { background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 } }, "Change business type"),
                         h(HelpButton, { title: "Print style", doc: "print-settings#business-type", size: 16 })),
                     h("details", { style: { marginTop: '0.5rem' } },
