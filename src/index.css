@@ -7513,3 +7513,25 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
 .ref-professional-business { min-width: 0; }
 .ref-professional-contact { min-width: 0; padding-left: 10px; line-height: 1.8; font-size: .92em; }
 .ref-professional-contact strong { display: inline-block; min-width: 48px; }
+
+
+/* v1.12.23 — make recurring-template editing visible and keep the dialog
+   outside the scrollable application pane so it cannot be clipped. */
+.recurring-edit-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  padding: 0.25rem 0.55rem;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  line-height: 1.1;
+}
+.recurring-template-modal-overlay { z-index: 12000; }
+.recurring-template-modal {
+  width: min(680px, calc(100vw - 24px));
+  max-height: min(90dvh, 900px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}

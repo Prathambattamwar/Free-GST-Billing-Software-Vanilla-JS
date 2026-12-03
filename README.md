@@ -1,3 +1,10 @@
+## v1.12.23 — Recurring template Edit UI
+
+- The Recurring Templates table now has a labelled Edit action instead of a pencil-only button.
+- The editor opens in a document-level modal portal so the scrollable app pane cannot clip it.
+- Existing template values are loaded into the editor and saved to the same record ID.
+- Existing browser data is preserved; no storage reset is required.
+
 > Current build: **1.12.21** — Dashboard module startup syntax fix. Existing browser database and saved invoices are preserved.
 
 # Optenix GST Billing Software

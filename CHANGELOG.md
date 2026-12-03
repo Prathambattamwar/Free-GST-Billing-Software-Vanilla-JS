@@ -1,3 +1,11 @@
+## v1.12.23 — Recurring template Edit UI fix (2026-12-03)
+
+- Replaced the icon-only Edit action with a visible, accessible Edit button.
+- Added explicit button type and event handling to recurring row actions.
+- Moved the recurring-template editor to a document-level portal to avoid clipping by the scrollable main-content pane and mobile zoom layout.
+- Added modal dialog semantics and a guard for legacy templates without a stable record ID.
+- Preserved the existing ID-specific update API and saved template fields.
+
 ## v1.12.22 — Recurring invoice template edit fix (2026-12-03)
 
 - Added an id-specific PUT update for existing recurring templates. Editing now updates the original template, verifies it can be read back, and cannot silently create a duplicate row.

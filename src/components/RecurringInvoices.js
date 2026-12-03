@@ -1,4 +1,4 @@
-import { h, Fragment } from '../vanilla/dom.js';
+import { h, Fragment, createPortal } from '../vanilla/dom.js';
 import { useState, useEffect } from '../vanilla/dom.js';
 import { RefreshCw, Plus, Edit3, Trash2, Play, Pause, X, Save } from '../vanilla/icons.js';
 import { getAllRecurring, saveRecurring, deleteRecurring, getAllClients, getProfile, generateRecurringNow, DATA_SAVED_EVENT } from '../store.js';
@@ -91,6 +91,10 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
         setShowForm(true);
     };
     const openEdit = (tpl) => {
+        if (!tpl || tpl.id == null || String(tpl.id).trim() === '') {
+            toast('This recurring template has no record ID. Refresh the list and try again.', 'error', 7000);
+            return;
+        }
         const safeItems = Array.isArray(tpl.items) && tpl.items.length
             ? tpl.items.map((item) => ({ ...item, name: item.name || item.description || '', quantity: item.quantity ?? 1, rate: item.rate ?? '' }))
             : [{ name: '', hsn: '', quantity: 1, rate: '', taxPercent: 18, discount: 0 }];
@@ -122,6 +126,11 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
         setEditingId(String(tpl.id));
         setIsSaving(false);
         setShowForm(true);
+    };
+    const handleEditClick = (event, tpl) => {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        openEdit(tpl);
     };
     const closeForm = () => { setShowForm(false); setEditingId(null); setEditingTpl(null); setClientExtras(null); };
     const updateField = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
@@ -273,9 +282,9 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
                 tpl.clientName,
                 " \u2014 ",
                 FREQUENCIES.find(f => f.value === tpl.frequency)?.label)))))),
-        showForm && (h("div", { className: "modal-overlay", onClick: closeForm },
-            h("div", { className: "modal-content", onClick: e => e.stopPropagation(), style: { maxWidth: '680px', maxHeight: 'calc(90vh / var(--ui-zoom, 1))' } },
-                h("h3", { className: "section-title" },
+        showForm && createPortal(h("div", { className: "modal-overlay recurring-template-modal-overlay", onClick: closeForm, role: "presentation" },
+            h("div", { className: "modal-content recurring-template-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "recurring-template-modal-title", onClick: e => e.stopPropagation(), style: { maxWidth: '680px', maxHeight: 'calc(90vh / var(--ui-zoom, 1))' } },
+                h("h3", { className: "section-title", id: "recurring-template-modal-title" },
                     editingId ? 'Edit Template' : 'New Recurring Invoice',
                     h(HelpButton, { title: editingId ? 'Edit Template' : 'New Recurring Invoice', doc: editingId ? 'recurring#edit-template' : 'recurring#template-form', size: 16 })),
                 !editingId && clients.length > 0 && !form.clientName && (h("div", { style: { marginBottom: '1rem' } },
@@ -344,7 +353,7 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
                     h("button", { className: "btn btn-primary", onClick: handleSave, disabled: isSaving },
                         h(Save, { size: 16 }),
                         " ",
-                        isSaving ? 'Saving…' : editingId ? 'Update' : 'Save'))))),
+                        isSaving ? 'Saving…' : editingId ? 'Update' : 'Save')))), document.body, "recurring-template-editor"),
         h("div", { className: "glass-panel" },
             h("div", { className: "table-header" },
                 h("h3", null,
@@ -384,12 +393,12 @@ export default function RecurringInvoices({ activeProfile = null, onEdit = null 
                                     } }, tpl.active !== false ? 'Active' : 'Paused')),
                             h("td", null,
                                 h("div", { className: "table-actions" },
-                                    h("button", { className: "icon-btn icon-btn-green", onClick: () => generateNow(tpl), title: "Generate Now" },
+                                    h("button", { type: "button", className: "icon-btn icon-btn-green", onClick: (event) => { event.preventDefault(); event.stopPropagation(); generateNow(tpl); }, title: "Generate Now", "aria-label": `Generate invoice now for ${tpl.clientName}` },
                                         h(Play, { size: 15 })),
-                                    h("button", { className: "icon-btn icon-btn-blue", onClick: () => toggleActive(tpl), title: tpl.active !== false ? 'Pause' : 'Activate' }, tpl.active !== false ? h(Pause, { size: 15 }) : h(Play, { size: 15 })),
-                                    h("button", { className: "icon-btn icon-btn-blue", onClick: () => openEdit(tpl), title: "Edit" },
-                                        h(Edit3, { size: 15 })),
-                                    h("button", { className: "icon-btn icon-btn-red", onClick: () => handleDelete(tpl.id), title: "Delete" },
+                                    h("button", { type: "button", className: "icon-btn icon-btn-blue", onClick: (event) => { event.preventDefault(); event.stopPropagation(); toggleActive(tpl); }, title: tpl.active !== false ? 'Pause' : 'Activate', "aria-label": `${tpl.active !== false ? 'Pause' : 'Activate'} recurring invoice for ${tpl.clientName}` }, tpl.active !== false ? h(Pause, { size: 15 }) : h(Play, { size: 15 })),
+                                    h("button", { type: "button", className: "btn btn-secondary recurring-edit-action", onClick: (event) => handleEditClick(event, tpl), title: "Edit recurring template", "aria-label": `Edit recurring template for ${tpl.clientName}`, "data-recurring-edit-id": String(tpl.id) },
+                                        h(Edit3, { size: 15 }), " Edit"),
+                                    h("button", { type: "button", className: "icon-btn icon-btn-red", onClick: (event) => { event.preventDefault(); event.stopPropagation(); handleDelete(tpl.id); }, title: "Delete", "aria-label": `Delete recurring template for ${tpl.clientName}` },
                                         h(Trash2, { size: 15 }))))));
                     }))))))));
 }
