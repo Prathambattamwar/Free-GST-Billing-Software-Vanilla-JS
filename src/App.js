@@ -445,7 +445,7 @@ function App() {
             clearInterval(interval);
             window.removeEventListener('online', onOnline);
         };
-    }, [clientId, offline, driveAutoSync, driveConnected]);
+    }, [clientId, driveAutoSync, driveConnected]);
 
 
     // Static browser edition: no desktop server launcher or install banner is used.
