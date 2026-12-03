@@ -1,8 +1,10 @@
 import { h, Fragment } from './vanilla/dom.js';
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from './vanilla/dom.js';
 import { Home, FileText, ClipboardList, FileSpreadsheet, Truck, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, Search, Command, Bell, Calculator, Menu, Heart, Banknote, MessageCircle } from './vanilla/icons.js';
-import { getAllProfilesWithHidden, saveProfile, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, hideCompaniesAgain, isOpenedHidden, DATA_SAVED_EVENT } from './store.js';
+import { getAllProfilesWithHidden, saveProfile, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, hideCompaniesAgain, isOpenedHidden, DATA_SAVED_EVENT, exportAllData } from './store.js';
 import { isModuleEnabled, localToday, trackedStock } from './utils.js';
+import { getGoogleDriveClientId, prepareGoogleDriveConnect, connectGoogleDrive, saveBackupToGoogleDrive } from './utils/googleDrive.js';
+import { isOfflineMode } from './utils/offlineMode.js';
 import { orderedMenu } from './utils/businessTypes.js';
 import SidebarMenu, { NavDot } from './components/SidebarMenu.js';
 import MenuCustomise, { onOpenCustomiseMenu } from './components/MenuCustomise.js';
@@ -163,6 +165,17 @@ function App() {
     const [updateInfo, setUpdateInfo] = useState(null);
     const [showUpdateModal, setShowUpdateModal] = useState(false);
     const [notifyAsked, setNotifyAsked] = useState(false);
+    const [driveConnected, setDriveConnected] = useState(false);
+    const [driveAutoSync, setDriveAutoSync] = useState(() => {
+        try { return localStorage.getItem('gst_driveAutoSync') !== '0'; }
+        catch { return true; }
+    });
+    const [lastDriveSync, setLastDriveSync] = useState(() => {
+        try { return localStorage.getItem('gst_driveLastSync') || null; }
+        catch { return null; }
+    });
+    const [driveSyncBusy, setDriveSyncBusy] = useState(false);
+    const clientId = getGoogleDriveClientId();
     const updateBannerVisible = false; // Static edition updates are deployed with the site files.
     useEffect(() => { setUpdateInfo(null); }, []);
     // ---- Notification centre ----
@@ -324,6 +337,38 @@ function App() {
         }
         setShowUpdateModal(false);
     };
+
+    // v1.11.0 — Automatic Google Drive sync (background, when internet is available)
+    const FULL_BACKUP_SELECTION = {
+        profile: true, profiles: true, bills: true, clients: true, products: true,
+        expenses: true, purchases: true, recurring: true, receipts: true,
+        termsTemplates: true, meta: true, localStorage: true,
+    };
+
+    const syncToDrive = async () => {
+        if (isOfflineMode() || !navigator.onLine || !driveConnected || driveSyncBusy || !clientId || !driveAutoSync)
+            return;
+        const now = Date.now();
+        const last = localStorage.getItem('gst_driveLastSync');
+        if (last && now - parseInt(last) < 5 * 60 * 1000)
+            return;
+        setDriveSyncBusy(true);
+        try {
+            const json = await exportAllData(FULL_BACKUP_SELECTION);
+            await saveBackupToGoogleDrive(json, clientId);
+            localStorage.setItem('gst_driveLastSync', String(now));
+            setLastDriveSync(new Date().toISOString());
+            toast('Backup synced to Google Drive.', 'success', 3000);
+        } catch (error) {
+            console.warn('[Auto-sync] Google Drive sync failed:', error);
+            if (/access expired|sign-in|Google Drive access/i.test(error.message || ''))
+                setDriveConnected(false);
+        } finally {
+            setDriveSyncBusy(false);
+        }
+    };
+
+
     // Confirm the browser-local API adapter is available — continuously monitors
     useEffect(() => {
         let cancelled = false;
@@ -377,6 +422,32 @@ function App() {
                 clearInterval(retryTimer.current);
         };
     }, []);
+
+    // v1.11.0 — Auto-sync to Google Drive when online
+    useEffect(() => {
+        if (!clientId) return;
+        let active = true;
+        const initDrive = async () => {
+            try {
+                await prepareGoogleDriveConnect();
+                await connectGoogleDrive(clientId);
+                if (active) setDriveConnected(true);
+            } catch (error) {
+                if (active) setDriveConnected(false);
+            }
+        };
+        initDrive();
+        const interval = setInterval(() => { if (active) syncToDrive(); }, 2 * 60 * 1000);
+        const onOnline = () => { if (active) syncToDrive(); };
+        window.addEventListener('online', onOnline);
+        return () => {
+            active = false;
+            clearInterval(interval);
+            window.removeEventListener('online', onOnline);
+        };
+    }, [clientId, offline, driveAutoSync, driveConnected]);
+
+
     // Static browser edition: no desktop server launcher or install banner is used.
     useEffect(() => {
         sessionStorage.setItem('gst_currentView', currentView);
