@@ -1,12 +1,12 @@
 /* GST Billing startup diagnostics for static hosting / GitHub Pages.
- * v1.12.23 — recurring editor modal and Edit action; preserves browser data.
+ * v1.12.24 — expense editor modal and Add Expense action; preserves browser data.
  * It reports the actual entry/resource URL when the ESM app cannot start.
  */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;
 
-  var BUILD = '1.12.23-recurring-edit-ui-fix';
+  var BUILD = '1.12.24-expense-add-modal-fix';
   var failedResource = '';
   var failureReason = '';
   var shown = false;

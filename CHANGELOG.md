@@ -1,3 +1,12 @@
+## v1.12.24 — Expense Add form interaction fix (2026-12-03)
+
+- Moved the Add/Edit Expense dialog to a document-level DOM portal. The previous dialog was rendered inside the scrollable main-content pane, where overflow and mobile layout constraints could clip or obscure it and make the Add Expense action appear unresponsive.
+- Added explicit `type="button"` to the Add Expense actions, empty-state action, Cancel and Save controls so they never trigger an unintended parent form submission.
+- Added a saving guard and disabled state to prevent double submission; successful saves now await a refresh before the form is considered complete.
+- Added accessible dialog semantics and a stable heading reference for the expense editor. The dialog now has an explicit mobile single-column layout, an independent scroll area, and a sticky Save/Cancel action row so the form remains usable on short screens.
+- Preserved the existing expense API, payment validation, business ownership fields and IndexedDB data. No database reset or migration is performed.
+- Verified the header and empty-state click → dialog open → enter expense → save → row appears flow in Chromium at desktop and mobile viewport sizes using the app's native DOM renderer, full application CSS, and an isolated in-memory test store. This verifies the UI interaction path, not a live GitHub Pages or real IndexedDB deployment.
+
 ## v1.12.23 — Recurring template Edit UI fix (2026-12-03)
 
 - Replaced the icon-only Edit action with a visible, accessible Edit button.

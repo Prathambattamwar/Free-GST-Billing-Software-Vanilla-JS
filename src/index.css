@@ -7535,3 +7535,38 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
   overflow: auto;
   overscroll-behavior: contain;
 }
+
+
+/* Expense editor is portalled to body, so keep its mobile layout explicit.
+   Wide fields that span two desktop columns must span the single mobile column
+   rather than creating an unintended implicit second column. */
+@media (max-width: 768px) {
+  .expense-editor-modal .expense-editor-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .expense-editor-modal .expense-editor-grid > .expense-form-wide {
+    grid-column: 1 / -1 !important;
+  }
+  .expense-editor-modal .form-input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* v1.12.24 — Expense editor is a body-level portal. Keep the full form
+   scrollable on compact screens and keep its Save/Cancel actions reachable. */
+.expense-editor-modal {
+  max-height: min(calc(90dvh / var(--ui-zoom, 1)), 900px) !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.expense-editor-modal > .flex.gap-2.justify-end.mt-4 {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: 1rem;
+  padding: 0.8rem 0 0.15rem;
+  background: var(--card-bg, #fff);
+  border-top: 1px solid var(--border);
+}

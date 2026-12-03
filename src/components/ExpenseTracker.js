@@ -1,4 +1,4 @@
-import { h, Fragment } from '../vanilla/dom.js';
+import { h, Fragment, createPortal } from '../vanilla/dom.js';
 import { useState, useEffect } from '../vanilla/dom.js';
 import { Wallet, Plus, Edit3, Trash2, Search, X, Save, Calendar, CheckCircle } from '../vanilla/icons.js';
 import { getAllExpenses, saveExpense, deleteExpense, getProfile, DATA_SAVED_EVENT } from '../store.js';
@@ -99,6 +99,7 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
     const [fyFilter, setFyFilter] = useState('');
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
+    const [isSaving, setIsSaving] = useState(false);
     const [form, setForm] = useState({ ...emptyForm });
     const [centreFilter, setCentreFilter] = useState('');
     const [payFilter, setPayFilter] = useState('all'); // v1.10.85 (#165): 'all' | 'due'
@@ -179,11 +180,13 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
         }
     };
     const openAdd = () => {
+        setIsSaving(false);
         setForm({ ...emptyForm, date: localToday() });
         setEditingId(null);
         setShowForm(true);
     };
     const openEdit = (exp) => {
+        setIsSaving(false);
         setForm({
             date: exp.date || '',
             description: exp.description || '',
@@ -206,11 +209,13 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
         setShowForm(true);
     };
     const closeForm = () => {
+        if (isSaving) return;
         setShowForm(false);
         setEditingId(null);
         setForm({ ...emptyForm });
     };
     const handleSave = async () => {
+        if (isSaving) return;
         if (!form.description.trim()) {
             toast('Description is required', 'warning');
             return;
@@ -239,6 +244,7 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
             toast('For Partly paid, enter the amount paid so far (more than 0 and less than the amount)', 'warning');
             return;
         }
+        setIsSaving(true);
         try {
             const expense = {
                 ...(editingId ? { id: editingId } : {}),
@@ -265,12 +271,17 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
             };
             await saveExpense(expense);
             toast(editingId ? 'Expense updated' : 'Expense added', 'success');
-            closeForm();
-            loadExpenses();
+            setShowForm(false);
+            setEditingId(null);
+            setForm({ ...emptyForm });
+            await loadExpenses();
         }
         catch (error) {
             console.error('Expenses: save failed', error);
             toast(`Could not save expense: ${error?.message || 'Please retry.'}`, 'error', 7000);
+        }
+        finally {
+            setIsSaving(false);
         }
     };
     const handleDelete = async (id) => {
@@ -319,7 +330,7 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
         search.trim() ? `matching "${search.trim()}"` : '',
     ].filter(Boolean).join(', ');
     return (h("div", { className: "dashboard-container" },
-        h(PageHeader, { title: "Expenses", help: { title: 'Expenses — how to use', doc: 'expenses' }, subtitle: "Track business expenses for P&L and ITC claims", primary: h("button", { className: "btn btn-primary", onClick: openAdd },
+        h(PageHeader, { title: "Expenses", help: { title: 'Expenses — how to use', doc: 'expenses' }, subtitle: "Track business expenses for P&L and ITC claims", primary: h("button", { type: "button", className: "btn btn-primary", onClick: openAdd },
                 h(Plus, { size: 18 }),
                 " Add Expense") }),
         h(UnassignedBanner, { count: unassignedExpenses.length, businessName: ownerProfile?.businessName, noun: "expense", onAssign: assignUnassignedExpenses }),
@@ -348,20 +359,20 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
                 h("div", null,
                     h("p", { className: "stat-label" }, "Entries"),
                     h("h2", { className: "stat-value" }, filtered.length)))),
-        showForm && (h("div", { className: "modal-overlay", onClick: closeForm },
-            h("div", { className: "modal-content", onClick: e => e.stopPropagation(), style: { maxWidth: '620px' } },
-                h("h3", { className: "section-title" },
+        showForm && createPortal(h("div", { className: "modal-overlay expense-editor-modal-overlay", onClick: closeForm, role: "presentation" },
+            h("div", { className: "modal-content expense-editor-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "expense-editor-title", onClick: e => e.stopPropagation(), style: { maxWidth: '620px', maxHeight: 'calc(90vh / var(--ui-zoom, 1))' } },
+                h("h3", { className: "section-title", id: "expense-editor-title" },
                     editingId ? 'Edit Expense' : 'Add Expense',
                     " ",
                     h(HelpButton, { title: "Adding an expense", doc: "expenses#add-expense", size: 16 })),
-                h("div", { className: "grid grid-cols-2 gap-4" },
+                h("div", { className: "grid grid-cols-2 gap-4 expense-editor-grid" },
                     h("div", { className: "form-group" },
                         h("label", { className: "form-label" }, "Date *"),
                         h("input", { type: "date", className: "form-input", value: form.date, onChange: e => updateField('date', e.target.value) })),
                     h("div", { className: "form-group" },
                         h("label", { className: "form-label" }, "Category"),
                         h("select", { className: "form-input", value: form.category, onChange: e => updateField('category', e.target.value) }, CATEGORY_NAMES.map(c => h("option", { key: c, value: c }, c)))),
-                    h("div", { className: "form-group", style: { gridColumn: 'span 2' } },
+                    h("div", { className: "form-group expense-form-wide", style: { gridColumn: 'span 2' } },
                         h("label", { className: "form-label" }, "Description *"),
                         h("input", { type: "text", className: "form-input", value: form.description, onChange: e => updateField('description', e.target.value), placeholder: "e.g. AWS Hosting - March" })),
                     h("div", { className: "form-group" },
@@ -397,22 +408,22 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
                     ccOn && (h("div", { className: "form-group" },
                         h("label", { className: "form-label", htmlFor: "cost-centre" }, "Cost centre"),
                         h(CostCentreSelect, { centres: centres, value: form.costCentre, name: form.costCentreName, onChange: (id, name) => setForm(prev => ({ ...prev, costCentre: id, costCentreName: name })) }))),
-                    h("div", { className: "form-group", style: { gridColumn: 'span 2' } },
+                    h("div", { className: "form-group expense-form-wide", style: { gridColumn: 'span 2' } },
                         h("label", { style: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' } },
                             h("input", { type: "checkbox", checked: !!form.interstate, onChange: e => updateField('interstate', e.target.checked), style: { width: 16, height: 16, accentColor: 'var(--primary)' } }),
                             h("span", null,
                                 h("strong", null, "Inter-state expense"),
                                 " \u2014 vendor charged IGST (different state)",
                                 h("span", { style: { color: '#94a3b8', fontSize: '0.72rem', display: 'block' } }, "Routes ITC to IGST in GSTR-3B. Common: AWS / Google / Adobe / SaaS billed from an out-of-state office. Tip: check the vendor's GSTIN \u2014 first 2 digits are their state code.")))),
-                    h("div", { className: "form-group", style: { gridColumn: 'span 2' } },
+                    h("div", { className: "form-group expense-form-wide", style: { gridColumn: 'span 2' } },
                         h("label", { className: "form-label" }, "Note (optional)"),
                         h("input", { type: "text", className: "form-input", value: form.note, onChange: e => updateField('note', e.target.value), placeholder: "Any additional note..." }))),
                 h("div", { className: "flex gap-2 justify-end mt-4" },
-                    h("button", { className: "btn btn-secondary", onClick: closeForm }, "Cancel"),
-                    h("button", { className: "btn btn-primary", onClick: handleSave },
+                    h("button", { type: "button", className: "btn btn-secondary", onClick: closeForm, disabled: isSaving }, "Cancel"),
+                    h("button", { type: "button", className: "btn btn-primary", onClick: handleSave, disabled: isSaving },
                         h(Save, { size: 16 }),
                         " ",
-                        editingId ? 'Update' : 'Save'))))),
+                        isSaving ? 'Saving…' : editingId ? 'Update' : 'Save')))), document.body, "expense-editor"),
         h("div", { className: "glass-panel" },
             h("div", { className: "table-header table-toolbar" },
                 h("h3", null,
@@ -440,7 +451,7 @@ export default function ExpenseTracker({ activeProfile = null } = {}) {
             shown.length === 0 ? (h("div", { className: "empty-state" },
                 h(Wallet, { size: 48 }),
                 h("p", null, expenses.length === 0 ? 'No expenses recorded yet.' : payFilter === 'due' ? 'Nothing outstanding: every expense shown is paid.' : 'No expenses match your filters.'),
-                expenses.length === 0 && h("button", { className: "btn btn-secondary empty-state-action", onClick: openAdd },
+                expenses.length === 0 && h("button", { type: "button", className: "btn btn-secondary empty-state-action", onClick: openAdd },
                     h(Plus, { size: 18 }),
                     " Add Expense"))) : (h("div", { className: "table-scroll" },
                 h("table", { className: "data-table", style: { minWidth: '800px' } },
