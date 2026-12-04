@@ -936,6 +936,7 @@ html:not([data-theme="dark"]) .profile-switcher-item + .profile-switcher-details
 .nav-row { display: flex; align-items: center; }
 .nav-row > .nav-btn { flex: 1; min-width: 0; }
 .nav-row > .nav-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nav-row-child > .nav-btn > span { flex: 1 1 auto; }
 /* v1.10.86 - the red dot on a menu item that needs you (utils/attention.js),
    with a small count where it helps; also on a group header and the phone's
    menu button. Red in both themes; the ring keeps it clear on the open item. */
@@ -5555,7 +5556,15 @@ a[aria-current="page"] {
   padding: 0.08rem 0 0.08rem 0.72rem;
   border-left: 1px solid rgba(148, 163, 184, 0.22);
 }
+.nav-row {
+  width: 100%;
+  min-width: 0;
+}
 .nav-row-child > .nav-btn {
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
+  text-align: left;
   min-height: 35px;
   padding: 0.46rem 0.62rem !important;
   border-left: 3px solid transparent !important;

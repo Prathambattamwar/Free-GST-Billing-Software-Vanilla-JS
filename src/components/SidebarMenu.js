@@ -37,10 +37,10 @@ function NavItem({ item, currentView, dots, onPick, compact = false }) {
             "aria-current": active ? 'page' : undefined,
             title: dots[item.id]?.text || item.label,
             onClick: () => onPick(item),
-        }),
+        },
             !compact && Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-item-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18 })) : null,
             h("span", null, item.label),
-            h(NavDot, { dot: dots[item.id] }));
+            h(NavDot, { dot: dots[item.id] })));
 }
 
 export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
