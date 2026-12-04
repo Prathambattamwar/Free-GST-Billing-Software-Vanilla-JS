@@ -4792,7 +4792,7 @@ textarea {
   .settings-savebar { left: 240px; right: 0; }
 }
 @media (min-width: 769px) and (max-width: 1100px) {
-  .app-layout > .sidebar { flex-basis: 240px; width: 240px; }
+  .app-layout > .sidebar { flex: 0 0 204px; }
   .settings-savebar { left: 240px; right: 0; }
 }
 @media (max-width: 768px) {
