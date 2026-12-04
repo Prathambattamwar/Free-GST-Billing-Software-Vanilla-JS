@@ -93,7 +93,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                         onClick: () => onPick(item),
                     },
                     Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-item-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18 })) : null,
-                        h("span", null, group.label),
+                        h("span", null, item.label),
                         h(NavDot, { dot: dots[item.id] }))));
         }
 
@@ -118,6 +118,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                     onClick: () => setMenuClosed(toggleGroup(closed, group.id)),
                 },
                     Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-group-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18, className: "nav-group-icon" })) : null,
+                    h("span", { className: "nav-group-label" }, group.label),
                     h(NavDot, { dot: headDot }),
                     h(ChevronDown, { size: 14, className: `nav-group-chevron${isClosed ? ' closed' : ''}`, "aria-hidden": "true" })),
             h("div", { id: `nav-group-${group.id}`, className: `nav-group-items${isClosed ? ' nav-group-items-closed' : ''}` },
