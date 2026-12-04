@@ -1,23 +1,22 @@
 import { h } from '../vanilla/dom.js';
-import {
-    Banknote, BarChart3, BookOpen, ChevronDown, ClipboardList, FileText,
-    IndianRupee, Package, ShoppingCart, Settings, Users, Wallet,
-} from '../vanilla/icons.js';
 import { menuGroups, closedGroups, toggleGroup } from '../utils/menuGroups.js';
 import { getMenuOrder, getMenuClosed, setMenuClosed } from '../store.js';
 import { rollupDot } from '../utils/attention.js';
 
 // Icon-led parent categories follow the navigation hierarchy in the supplied
 // reference. The destinations underneath remain the real screens in this app.
+// Icon URLs from Icons8 (custom brand set):
 const GROUP_ICONS = {
-    dashboard: Banknote,
-    sales: Banknote,
-    purchases: Package,
-    inventory: ClipboardList,
-    expenses: Wallet,
-    accounting: BookOpen,
-    reports: BarChart3,
-    settings: Settings,
+    revenue: 'https://img.icons8.com/plumpy/24/Profitability.png',
+    'quotations-plus': 'https://img.icons8.com/external-icongeek26-outline-icongeek26/64/external-Quotation-e-commerce-icongeek26-outline-icongeek26.png',
+    buying: 'https://img.icons8.com/external-basicons-solid-edtgraphics/50/1A1A1A/external-Purchases-delivery-basicons-solid-edtgraphics.png',
+    expenses: 'https://img.icons8.com/dotty-filled/80/1A1A1A/services.png',
+    catalog: 'https://img.icons8.com/dotty-filled/80/1A1A1A/services.png',
+    payments: 'https://img.icons8.com/ios-filled/50/card-in-use-1.png',
+    customers: 'https://img.icons8.com/material-rounded/48/conference-background-selected.png',
+    insights: 'https://img.icons8.com/fluency-systems-filled/48/combo-chart.png',
+    settings: 'https://img.icons8.com/fluency-systems-filled/48/combo-chart.png',
+    dashboard: 'https://img.icons8.com/plumpy/24/Profitability.png',
 };
 
 export function NavDot({ dot }) {
@@ -37,8 +36,8 @@ function NavItem({ item, currentView, dots, onPick, compact = false }) {
             title: dots[item.id]?.text || item.label,
             onClick: () => onPick(item),
         },
-            !compact && Icon ? h(Icon, { size: 18 }) : null,
-            h("span", null, item.label),
+        },
+            !compact && Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-item-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18 })) : null,
             h(NavDot, { dot: dots[item.id] })));
 }
 
@@ -117,7 +116,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                     onClick: () => setMenuClosed(toggleGroup(closed, group.id)),
                 },
                     Icon ? h(Icon, { size: 18, className: "nav-group-icon" }) : null,
-                    h("span", { className: "nav-group-label" }, group.label),
+                    Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-group-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18, className: "nav-group-icon" })) : null,
                     h(NavDot, { dot: headDot }),
                     h(ChevronDown, { size: 14, className: `nav-group-chevron${isClosed ? ' closed' : ''}`, "aria-hidden": "true" }))),
             h("div", { id: `nav-group-${group.id}`, className: `nav-group-items${isClosed ? ' nav-group-items-closed' : ''}` },
