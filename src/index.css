@@ -1144,7 +1144,7 @@ html:not([data-theme="dark"]) .profile-switcher-item + .profile-switcher-details
 }
 [data-theme="dark"] .note-textarea {
   background: rgba(217, 119, 6, 0.15);
-  color: var(--text-primary);
+  color: #0f172a;
 }
 
 select.form-input {
