@@ -935,7 +935,7 @@ html:not([data-theme="dark"]) .profile-switcher-item + .profile-switcher-details
 .nav-group-btn:focus-visible, .nav-groups .nav-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .nav-row { display: flex; align-items: center; }
 .nav-row > .nav-btn { flex: 1; min-width: 0; }
-.nav-row > .nav-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-row > .nav-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 /* v1.10.86 - the red dot on a menu item that needs you (utils/attention.js),
    with a small count where it helps; also on a group header and the phone's
    menu button. Red in both themes; the ring keeps it clear on the open item. */
