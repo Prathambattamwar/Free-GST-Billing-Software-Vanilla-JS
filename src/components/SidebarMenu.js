@@ -91,7 +91,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                         title: dots[item.id]?.text || group.label,
                         onClick: () => onPick(item),
                     },
-                        null,
+                    Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-item-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18 })) : null,
                         h("span", null, group.label),
                         h(NavDot, { dot: dots[item.id] }))));
         }
@@ -116,8 +116,8 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                     title: `${isClosed ? 'Open' : 'Close'} ${group.label}${headDot ? ` - ${headDot.text}` : ''}`,
                     onClick: () => setMenuClosed(toggleGroup(closed, group.id)),
                 },
-                    null,
-                    null,
+                    Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-group-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18, className: "nav-group-icon" })) : null,
+                    Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-group-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18, className: "nav-group-icon" })) : null,
                     h(NavDot, { dot: headDot }),
                     h(ChevronDown, { size: 14, className: `nav-group-chevron${isClosed ? ' closed' : ''}`, "aria-hidden": "true" })),
             h("div", { id: `nav-group-${group.id}`, className: `nav-group-items${isClosed ? ' nav-group-items-closed' : ''}` },
