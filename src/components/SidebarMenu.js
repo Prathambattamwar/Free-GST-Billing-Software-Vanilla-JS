@@ -119,7 +119,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                     Icon ? h(Icon, { size: 18, className: "nav-group-icon" }) : null,
                     Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-group-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18, className: "nav-group-icon" })) : null,
                     h(NavDot, { dot: headDot }),
-                    h(ChevronDown, { size: 14, className: `nav-group-chevron${isClosed ? ' closed' : ''}`, "aria-hidden": "true" }))),
+                    h(ChevronDown, { size: 14, className: `nav-group-chevron${isClosed ? ' closed' : ''}`, "aria-hidden": "true" })),
             h("div", { id: `nav-group-${group.id}`, className: `nav-group-items${isClosed ? ' nav-group-items-closed' : ''}` },
                 rows.map(id => h(NavItem, {
                     key: id,
@@ -128,6 +128,6 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                     dots,
                     onPick,
                     compact: true,
-                }))));
+                })))));
     }));
 }
