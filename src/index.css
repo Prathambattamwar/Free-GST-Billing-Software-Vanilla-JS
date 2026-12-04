@@ -4789,11 +4789,11 @@ textarea {
     overflow-x: hidden;
   }
   .app-layout > .main-content { border-radius: 0; min-height: 0; }
-  .settings-savebar { left: 260px; right: 0; }
+  .settings-savebar { left: 240px; right: 0; }
 }
 @media (min-width: 769px) and (max-width: 1100px) {
-  .app-layout > .sidebar { flex-basis: 260px; width: 260px; }
-  .settings-savebar { left: 260px; right: 0; }
+  .app-layout > .sidebar { flex-basis: 240px; width: 240px; }
+  .settings-savebar { left: 240px; right: 0; }
 }
 @media (max-width: 768px) {
   .app-layout { padding: 0; gap: 0; }
