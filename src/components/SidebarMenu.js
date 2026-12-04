@@ -4,131 +4,162 @@ import { menuGroups, closedGroups, toggleGroup } from '../utils/menuGroups.js';
 import { getMenuOrder, getMenuClosed, setMenuClosed } from '../store.js';
 import { rollupDot } from '../utils/attention.js';
 
-// Icon-led parent categories follow the navigation hierarchy in the supplied
-// reference. The destinations underneath remain the real screens in this app.
-// Local inline SVG icons (same icon system as ChevronDown): no external
-// image requests, so sidebar icons render reliably offline too.
+// Keep the sidebar's icon and label in the same button. These classes are
+// intentionally isolated from the legacy .nav-group/.nav-btn styling so an
+// old compact/auto-hide rule cannot split a category from its title.
 const GROUP_ICONS = {
-    dashboard: Home,
-    revenue: Receipt,
-    'quotations-plus': FileText,
-    buying: ShoppingCart,
-    expenses: Wallet,
-    catalog: Package,
-    payments: Banknote,
-    customers: Users,
-    insights: BarChart3,
-    settings: Settings,
+  dashboard: Home,
+  revenue: Receipt,
+  'quotations-plus': FileText,
+  buying: ShoppingCart,
+  expenses: Wallet,
+  catalog: Package,
+  payments: Banknote,
+  customers: Users,
+  insights: BarChart3,
+  settings: Settings,
 };
 
+// Kept as a named export because App.js uses this notification marker in
+// the mobile navigation button as well as the desktop sidebar.
 export function NavDot({ dot }) {
-    if (!dot)
-        return null;
-    return (h("span", { className: `nav-dot${dot.count ? ' nav-dot-count' : ''}`, role: "img", "aria-label": dot.text, title: dot.text, "data-count": dot.count ? (dot.count > 99 ? '99+' : String(dot.count)) : undefined }));
+  if (!dot) return null;
+  return h('span', {
+    className: `nav-dot${dot.count ? ' nav-dot-count' : ''}`,
+    role: 'img',
+    'aria-label': dot.text,
+    title: dot.text,
+    'data-count': dot.count ? (dot.count > 99 ? '99+' : String(dot.count)) : undefined,
+  });
 }
 
-function NavItem({ item, currentView, dots, onPick, compact = false }) {
-    const Icon = item.icon;
-    const active = currentView === item.id;
-    return h("div", { className: `nav-row${compact ? ' nav-row-child' : ' nav-row-single'}`, "data-nav-item": item.id },
-        h("button", {
-            type: "button",
-            className: `nav-btn${compact ? ' nav-btn-child' : ' nav-btn-single'}${active ? ' nav-btn-active' : ''}`,
-            "aria-current": active ? 'page' : undefined,
-            title: dots[item.id]?.text || item.label,
-            onClick: () => onPick(item),
-        },
-            !compact && Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-item-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18 })) : null,
-            h("span", null, item.label),
-            h(NavDot, { dot: dots[item.id] })));
+function MenuDot({ dot }) {
+  if (!dot) return null;
+  return h('span', {
+    className: `menu-v2-dot${dot.count ? ' menu-v2-dot-count' : ''}`,
+    role: 'img',
+    'aria-label': dot.text,
+    title: dot.text,
+    'data-count': dot.count ? (dot.count > 99 ? '99+' : String(dot.count)) : undefined,
+  });
+}
+
+function MenuIcon({ Icon }) {
+  if (!Icon) return null;
+  return typeof Icon === 'string'
+    ? h('img', { src: Icon, className: 'menu-v2-icon', alt: '', 'aria-hidden': 'true' })
+    : h(Icon, { size: 18, className: 'menu-v2-icon', 'aria-hidden': 'true' });
+}
+
+function MenuLink({ item, currentView, dots, onPick }) {
+  const active = currentView === item.id;
+  return h('button', {
+    type: 'button',
+    className: `menu-v2-item${active ? ' is-active' : ''}`,
+    'data-nav-item': item.id,
+    'aria-current': active ? 'page' : undefined,
+    title: dots[item.id]?.text || item.label,
+    onClick: () => onPick(item),
+  },
+    h('span', { className: 'menu-v2-item-label' }, item.label),
+    h(MenuDot, { dot: dots[item.id] }));
 }
 
 export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
-    const byId = Object.fromEntries(items.map(item => [item.id, item]));
-    const closed = closedGroups(getMenuClosed());
-    // Quotations is a dedicated category matching the reference navigation.
-    // Build it from the app's actual document destinations.
-    const quotationIds = ['quotations', 'salesorders', 'proforma', 'deliverychallans'];
-    const quotationGroup = {
-        id: 'quotations-plus',
-        label: 'Sales documents',
-        items: quotationIds.filter(id => byId[id]),
-    };
-    const groups = menuGroups(getMenuOrder())
-        .filter(group => group.id !== 'quotations-plus')
-        .map(group => ({
-            ...group,
-            items: group.items.filter(id => !quotationIds.includes(id)),
-        }))
-        .filter(group => group.items.length)
-        .map(group => ({ ...group, visible: group.items.filter(id => byId[id]) }))
-        .filter(group => group.visible.length);
-    const salesIndex = groups.findIndex(group => group.id === 'revenue');
-    groups.splice(salesIndex >= 0 ? salesIndex + 1 : 0, 0, {
-        ...quotationGroup,
-        visible: quotationGroup.items,
-    });
-    // The previous iteration used "quotations" as both the group ID and the
-    // child page ID. Ignore that legacy closed flag so the new group opens
-    // visibly the first time after this update.
-    const legacyClosed = closed.filter(id => id !== 'quotations');
+  const byId = Object.fromEntries(items.map(item => [item.id, item]));
+  const closed = closedGroups(getMenuClosed());
 
-    return h("div", { className: "nav-groups" }, groups.map(group => {
-        const isClosed = legacyClosed.includes(group.id);
-        const Icon = GROUP_ICONS[group.id];
-        const hasSubmenu = group.visible.length > 1;
+  // Quotations, pro forma invoices and delivery challans share one document
+  // category, while every destination remains its own real app route.
+  const quotationIds = ['quotations', 'salesorders', 'proforma', 'deliverychallans'];
+  const quotationGroup = {
+    id: 'quotations-plus',
+    label: 'Sales documents',
+    items: quotationIds.filter(id => byId[id]),
+  };
 
-        // One-destination categories behave like the direct links in the
-        // reference menu (for example Purchases, Customers and Reports).
-        if (!hasSubmenu) {
-            const item = byId[group.visible[0]];
-            const active = currentView === item.id;
-            return h("div", { key: group.id, "data-nav-group": group.id, className: "nav-group nav-group-direct" },
-                h("div", { className: "nav-row nav-row-single", "data-nav-item": item.id },
-                    h("button", {
-                        type: "button",
-                        className: `nav-btn nav-btn-single${active ? ' nav-btn-active' : ''}`,
-                        "aria-current": active ? 'page' : undefined,
-                        title: dots[item.id]?.text || group.label,
-                        onClick: () => onPick(item),
-                    },
-                    Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-item-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18 })) : null,
-                        h("span", null, item.label),
-                        h(NavDot, { dot: dots[item.id] }))));
-        }
+  const groups = menuGroups(getMenuOrder())
+    .filter(group => group.id !== 'quotations-plus')
+    .map(group => ({
+      ...group,
+      items: group.items.filter(id => !quotationIds.includes(id)),
+    }))
+    .filter(group => group.items.length)
+    .map(group => ({ ...group, visible: group.items.filter(id => byId[id]) }))
+    .filter(group => group.visible.length);
 
-        const rows = isClosed ? group.visible.filter(id => id === currentView) : group.visible;
-        const headDot = rollupDot(group.items.filter(id => !rows.includes(id)), dots);
-        const hasActiveChild = group.visible.includes(currentView);
+  const salesIndex = groups.findIndex(group => group.id === 'revenue');
+  groups.splice(salesIndex >= 0 ? salesIndex + 1 : 0, 0, {
+    ...quotationGroup,
+    visible: quotationGroup.items,
+  });
 
-        return h("div", {
-            key: group.id,
-            "data-nav-group": group.id,
-            className: `nav-group${isClosed && !rows.length ? ' nav-group-shut' : ''}${headDot ? ' nav-group-has-dot' : ''}${hasActiveChild ? ' nav-group-active' : ''}`,
+  return h('div', { className: 'sidebar-menu-v2', 'aria-label': 'Main navigation' },
+    groups.map(group => {
+      const Icon = GROUP_ICONS[group.id];
+      const hasSubmenu = group.visible.length > 1;
+
+      // A category with one available destination is a direct navigation row.
+      if (!hasSubmenu) {
+        const item = byId[group.visible[0]];
+        const active = currentView === item.id;
+        return h('div', {
+          key: group.id,
+          className: 'menu-v2-section menu-v2-section-direct',
+          'data-nav-group': group.id,
         },
-            h("div", { className: "nav-group-head" },
-                h("button", {
-                    type: "button",
-                    className: `nav-group-btn${hasActiveChild ? ' nav-group-btn-active' : ''}`,
-                    'data-keep-open': true,
-                    'data-quotations-menu': group.id === 'quotations-plus' ? 'true' : undefined,
-                    "aria-expanded": !isClosed,
-                    "aria-controls": `nav-group-${group.id}`,
-                    title: `${isClosed ? 'Open' : 'Close'} ${group.label}${headDot ? ` - ${headDot.text}` : ''}`,
-                    onClick: () => setMenuClosed(toggleGroup(closed, group.id)),
-                },
-                    Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-group-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18, className: "nav-group-icon" })) : null,
-                    h("span", { className: "nav-group-label" }, group.label),
-                    h(NavDot, { dot: headDot }),
-                    h(ChevronDown, { size: 14, className: `nav-group-chevron${isClosed ? ' closed' : ''}`, "aria-hidden": "true" })),
-            h("div", { id: `nav-group-${group.id}`, className: `nav-group-items${isClosed ? ' nav-group-items-closed' : ''}` },
-                rows.map(id => h(NavItem, {
-                    key: id,
-                    item: byId[id],
-                    currentView,
-                    dots,
-                    onPick,
-                    compact: true,
-                })))));
+          h('button', {
+            type: 'button',
+            className: `menu-v2-parent menu-v2-direct${active ? ' is-active' : ''}`,
+            'data-nav-item': item.id,
+            'aria-current': active ? 'page' : undefined,
+            title: dots[item.id]?.text || item.label,
+            onClick: () => onPick(item),
+          },
+            h(MenuIcon, { Icon }),
+            h('span', { className: 'menu-v2-parent-label' }, item.label),
+            h(MenuDot, { dot: dots[item.id] })));
+      }
+
+      const isClosed = closed.includes(group.id);
+      const visibleRows = isClosed
+        ? group.visible.filter(id => id === currentView)
+        : group.visible;
+      const hasActiveChild = group.visible.includes(currentView);
+      const headDot = rollupDot(group.items.filter(id => !visibleRows.includes(id)), dots);
+
+      return h('section', {
+        key: group.id,
+        className: `menu-v2-section${hasActiveChild ? ' has-active-child' : ''}`,
+        'data-nav-group': group.id,
+      },
+        h('button', {
+          type: 'button',
+          className: `menu-v2-parent${hasActiveChild ? ' is-active' : ''}`,
+          'data-keep-open': true,
+          'aria-expanded': !isClosed,
+          'aria-controls': `menu-v2-submenu-${group.id}`,
+          title: `${isClosed ? 'Open' : 'Close'} ${group.label}${headDot ? ` - ${headDot.text}` : ''}`,
+          onClick: () => setMenuClosed(toggleGroup(closed, group.id)),
+        },
+          h(MenuIcon, { Icon }),
+          h('span', { className: 'menu-v2-parent-label' }, group.label),
+          h(MenuDot, { dot: headDot }),
+          h(ChevronDown, {
+            size: 15,
+            className: `menu-v2-chevron${isClosed ? ' is-closed' : ''}`,
+            'aria-hidden': 'true',
+          })),
+        visibleRows.length > 0 && h('div', {
+          id: `menu-v2-submenu-${group.id}`,
+          className: 'menu-v2-submenu',
+          'aria-label': `${group.label} pages`,
+        }, visibleRows.map(id => h(MenuLink, {
+          key: id,
+          item: byId[id],
+          currentView,
+          dots,
+          onPick,
+        }))));
     }));
 }

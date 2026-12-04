@@ -1,12 +1,9 @@
 # Changelog
 
-## 1.12.27 — Sidebar menu layout correction (2026-12-04)
-
-- Restored full-width category headers with visible labels and icons.
-- Placed submenu links directly below their category instead of in a detached side rail.
-- Kept submenu rows full-width and consistently indented.
-- Reset the legacy collapsed-sidebar preference once; business and invoice data are not touched.
-- Bumped the static service-worker cache to force the updated sidebar assets to load.
+## v1.12.28 — Sidebar navigation rebuild (4 December 2026)
+- Rebuilt the sidebar navigation with isolated styles so category labels, icons, chevrons and child links stay aligned.
+- Preserved existing menu order, hidden-item settings, group expand/collapse behavior, notification dots and navigation destinations.
+- Updated the static cache version so GitHub Pages clients request the corrected sidebar assets.
 
 
 ## v1.12.26 — Expanded Business Type options

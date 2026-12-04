@@ -1,18 +1,19 @@
-# GST Billing v1.12.27 — Sidebar menu layout correction
+# GST Billing v1.12.28 — Sidebar navigation rebuild
 
-This update fixes the sidebar category layout: category labels are visible on full-width rows, and submenu links sit directly underneath their category instead of appearing detached in a second column. It also migrates the old icon-rail preference once. Only the menu preference is reset; IndexedDB, invoices, customers, products and business profiles are not cleared.
+This update replaces the old sidebar markup and overlapping menu CSS with an isolated navigation layout. Each category now has one full-width row containing its icon, visible label and expand arrow. Its child pages appear immediately below it in the same column. Direct destinations such as Purchases, Expenses, Products & Services and Customers remain direct links.
 
 ## Deploy
 1. Extract the ZIP.
 2. Upload all extracted contents to the **root** of the GitHub Pages repository. `index.html`, `src/`, `sw.js` and the other project folders must be at the same level.
 3. Commit and push the complete update.
-4. After GitHub Pages finishes deploying, open the app and press `Ctrl + Shift + R`. The service-worker cache key has been bumped to `1.12.27-sidebar-menu-layout-20261204`.
+4. After GitHub Pages finishes deploying, open the app and press `Ctrl + Shift + R`.
+5. The service-worker cache key changes to `1.12.28-sidebar-menu-rebuild-20261204`, and a one-time display-preference migration clears the old collapsed-sidebar preference. It does not clear IndexedDB, invoices, customers, products or business profiles.
 
-## What changed
-- `src/index.css` — full-width group headers and vertically stacked submenu rows.
-- `src/components/SidebarMenu.js` — clearer “Sales documents” group label.
-- `src/main.js` — one-time reset of the old sidebar-collapse preference only.
-- `sw.js` — new cache version so browsers fetch the updated layout.
+## Files changed
+- `src/components/SidebarMenu.js` — rebuilds the navigation structure while preserving menu routes, saved order, hidden items, group expand/collapse and notification markers.
+- `src/index.css` — adds isolated full-width parent rows and vertically stacked child links, with responsive and optional icon-rail behavior.
+- `src/main.js` — resets only the obsolete sidebar display preference once.
+- `sw.js`, `index.html`, `boot-guard.js` — bump the cache/build version so the new files are requested.
 
 # GST Billing v1.12.6 — Dashboard syntax correction
 

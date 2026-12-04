@@ -1,12 +1,12 @@
 /* GST Billing startup diagnostics for static hosting / GitHub Pages.
- * v1.12.26 — expanded searchable business-type presets; preserves browser data.
+ * v1.12.28 — sidebar navigation rebuild; preserves browser data.
  * It reports the actual entry/resource URL when the ESM app cannot start.
  */
 (function () {
   'use strict';
   if (location.protocol === 'file:') return;
 
-  var BUILD = '1.12.26-expanded-business-types';
+  var BUILD = '1.12.28-sidebar-menu-rebuild';
   var failedResource = '';
   var failureReason = '';
   var shown = false;

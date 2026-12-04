@@ -8,8 +8,9 @@ import { toast } from './components/Toast.js';
 import { logProblem } from './utils/problemLog.js';
 import { isChunkLoadError } from './utils/errorReport.js';
 
-// v1.12.27: migrate users from the old icon-rail sidebar preference. Only
-// the display preference is reset; business data and IndexedDB are untouched.
+// v1.12.28: one-time reset of the old icon-rail preference. The rebuilt
+// sidebar starts in its normal expanded state; business and invoice data are
+// never touched by this display-only preference migration.
 try {
     if (localStorage.getItem('freegstbill_sidebarLayoutFix_20261204') !== '1') {
         localStorage.setItem('freegstbill_sidebarAutoHide', '0');

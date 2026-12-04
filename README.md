@@ -5,7 +5,7 @@
 - Existing template values are loaded into the editor and saved to the same record ID.
 - Existing browser data is preserved; no storage reset is required.
 
-> Current build: **1.12.21** — Dashboard module startup syntax fix. Existing browser database and saved invoices are preserved.
+> Current build: **1.12.28** — Sidebar navigation rebuild. Existing browser database and saved invoices are preserved.
 
 # Optenix GST Billing Software
 
