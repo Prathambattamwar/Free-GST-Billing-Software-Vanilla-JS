@@ -5603,6 +5603,53 @@ html:not([data-theme="dark"]) .nav-row-single > .nav-btn-active:hover {
   background: #eaf2ff !important;
   border-left-color: #2563eb !important;
 }
+
+/* v1.10.87 — menu group headers: distinct category bars, not buttons.
+   Smaller, uppercase, muted, with a subtle background so they stand apart
+   from the clickable items beneath them. Items inside groups are indented
+   via .nav-group-items padding-left + left border. */
+.nav-group-btn {
+  background: rgba(255, 255, 255, 0.03);
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.9rem;
+  min-height: 38px;
+  border-radius: 6px;
+}
+html:not([data-theme="dark"]) .nav-group-btn {
+  color: #475569;
+  background: rgba(15, 23, 42, 0.02);
+}
+@media (hover: hover) {
+  .nav-group-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+  }
+  html:not([data-theme="dark"]) .nav-group-btn:hover {
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.06);
+  }
+}
+.nav-group-btn-active {
+  background: rgba(96, 165, 250, 0.15) !important;
+  color: #f8fafc !important;
+  border-left: 3px solid #60a5fa !important;
+}
+html:not([data-theme="dark"]) .nav-group-btn-active {
+  background: #eaf2ff !important;
+  color: #0f172a !important;
+  border-left-color: #2563eb !important;
+}
+.nav-group-label {
+  color: inherit;
+  font-weight: 700;
+}
+.nav-group-icon {
+  opacity: 0.65;
+}
 @media (min-width: 769px) {
   /* Keep the category icons visible in the existing auto-hide rail. */
   .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-btn {
