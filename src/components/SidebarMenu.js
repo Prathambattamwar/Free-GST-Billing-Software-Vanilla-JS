@@ -91,7 +91,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                         title: dots[item.id]?.text || group.label,
                         onClick: () => onPick(item),
                     },
-                        Icon ? h(Icon, { size: 18 }) : null,
+                        Icon ? (typeof Icon === 'string' ? h('img', { src: Icon, className: 'nav-item-icon', style: { width: 20, height: 20, flexShrink: 0 } }) : h(Icon, { size: 18 })) : null,
                         h("span", null, group.label),
                         h(NavDot, { dot: dots[item.id] }))));
         }
