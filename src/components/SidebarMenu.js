@@ -1,4 +1,5 @@
 import { h } from '../vanilla/dom.js';
+import { ChevronDown } from '../vanilla/icons.js';
 import { menuGroups, closedGroups, toggleGroup } from '../utils/menuGroups.js';
 import { getMenuOrder, getMenuClosed, setMenuClosed } from '../store.js';
 import { rollupDot } from '../utils/attention.js';
