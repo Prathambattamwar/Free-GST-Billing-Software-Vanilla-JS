@@ -1,7 +1,7 @@
 import { h } from '../vanilla/dom.js';
 import {
-    Banknote, BarChart3, BookOpen, ChevronDown, FileText, IndianRupee,
-    Package, ShoppingCart, Users, Wallet,
+    Banknote, BarChart3, BookOpen, ChevronDown, ClipboardList, FileText,
+    IndianRupee, Package, ShoppingCart, Users, Wallet,
 } from '../vanilla/icons.js';
 import { menuGroups, closedGroups, toggleGroup } from '../utils/menuGroups.js';
 import { getMenuOrder, getMenuClosed, setMenuClosed } from '../store.js';
