@@ -51,7 +51,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
     const quotationIds = ['quotations', 'salesorders', 'proforma', 'deliverychallans'];
     const quotationGroup = {
         id: 'quotations-plus',
-        label: 'Quotations',
+        label: 'Sales documents',
         items: quotationIds.filter(id => byId[id]),
     };
     const groups = menuGroups(getMenuOrder())

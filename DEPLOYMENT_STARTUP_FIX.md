@@ -1,3 +1,19 @@
+# GST Billing v1.12.27 — Sidebar menu layout correction
+
+This update fixes the sidebar category layout: category labels are visible on full-width rows, and submenu links sit directly underneath their category instead of appearing detached in a second column. It also migrates the old icon-rail preference once. Only the menu preference is reset; IndexedDB, invoices, customers, products and business profiles are not cleared.
+
+## Deploy
+1. Extract the ZIP.
+2. Upload all extracted contents to the **root** of the GitHub Pages repository. `index.html`, `src/`, `sw.js` and the other project folders must be at the same level.
+3. Commit and push the complete update.
+4. After GitHub Pages finishes deploying, open the app and press `Ctrl + Shift + R`. The service-worker cache key has been bumped to `1.12.27-sidebar-menu-layout-20261204`.
+
+## What changed
+- `src/index.css` — full-width group headers and vertically stacked submenu rows.
+- `src/components/SidebarMenu.js` — clearer “Sales documents” group label.
+- `src/main.js` — one-time reset of the old sidebar-collapse preference only.
+- `sw.js` — new cache version so browsers fetch the updated layout.
+
 # GST Billing v1.12.6 — Dashboard syntax correction
 
 This release fixes the browser parser error reported at `Dashboard.js:2324` and prevents the same missing-parenthesis pattern from blocking the invoice editor or print preview.

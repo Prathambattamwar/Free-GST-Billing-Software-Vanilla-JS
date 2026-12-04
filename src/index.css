@@ -7651,3 +7651,184 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
   padding-bottom: 0.5rem !important;
 }
 
+
+
+/* v1.12.27 — definitive sidebar layout correction.
+   Keep category headers as full-width rows and place their child links below
+   them. This intentionally overrides older compact/rail styles that could
+   leave only an icon tile visible while the submenu sat in a separate column. */
+.sidebar-nav,
+.sidebar-nav > .nav-groups,
+.nav-groups,
+.nav-group {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.nav-groups {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+.nav-group {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0.12rem !important;
+}
+.nav-group-head {
+  display: flex !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.nav-group-head > .nav-group-btn {
+  display: flex !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  height: auto !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.7rem !important;
+  margin: 0 !important;
+  padding: 0.58rem 0.78rem !important;
+  border-radius: 8px !important;
+  font-size: 0.86rem !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  pointer-events: auto !important;
+}
+.nav-group-head > .nav-group-btn > .nav-group-label {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: inherit !important;
+  font-size: inherit !important;
+  font-weight: 650 !important;
+  line-height: inherit !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.nav-group-head > .nav-group-btn > .nav-group-icon {
+  display: block !important;
+  flex: 0 0 19px !important;
+  width: 19px !important;
+  height: 19px !important;
+  opacity: 0.9 !important;
+}
+.nav-group-head > .nav-group-btn > .nav-group-chevron {
+  display: block !important;
+  flex: 0 0 14px !important;
+  margin-left: auto !important;
+}
+.nav-group-items {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  align-self: stretch !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0.08rem 0 0.28rem 1.05rem !important;
+  padding: 0.08rem 0 0.08rem 0.72rem !important;
+  border-left: 1px solid rgba(148, 163, 184, 0.28) !important;
+  box-sizing: border-box !important;
+}
+.nav-group-items.nav-group-items-closed {
+  display: none !important;
+}
+.nav-group-items > .nav-row,
+.nav-group-items > .nav-row > .nav-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.nav-row-child > .nav-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-height: 36px !important;
+  padding: 0.48rem 0.7rem !important;
+  text-align: left !important;
+  font-size: 0.84rem !important;
+  line-height: 1.3 !important;
+}
+@media (min-width: 769px) {
+  /* A stored legacy auto-hide preference must not collapse the permanent
+     desktop menu into an icon rail after the layout migration. */
+  .app-layout.sidebar-autohide > .sidebar {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    flex: 0 0 260px !important;
+    width: 260px !important;
+    min-width: 260px !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    transition: none !important;
+  }
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-brand {
+    justify-content: flex-start !important;
+    gap: 0.5rem !important;
+  }
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-brand > :not(.sidebar-logo),
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .profile-switcher {
+    display: flex !important;
+  }
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-btn {
+    justify-content: flex-start !important;
+    gap: 0.7rem !important;
+    padding-left: 0.78rem !important;
+    padding-right: 0.78rem !important;
+    font-size: 0.86rem !important;
+  }
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-btn > span:not(.nav-badge):not(.nav-dot) {
+    display: inline !important;
+  }
+  .app-layout.sidebar-autohide > .main-content {
+    margin-left: 0 !important;
+  }
+  .app-layout.sidebar-autohide .settings-savebar {
+    left: 260px !important;
+  }
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-head > .nav-group-btn {
+    height: auto !important;
+    min-height: 42px !important;
+    margin: 0 !important;
+    padding: 0.58rem 0.78rem !important;
+    font-size: 0.86rem !important;
+    background: rgba(15, 23, 42, 0.025) !important;
+  }
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-head > .nav-group-btn > .nav-group-label,
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-items,
+  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-chevron {
+    display: flex !important;
+    visibility: visible !important;
+    font-size: 0.86rem !important;
+  }
+}
+html:not([data-theme="dark"]) .nav-group-head > .nav-group-btn {
+  color: #334155 !important;
+  background: transparent !important;
+}
+html:not([data-theme="dark"]) .nav-group-head > .nav-group-btn:hover {
+  background: #f1f5f9 !important;
+}
+html:not([data-theme="dark"]) .nav-group-head > .nav-group-btn-active {
+  color: #0f172a !important;
+  background: #eaf2ff !important;
+}

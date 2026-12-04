@@ -8,6 +8,15 @@ import { toast } from './components/Toast.js';
 import { logProblem } from './utils/problemLog.js';
 import { isChunkLoadError } from './utils/errorReport.js';
 
+// v1.12.27: migrate users from the old icon-rail sidebar preference. Only
+// the display preference is reset; business data and IndexedDB are untouched.
+try {
+    if (localStorage.getItem('freegstbill_sidebarLayoutFix_20261204') !== '1') {
+        localStorage.setItem('freegstbill_sidebarAutoHide', '0');
+        localStorage.setItem('freegstbill_sidebarLayoutFix_20261204', '1');
+    }
+} catch { /* storage may be disabled */ }
+
 // Tell the static startup guard that the full ESM graph loaded and the app
 // entry point is running. Database initialization may legitimately take
 // longer than a few seconds when existing browser data needs to be opened.
