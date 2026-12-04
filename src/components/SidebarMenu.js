@@ -1,23 +1,24 @@
 import { h } from '../vanilla/dom.js';
-import { ChevronDown } from '../vanilla/icons.js';
+import { ChevronDown, Home, Receipt, FileText, ShoppingCart, Wallet, Package, Banknote, Users, BarChart3, Settings } from '../vanilla/icons.js';
 import { menuGroups, closedGroups, toggleGroup } from '../utils/menuGroups.js';
 import { getMenuOrder, getMenuClosed, setMenuClosed } from '../store.js';
 import { rollupDot } from '../utils/attention.js';
 
 // Icon-led parent categories follow the navigation hierarchy in the supplied
 // reference. The destinations underneath remain the real screens in this app.
-// Icon URLs from Icons8 (custom brand set):
+// Local inline SVG icons (same icon system as ChevronDown): no external
+// image requests, so sidebar icons render reliably offline too.
 const GROUP_ICONS = {
-    revenue: 'https://img.icons8.com/plumpy/24/Profitability.png',
-    'quotations-plus': 'https://img.icons8.com/external-icongeek26-outline-icongeek26/64/external-Quotation-e-commerce-icongeek26-outline-icongeek26.png',
-    buying: 'https://img.icons8.com/external-basicons-solid-edtgraphics/50/1A1A1A/external-Purchases-delivery-basicons-solid-edtgraphics.png',
-    expenses: 'https://img.icons8.com/dotty-filled/80/1A1A1A/services.png',
-    catalog: 'https://img.icons8.com/dotty-filled/80/1A1A1A/services.png',
-    payments: 'https://img.icons8.com/ios-filled/50/card-in-use-1.png',
-    customers: 'https://img.icons8.com/material-rounded/48/conference-background-selected.png',
-    insights: 'https://img.icons8.com/fluency-systems-filled/48/combo-chart.png',
-    settings: 'https://img.icons8.com/fluency-systems-filled/48/combo-chart.png',
-    dashboard: 'https://img.icons8.com/plumpy/24/Profitability.png',
+    dashboard: Home,
+    revenue: Receipt,
+    'quotations-plus': FileText,
+    buying: ShoppingCart,
+    expenses: Wallet,
+    catalog: Package,
+    payments: Banknote,
+    customers: Users,
+    insights: BarChart3,
+    settings: Settings,
 };
 
 export function NavDot({ dot }) {
