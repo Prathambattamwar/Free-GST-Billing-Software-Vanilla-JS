@@ -21,18 +21,21 @@ export default function PartyOutstandingReport({ bills, businessName }) {
     // owe suppliers on purchase bills (rupees only), loaded when first shown.
     const [side, setSide] = useState('clients');
     const [purchases, setPurchases] = useState(null);
+    const [purchasesLoading, setPurchasesLoading] = useState(false);
     useEffect(() => {
         if (side !== 'suppliers' || purchases)
             return;
-        // v1.10.85 (#168) - goods returned on debit notes are not owed.
+        setPurchasesLoading(true);
         Promise.all([getAllPurchases(), getProfile().catch(() => null), getAllDebitNotes().catch(() => [])])
             .then(([rows, prof, dns]) => setPurchases(withReturns((rows || []).filter((r) => belongsToProfile(r, prof)), (dns || []).filter((r) => belongsToProfile(r, prof)))))
-            .catch(() => setPurchases([]));
+            .catch(() => setPurchases([]))
+            .finally(() => setPurchasesLoading(false));
     }, [side, purchases]);
     const suppliers = side === 'suppliers';
     const cur = suppliers ? 'INR' : (currencies.includes(currency) ? currency : (currencies[0] || 'INR'));
     const months = periodMonths(mode, year);
-    const rows = suppliers ? supplierOutstanding(purchases || [], months) : partyOutstanding(bills, months, cur);
+    const billsList = bills || [];
+    const rows = suppliers ? supplierOutstanding(purchases || [], months) : partyOutstanding(billsList, months, cur);
     const hasEarlier = rows.some((r) => r.earlier > 0);
     const colTotal = (key) => rows.reduce((s, r) => s + (r.months[key] || 0), 0);
     const earlierTotal = rows.reduce((s, r) => s + r.earlier, 0);

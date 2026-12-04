@@ -10,14 +10,14 @@ import { rollupDot } from '../utils/attention.js';
 // Icon-led parent categories follow the navigation hierarchy in the supplied
 // reference. The destinations underneath remain the real screens in this app.
 const GROUP_ICONS = {
-    revenue: Banknote,
-    'quotations-plus': FileText,
-    buying: ShoppingCart,
+    dashboard: Banknote,
+    sales: Banknote,
+    purchases: Package,
+    inventory: ClipboardList,
     expenses: Wallet,
-    catalog: Package,
-    payments: IndianRupee,
-    customers: Users,
-    insights: BookOpen,
+    accounting: BookOpen,
+    reports: BarChart3,
+    settings: Settings,
 };
 
 export function NavDot({ dot }) {

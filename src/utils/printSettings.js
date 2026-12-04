@@ -144,7 +144,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   letterheadHideHeader: true, // when using letterhead, most users hide the generated header block
 
   // -- Preview zoom (app-only, saved for user's preference) --
-  previewZoom: 100,          // 50-200 percent
+  previewZoom: 70,          // 50-200 percent
 
   // ============================================================
   // v1.9.2 — full user control over PDF colours + font scale

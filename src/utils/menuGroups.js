@@ -19,7 +19,8 @@
 import { MENU_ITEMS } from '../utils.js';
 
 export const MENU_GROUPS = [
-  { id: 'revenue', label: 'Sales', items: ['dashboard', 'new', 'recurring'] },
+  { id: 'dashboard', label: 'Dashboard', items: ['dashboard'] },
+  { id: 'revenue', label: 'Sales', items: ['new', 'recurring'] },
   { id: 'quotations-plus', label: 'Quotations', items: ['quotations', 'salesorders', 'proforma', 'deliverychallans'] },
   { id: 'buying', label: 'Purchases', items: ['purchases'] },
   { id: 'expenses', label: 'Expenses+', items: ['expenses'] },
