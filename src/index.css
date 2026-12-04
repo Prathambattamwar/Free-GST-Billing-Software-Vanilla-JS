@@ -7643,7 +7643,7 @@ html:not([data-theme="dark"]) .nav-group[data-nav-group="quotations-plus"] > .na
 }
 
 
-/* v1.12.28 — isolated sidebar menu layout.
+/* v1.12.29 — isolated sidebar menu layout.
    Legacy sidebar rules used several competing .nav-group and compact-rail
    selectors. The v2 classes own their layout so each category title, icon
    and chevron stay together, with child pages directly below the category. */

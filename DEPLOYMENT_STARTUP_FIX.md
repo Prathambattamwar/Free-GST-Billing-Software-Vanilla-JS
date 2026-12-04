@@ -1,4 +1,4 @@
-# GST Billing v1.12.28 — Sidebar navigation rebuild
+# GST Billing v1.12.29 — Sidebar navigation rebuild
 
 This update replaces the old sidebar markup and overlapping menu CSS with an isolated navigation layout. Each category now has one full-width row containing its icon, visible label and expand arrow. Its child pages appear immediately below it in the same column. Direct destinations such as Purchases, Expenses, Products & Services and Customers remain direct links.
 
@@ -7,7 +7,7 @@ This update replaces the old sidebar markup and overlapping menu CSS with an iso
 2. Upload all extracted contents to the **root** of the GitHub Pages repository. `index.html`, `src/`, `sw.js` and the other project folders must be at the same level.
 3. Commit and push the complete update.
 4. After GitHub Pages finishes deploying, open the app and press `Ctrl + Shift + R`.
-5. The service-worker cache key changes to `1.12.28-sidebar-menu-rebuild-20261204`, and a one-time display-preference migration clears the old collapsed-sidebar preference. It does not clear IndexedDB, invoices, customers, products or business profiles.
+5. The service-worker cache key changes to `1.12.29-sidebar-menu-rebuild-20261204`, and a one-time display-preference migration clears the old collapsed-sidebar preference. It does not clear IndexedDB, invoices, customers, products or business profiles.
 
 ## Files changed
 - `src/components/SidebarMenu.js` — rebuilds the navigation structure while preserving menu routes, saved order, hidden items, group expand/collapse and notification markers.

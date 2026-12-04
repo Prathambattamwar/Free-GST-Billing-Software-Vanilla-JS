@@ -1,6 +1,11 @@
 # Changelog
 
-## v1.12.28 — Sidebar navigation rebuild (4 December 2026)
+## v1.12.29 — Rename Sales documents menu to Quotations (4 December 2026)
+- Renamed the sidebar category label from **Sales documents** to **Quotations**.
+- Kept the existing quotation, pro forma invoice and delivery challan destinations and navigation behavior unchanged.
+- Bumped the static asset cache/build identifiers so deployed clients request the updated menu label.
+
+## v1.12.29 — Sidebar navigation rebuild (4 December 2026)
 - Rebuilt the sidebar navigation with isolated styles so category labels, icons, chevrons and child links stay aligned.
 - Preserved existing menu order, hidden-item settings, group expand/collapse behavior, notification dots and navigation destinations.
 - Updated the static cache version so GitHub Pages clients request the corrected sidebar assets.
